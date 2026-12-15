@@ -138,19 +138,13 @@ function renderCalendar() {
           return `<button class="schedule-block ${esc(b.category)}" style="top:${top}px;height:${height}px" data-edit-block="${esc(b.id)}" aria-label="Edit ${esc(b.title)}"><span class="block-title">${esc(b.title)}</span><span class="block-time">${timeLabel(b.start)} – ${timeLabel(b.end)}</span></button>`;
         })
         .join('');
-      return `<div class="day-column ${date === todayKey() ? 'today' : ''}" data-day="${n}">${events}${blocks.length ? '' : '<span class="empty-day">Tap + Add block to plan time</span>'}</div>`;
+      return `<div class="day-column ${date === todayKey() ? 'today' : ''}" data-day="${n}">${events}${blocks.length ? '' : '<span class="empty-day">Click a time to add a block</span>'}</div>`;
     })
     .join('');
   grid.innerHTML = `${dateHead}<div class="time-column">${labels.join('')}</div>${columns}`;
   grid
     .querySelectorAll('[data-edit-block]')
     .forEach((el) => el.addEventListener('click', () => openBlock(el.dataset.editBlock)));
-  grid.querySelectorAll('.day-column').forEach((el) =>
-    el.addEventListener('dblclick', () => {
-      document.querySelector('#block-form [name=day]').value = el.dataset.day;
-      openBlock();
-    }),
-  );
 }
 function listEmpty(title, detail) {
   return `<div class="empty-state"><div><b>${title}</b>${detail}</div></div>`;
@@ -505,7 +499,10 @@ document.addEventListener('click', (e) => {
 });
 window.WeeklightPlanner = Object.freeze({
   getState: () => JSON.parse(JSON.stringify(state)),
-  refresh: render,
+  refresh: () => {
+    state = loadState();
+    render();
+  },
   toast,
 });
 

@@ -1,10 +1,10 @@
 {
-  "version": "1.2.0",
+  "version": "1.3.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.2.0.zip",
-  "size": 993910,
-  "sha256": "d947174a4d9f230ab6b852855cca24a01236fd9c8ee65c16ce4362a75288c162",
-  "signature": "XThL7ZeL/pnYAmcIBY2M95ivTM2CXpuSJqT2EtmdB1nk5j7DFiy8gcRz0k/JtBBrAkLxqMaoF9wczKjF0xJDCw==",
-  "notes": "Editing a block's length no longer reports a false conflict. Choosing Meetings & admin locks the block automatically. Keep this time anyway option for conflicts.",
-  "publishedAt": "2026-12-15T20:15:27.690Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.3.0.zip",
+  "size": 997546,
+  "sha256": "15b8973d6bed2e5e76f39625906b306bcd3c016e9837377223afe64545cf005c",
+  "signature": "TEXbBo1oaQJ+DfRXjlOlvQsKsh5NgtyvpVSW7prSKTfxfAQ5hvmYemQqHrDfiZKGMh0N1jGVAmIc+d2X08TsAw==",
+  "notes": "Drag blocks to move them. Click an empty time on the calendar to add a block there.",
+  "publishedAt": "2026-12-15T20:30:46.302Z"
 }

@@ -1,0 +1,240 @@
+// Calendar interactions:
+// - Click an empty spot in a day to add a block starting at that time (same editor as "Add block").
+// - Drag a block to move it to another time or day. Locked meetings stay put.
+(() => {
+  const PLANNER_KEY = 'weeklight-planner-v1';
+  const HOUR_PX = 52; // Matches the calendar grid: 52px per hour.
+  const DAY_START = 8 * 60; // The grid starts at 8:00 AM.
+  const SNAP = 15;
+  const DRAG_THRESHOLD = 5;
+  const grid = document.getElementById('calendar-grid');
+  const dialog = document.getElementById('block-dialog');
+  const form = document.getElementById('block-form');
+  if (!grid || !dialog || !form) return;
+
+  const pad = (n) => String(n).padStart(2, '0');
+  const toTime = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  const toMinutes = (value) => {
+    const [h, m] = String(value || '0:0')
+      .split(':')
+      .map(Number);
+    return h * 60 + m;
+  };
+  const clock = (m) => `${Math.floor(m / 60) % 12 || 12}:${pad(m % 60)} ${m >= 720 ? 'PM' : 'AM'}`;
+  const dateKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const parseKey = (key) => {
+    const [y, m, d] = String(key || '')
+      .split('-')
+      .map(Number);
+    return y && m && d ? new Date(y, m - 1, d, 12) : null;
+  };
+  const weekDay = (key) => ((parseKey(key).getDay() + 6) % 7) + 1;
+  const toast = (message) => window.WeeklightPlanner?.toast(message);
+  const read = () => {
+    try {
+      const state = JSON.parse(localStorage.getItem(PLANNER_KEY) || '{}');
+      state.blocks ||= [];
+      return state;
+    } catch {
+      return { blocks: [] };
+    }
+  };
+  const write = (state) => {
+    localStorage.setItem(PLANNER_KEY, JSON.stringify(state));
+    window.WeeklightPlanner?.refresh();
+  };
+
+  const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  // The date shown above a day column, e.g. "Dec 14" plus the year from the week title.
+  const columnDate = (column) => {
+    const columns = [...grid.querySelectorAll('.day-column')];
+    const header = [...grid.querySelectorAll('.grid-day')][columns.indexOf(column)];
+    const label = header?.querySelector('.day-date')?.textContent?.trim() || '';
+    const match = label.match(/^([A-Za-z]{3})[a-z]*\s+(\d{1,2})/);
+    if (!match) return '';
+    const month = MONTHS.indexOf(match[1].toLowerCase());
+    const titleYear = Number(
+      (document.getElementById('week-title')?.textContent.match(/(20\d{2})\s*$/) || [])[1],
+    );
+    let year = titleYear || new Date().getFullYear();
+    // A week like "Dec 29 – Jan 1, 2027" names the later year; December days belong to the year before.
+    if (month === 11 && /jan/i.test(document.getElementById('week-title')?.textContent || '')) year -= 1;
+    return month < 0 ? '' : `${year}-${pad(month + 1)}-${pad(Number(match[2]))}`;
+  };
+  const minuteAt = (column, clientY) => {
+    const y = clientY - column.getBoundingClientRect().top;
+    const raw = DAY_START + (y / HOUR_PX) * 60;
+    return Math.max(0, Math.min(23 * 60 + 45, Math.floor(raw / SNAP) * SNAP));
+  };
+  const blockById = (state, id) => state.blocks.find((b) => String(b.id) === String(id));
+  const isLocked = (block) => Boolean(block?.isMeeting || block?.locked);
+
+  // ---- Click an empty spot to add a block there ----
+  let suppressClickUntil = 0;
+  grid.addEventListener('click', (event) => {
+    if (Date.now() < suppressClickUntil) return;
+    const column = event.target.closest('.day-column');
+    if (!column || event.target.closest('.schedule-block, button, a, .multi-day-event, [data-event-id]'))
+      return;
+    const date = columnDate(column);
+    if (!date) return;
+    const start = toTime(minuteAt(column, event.clientY));
+    // Open the editor exactly as the "Add block" button does, then fill in the spot that was clicked.
+    document.getElementById('add-button')?.click();
+    setTimeout(() => {
+      if (!dialog.open) return;
+      form.elements.date.value = date;
+      form.elements.start.value = start;
+      if (form.elements.day) form.elements.day.value = String(Math.min(5, weekDay(date)));
+      form.elements.date.dispatchEvent(new Event('input', { bubbles: true }));
+      form.elements.title.focus();
+    }, 30);
+  });
+
+  // ---- Drag blocks to move them ----
+  let drag = null;
+
+  grid.addEventListener('pointerdown', (event) => {
+    if (event.button !== 0) return;
+    const element = event.target.closest('.schedule-block[data-edit-block]');
+    if (!element) return;
+    const column = element.closest('.day-column');
+    if (!column) return;
+    drag = {
+      element,
+      id: element.dataset.editBlock,
+      startX: event.clientX,
+      startY: event.clientY,
+      originColumn: column,
+      originTop: element.offsetTop,
+      active: false,
+      pointerId: event.pointerId,
+    };
+  });
+
+  window.addEventListener('pointermove', (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const dx = event.clientX - drag.startX,
+      dy = event.clientY - drag.startY;
+    if (!drag.active) {
+      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      const block = blockById(read(), drag.id);
+      if (!block) return (drag = null);
+      if (isLocked(block)) {
+        toast('This meeting is locked. Open it to change its time.');
+        drag = null;
+        return;
+      }
+      drag.active = true;
+      drag.block = block;
+      drag.duration = Math.max(SNAP, toMinutes(block.end) - toMinutes(block.start));
+      drag.element.classList.add('is-dragging');
+      document.body.classList.add('weeklight-dragging');
+    }
+    event.preventDefault();
+    // Find the day column under the pointer, if any.
+    const target = document
+      .elementsFromPoint(event.clientX, event.clientY)
+      .find((el) => el.classList?.contains('day-column'));
+    const column = target || drag.column || drag.originColumn;
+    if (column !== drag.element.parentElement) column.append(drag.element);
+    drag.column = column;
+    // Follow the pointer: the block's top moves by the same distance, snapped to 15 minutes.
+    const top = drag.originTop + (event.clientY - drag.startY);
+    const raw = DAY_START + (top / HOUR_PX) * 60;
+    const startMinute = Math.max(0, Math.min(24 * 60 - drag.duration, Math.round(raw / SNAP) * SNAP));
+    drag.startMinute = startMinute;
+    drag.element.style.top = `${Math.max(3, ((startMinute - DAY_START) / 60) * HOUR_PX)}px`;
+    const label = drag.element.querySelector('.block-time');
+    if (label) label.textContent = `${clock(startMinute)} – ${clock(startMinute + drag.duration)}`;
+  });
+
+  const finish = (event) => {
+    if (!drag || event.pointerId !== drag.pointerId) return;
+    const current = drag;
+    drag = null;
+    if (!current.active) return;
+    // A drag ends with a click on the block; don't let it open the editor.
+    suppressClickUntil = Date.now() + 400;
+    const swallow = (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+    };
+    window.addEventListener('click', swallow, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 400);
+    document.body.classList.remove('weeklight-dragging');
+    current.element.classList.remove('is-dragging');
+    const date = columnDate(current.column || current.originColumn);
+    if (event.type === 'pointercancel' || !date || current.startMinute == null) {
+      window.WeeklightPlanner?.refresh();
+      return;
+    }
+    moveBlock(current.id, date, current.startMinute, current.duration);
+  };
+  window.addEventListener('pointerup', finish);
+  window.addEventListener('pointercancel', finish);
+
+  function occursOn(block, date) {
+    if (block.date) return block.date === date;
+    if (Number(block.day) !== weekDay(date)) return false;
+    return !block.seriesStartDate || block.seriesStartDate <= date;
+  }
+
+  function moveBlock(id, date, startMinute, duration) {
+    const state = read();
+    const block = blockById(state, id);
+    if (!block) return window.WeeklightPlanner?.refresh();
+    const endMinute = startMinute + duration;
+    const unchanged =
+      toMinutes(block.start) === startMinute &&
+      (block.date ? block.date === date : Number(block.day) === weekDay(date));
+    if (unchanged) return window.WeeklightPlanner?.refresh();
+    // Locked meetings can't be overlapped.
+    const meeting = state.blocks.find(
+      (other) =>
+        other !== block &&
+        isLocked(other) &&
+        occursOn(other, date) &&
+        startMinute < toMinutes(other.end) &&
+        endMinute > toMinutes(other.start),
+    );
+    if (meeting) {
+      toast(`That overlaps the locked meeting “${meeting.title}”.`);
+      return window.WeeklightPlanner?.refresh();
+    }
+    const oldDay = Number(block.day) || weekDay(block.date || date);
+    block.start = toTime(startMinute);
+    block.end = toTime(endMinute);
+    block.day = weekDay(date);
+    if (block.date) {
+      block.date = date;
+    } else if (block.seriesStartDate && block.day !== oldDay) {
+      // Weekly block moved to another weekday: shift where the series starts by the same amount.
+      const startDate = parseKey(block.seriesStartDate);
+      startDate.setDate(startDate.getDate() + (block.day - oldDay));
+      block.seriesStartDate = dateKey(startDate);
+    }
+    write(state);
+    const overlap = state.blocks.find(
+      (other) =>
+        other !== block &&
+        occursOn(other, date) &&
+        startMinute < toMinutes(other.end) &&
+        endMinute > toMinutes(other.start),
+    );
+    const repeat = !block.date ? ' every week' : '';
+    toast(
+      overlap
+        ? `Moved to ${clock(startMinute)}${repeat}. It overlaps “${overlap.title}”.`
+        : `Moved to ${clock(startMinute)}${repeat}`,
+    );
+  }
+
+  const style = document.createElement('style');
+  style.textContent =
+    '.day-column{cursor:copy}.day-column .schedule-block{cursor:grab;touch-action:none}' +
+    '.schedule-block.is-dragging{cursor:grabbing;z-index:30;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.45);transition:none!important}' +
+    'body.weeklight-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}' +
+    '.day-column .empty-day{pointer-events:none}';
+  document.head.append(style);
+})();
