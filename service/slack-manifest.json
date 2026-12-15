@@ -5,7 +5,7 @@
     "background_color": "#0a84ff"
   },
   "oauth_config": {
-    "redirect_urls": ["https://YOUR-WEEKLIGHT-SERVICE.onrender.com/slack/oauth/callback"],
+    "redirect_urls": ["https://weeklight-service.onrender.com/slack/oauth/callback"],
     "scopes": {
       "user": ["im:history", "im:read", "mpim:history", "mpim:read", "search:read", "users:read"]
     }

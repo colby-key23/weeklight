@@ -1,10 +1,10 @@
 {
-  "version": "1.6.0",
+  "version": "1.6.1",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.6.0.zip",
-  "size": 1006119,
-  "sha256": "fd925acf82e0bd732252769e669bb0953df14f9cfeeb46c389dedb4c78b6baf9",
-  "signature": "aqgfsVopSR2R/cQWTJ3cVQxi3WOyTU3m4vg0tZ/dmqDMS+9gRy6RkDf3BAqgGKTm+QTgm1ljDDQDdLKefmX7DQ==",
-  "notes": "Slack requests in the Request inbox",
-  "publishedAt": "2026-12-15T20:52:22.042Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.6.1.zip",
+  "size": 1006136,
+  "sha256": "52d2c9cc2cb87e2e6691c4cd89340f37b43bff8e5a91773540d621402038c575",
+  "signature": "dsQKHREWGX91j5+XVicGT6uGe0aYUTmWQBbg9iL1Atz4Z1+RSH36iZHc4gcGN6m/h0hQqN8GXXjCgMKJZOxJCg==",
+  "notes": "Connect to the Weeklight service",
+  "publishedAt": "2026-12-15T21:23:54.778Z"
 }
