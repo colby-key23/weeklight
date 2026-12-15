@@ -1,0 +1,128 @@
+// Weeklight connection service: Planning Center, Gmail and planner sync for one owner.
+import { createServer } from 'node:http';
+import { HttpError, bearer, preflight, readJson, redirect, sendHtml, sendJson } from './http.js';
+import { Store } from './store.js';
+import { codePage, errorPage, homePage } from './pages.js';
+import { pcoAuthorizeUrl, pcoDisconnect, pcoFinishSignIn, upcomingPlans } from './pco.js';
+import { emailSuggestions, googleAuthorizeUrl, googleDisconnect, googleFinishSignIn } from './google.js';
+
+const MAX_PLANNER_BYTES = 5 * 1024 * 1024;
+
+export function createApp(config) {
+  const store = new Store(config.dataDir);
+
+  const requireDevice = (req, kind, message) => {
+    const device = store.deviceFor(bearer(req), kind);
+    if (!device) throw new HttpError(401, message);
+    return device;
+  };
+
+  const routes = {
+    'GET /': (req, res) =>
+      sendHtml(res, 200, homePage({ pco: Boolean(store.state.pco), google: Boolean(store.state.google), revision: store.state.planner.revision })),
+    'GET /healthz': (req, res) => sendJson(res, 200, { ok: true }),
+
+    // Planning Center
+    'GET /oauth/start': (req, res) => {
+      if (!config.pcoEnabled) throw new HttpError(503, 'Planning Center is not set up on this service yet.');
+      redirect(res, pcoAuthorizeUrl(config, store.createOAuthState('pco')));
+    },
+    'GET /oauth/callback': async (req, res, url) => {
+      const error = url.searchParams.get('error');
+      if (error) return sendHtml(res, 400, errorPage('Planning Center sign-in was cancelled.'));
+      if (!store.consumeOAuthState(url.searchParams.get('state'), 'pco'))
+        return sendHtml(res, 400, errorPage('This sign-in link expired.'));
+      await pcoFinishSignIn(config, store, url.searchParams.get('code'));
+      sendHtml(res, 200, codePage({ service: 'Planning Center', code: store.createPairCode(['pco']), kinds: ['pco'] }));
+    },
+    'POST /api/pair': async (req, res) => {
+      const { code } = await readJson(req);
+      const token = store.redeemPairCode(code, 'pco');
+      if (!token) throw new HttpError(400, 'That code didn’t work. Connect Planning Center again for a new code.');
+      sendJson(res, 200, { token });
+    },
+    'GET /api/services/upcoming': async (req, res) => {
+      requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
+      sendJson(res, 200, await upcomingPlans(config, store));
+    },
+    'DELETE /api/disconnect': async (req, res) => {
+      requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
+      await pcoDisconnect(config, store);
+      sendJson(res, 200, { ok: true });
+    },
+
+    // Google / Gmail
+    'GET /google/oauth/start': (req, res) => {
+      if (!config.googleEnabled) throw new HttpError(503, 'Google is not set up on this service yet.');
+      redirect(res, googleAuthorizeUrl(config, store.createOAuthState('google')));
+    },
+    'GET /google/oauth/callback': async (req, res, url) => {
+      if (url.searchParams.get('error')) return sendHtml(res, 400, errorPage('Google sign-in was cancelled.'));
+      if (!store.consumeOAuthState(url.searchParams.get('state'), 'google'))
+        return sendHtml(res, 400, errorPage('This sign-in link expired.'));
+      await googleFinishSignIn(config, store, url.searchParams.get('code'));
+      const kinds = ['email', 'planner'];
+      sendHtml(res, 200, codePage({ service: 'Gmail', code: store.createPairCode(kinds), kinds }));
+    },
+    'POST /api/email/pair': async (req, res) => {
+      const { code } = await readJson(req);
+      const token = store.redeemPairCode(code, 'email');
+      if (!token) throw new HttpError(400, 'That code didn’t work. Connect Gmail again for a new code.');
+      sendJson(res, 200, { token });
+    },
+    'POST /api/planner/pair': async (req, res) => {
+      const { code } = await readJson(req);
+      const token = store.redeemPairCode(code, 'planner');
+      if (!token) throw new HttpError(400, 'That code didn’t work for planner sync.');
+      sendJson(res, 200, { token });
+    },
+    'GET /api/email/suggestions': async (req, res) => {
+      requireDevice(req, 'email', 'This device isn’t paired with Gmail.');
+      sendJson(res, 200, await emailSuggestions(config, store));
+    },
+    'DELETE /api/email/disconnect': async (req, res) => {
+      requireDevice(req, 'email', 'This device isn’t paired with Gmail.');
+      await googleDisconnect(store);
+      sendJson(res, 200, { ok: true });
+    },
+
+    // Planner sync. Optimistic concurrency: a PUT must name the revision it was based on.
+    'GET /api/planner/state': (req, res) => {
+      requireDevice(req, 'planner', 'This device isn’t paired for planner sync.');
+      const { revision, data, updatedAt } = store.state.planner;
+      sendJson(res, 200, { revision, data, updatedAt });
+    },
+    'PUT /api/planner/state': async (req, res) => {
+      requireDevice(req, 'planner', 'This device isn’t paired for planner sync.');
+      const body = await readJson(req, MAX_PLANNER_BYTES);
+      if (!body.data || typeof body.data !== 'object' || Array.isArray(body.data))
+        throw new HttpError(400, 'Planner data is missing.');
+      const current = store.state.planner;
+      if (Number(body.revision || 0) !== current.revision)
+        return sendJson(res, 409, { error: 'Planner changed on another device.', revision: current.revision });
+      store.state.planner = { revision: current.revision + 1, data: body.data, updatedAt: new Date().toISOString() };
+      store.save();
+      sendJson(res, 200, { revision: store.state.planner.revision });
+    },
+  };
+
+  const handler = async (req, res) => {
+    const url = new URL(req.url, config.publicUrl);
+    if (req.method === 'OPTIONS') return preflight(res);
+    const route = routes[`${req.method} ${url.pathname}`];
+    const wantsHtml = !url.pathname.startsWith('/api/');
+    try {
+      if (!route) throw new HttpError(404, 'Not found.');
+      await route(req, res, url);
+    } catch (error) {
+      const status = error instanceof HttpError ? error.status : 500;
+      const message = error instanceof HttpError ? error.message : 'Something went wrong on the Weeklight service.';
+      if (status === 500) console.error(error);
+      if (res.headersSent) return res.end();
+      if (wantsHtml && url.pathname !== '/healthz') sendHtml(res, status, errorPage(message));
+      else sendJson(res, status, { error: message });
+    }
+  };
+
+  return { handler, store, server: () => createServer(handler) };
+}

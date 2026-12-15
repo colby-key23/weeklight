@@ -1,0 +1,110 @@
+# Weeklight
+
+A calm, focused planner for the work week, rebuilt from the Weeklight 1.0.26 Mac app as a project you own.
+
+```
+web/       The planner itself (HTML, CSS, JavaScript). Runs in any browser or inside the Mac app.
+mac/       The Mac app: a small Swift window that shows web/, plus a build script.
+service/   The connection service for Planning Center, Gmail and planner sync. You host it.
+```
+
+## What changed from 1.0.26
+
+- Same screens, colors, features and saved data, plus automatic signed updates (below). Data keys in the browser are unchanged (`weeklight-planner-v1`, `weeklight-weekly-tasks-v1`, …).
+- The scattered `releases/1.0.25` and `1.0.26` folders are merged into one readable source tree in `web/js`.
+- The app no longer downloads new code from the internet each time it opens. It only runs what is in this folder.
+- Fonts are bundled, so the planner looks right offline.
+- The Mac app now opens web links in your browser instead of inside the planner window, and the "Disconnect" confirmation dialogs work.
+- The connection service is new code that you host. Point the app at it in `web/js/config.js`.
+
+## 1. Try the planner in a browser
+
+Open `web/index.html` in Safari or Chrome. Data is saved in that browser.
+
+## 2. Build the Mac app
+
+On your Mac, with the Xcode command line tools installed (`xcode-select --install`):
+
+```
+cd mac
+./build.sh
+open ../build/Weeklight.app
+```
+
+The app keeps the bundle id `com.weeklight.planner`, the same as the old app, so WebKit should reuse the planner data you already have on this Mac. Quit the old app before opening the new one. If your data does not show up, open the old app, connect planner sync, then connect sync in the new app and it will pull everything across.
+
+## Automatic updates
+
+The Mac app checks this repository for a newer planner when it opens and every 4 hours. Updates arrive without reinstalling:
+
+1. Change files in `web/` and raise `version` in `web/js/config.js`.
+2. Run `node tools/release.mjs --key /path/to/update-signing-key.pem --notes "What changed"`.
+3. Commit and push `updates/` with your changes.
+
+Each update is a zip of `web/` signed with an Ed25519 key. The app checks the signature against the public key in `mac/Info.plist` before installing, so a changed or forged file is refused. Keep the private key out of this repository.
+
+Updates cover the planner (everything in `web/`). Changes to the Mac app itself (`mac/`) still need a new download; raise `minAppVersion` in `web/js/config.js` when a planner update depends on them. Weeklight › Check for Updates… checks right away.
+
+## 3. Set up the connection service
+
+The service is a single Node.js program with no dependencies (Node 20 or newer). It needs a public HTTPS address because Planning Center and Google send you back to it after sign-in.
+
+### Host it
+
+Any host that runs Node or Docker and keeps a small data folder works, for example Render, Railway or Fly.io, or an always-on computer behind a tunnel such as Cloudflare Tunnel.
+
+```
+cd service
+cp .env.example .env    # then fill it in
+npm start               # or: docker build -t weeklight-service . && docker run -p 8787:8787 -v weeklight-data:/data --env-file .env weeklight-service
+```
+
+Keep `DATA_DIR` on persistent storage. It holds your sign-in tokens and synced planner data.
+
+### Planning Center
+
+1. Go to https://api.planningcenteronline.com/oauth/applications and create an application.
+2. Redirect URI: `https://YOUR-SERVICE/oauth/callback`
+3. Put the Client ID and Secret in `PCO_CLIENT_ID` and `PCO_CLIENT_SECRET`.
+
+### Google (Gmail)
+
+1. In Google Cloud console, create a project, enable the **Gmail API**, and set up the OAuth consent screen.
+   - If your email is a Google Workspace account, choose **Internal**. That skips Google's review and sign-ins don't expire.
+   - With a personal Gmail account, leave the app in **Testing** and add yourself as a test user. Google then asks you to sign in again every 7 days.
+2. Create an OAuth client of type **Web application** with redirect URI `https://YOUR-SERVICE/google/oauth/callback`.
+3. Put the Client ID and Secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`.
+4. Set `OWNER_EMAIL` to your address so nobody else can connect.
+
+The service asks only for read-only Gmail access. It never sends, deletes or changes email.
+
+### Point the app at it
+
+Edit `web/js/config.js`:
+
+```js
+serviceOrigin: 'https://YOUR-SERVICE',
+```
+
+Then rebuild the Mac app (`mac/build.sh`).
+
+### Connect
+
+- **Planning Center:** on the calendar page, click *Connect Planning Center*, sign in, copy the 8-letter code and paste it into the app.
+- **Gmail and sync:** in *Request inbox*, click *Connect Gmail*, sign in, and paste the code. The same code also turns on planner sync for that device. Repeat on each device you use.
+
+## Service API (for reference)
+
+| Route | Purpose |
+| --- | --- |
+| `GET /oauth/start`, `GET /oauth/callback` | Planning Center sign-in, shows a one-time code |
+| `POST /api/pair` | Trade a Planning Center code for a device token |
+| `GET /api/services/upcoming` | Upcoming plans across your service types (next 120 days) |
+| `DELETE /api/disconnect` | Disconnect Planning Center on all devices |
+| `GET /google/oauth/start`, `GET /google/oauth/callback` | Google sign-in, shows a one-time code |
+| `POST /api/email/pair`, `POST /api/planner/pair` | Trade the Google code for Gmail and sync device tokens |
+| `GET /api/email/suggestions` | Direct requests and invitations from the last 4 weeks |
+| `DELETE /api/email/disconnect` | Disconnect Gmail |
+| `GET`/`PUT /api/planner/state` | Planner sync, with revision numbers to catch conflicts |
+
+Run the tests with `npm test` in `service/`.

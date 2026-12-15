@@ -1,0 +1,6 @@
+build/
+*.pem
+.env
+node_modules/
+service/data/
+.DS_Store

@@ -1,0 +1,32 @@
+// Settings come from environment variables (or a .env file next to package.json).
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+export function loadEnvFile(dir) {
+  const file = join(dir, '.env');
+  if (!existsSync(file)) return;
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+}
+
+export function readConfig(env = process.env) {
+  const list = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const config = {
+    port: Number(env.PORT || 8787),
+    publicUrl: String(env.PUBLIC_URL || `http://localhost:${env.PORT || 8787}`).replace(/\/+$/, ''),
+    dataDir: env.DATA_DIR || './data',
+    timeZone: env.TIME_ZONE || 'America/Phoenix',
+    ownerEmail: String(env.OWNER_EMAIL || '').trim().toLowerCase(),
+    ownerAliases: list(env.OWNER_ALIASES),
+    pcoClientId: env.PCO_CLIENT_ID || '',
+    pcoClientSecret: env.PCO_CLIENT_SECRET || '',
+    pcoOrganizationId: env.PCO_ORGANIZATION_ID || '',
+    googleClientId: env.GOOGLE_CLIENT_ID || '',
+    googleClientSecret: env.GOOGLE_CLIENT_SECRET || '',
+  };
+  config.pcoEnabled = Boolean(config.pcoClientId && config.pcoClientSecret);
+  config.googleEnabled = Boolean(config.googleClientId && config.googleClientSecret);
+  return config;
+}

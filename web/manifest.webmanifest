@@ -1,0 +1,10 @@
+{
+  "name": "Weeklight Work Planner",
+  "short_name": "Weeklight",
+  "description": "A calm, focused planner for your work week.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#101111",
+  "theme_color": "#101111",
+  "icons": [{"src":"assets/icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}]
+}

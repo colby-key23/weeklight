@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#101111" />
+    <meta name="description" content="A calm, focused planner for your work week." />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="css/fonts.css" />
+    <link rel="stylesheet" href="css/styles.css" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <title>Weeklight — Work planner</title>
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="sidebar" id="sidebar">
+        <a class="brand" href="#" aria-label="Weeklight home"
+          ><img class="brand-mark" src="assets/icon.png" alt="" /><span>weeklight</span></a
+        >
+        <div class="side-label">WORKSPACE</div>
+        <button class="nav-item selected" data-view="calendar">
+          <span class="nav-icon">▦</span> Calendar
+        </button>
+        <button class="nav-item" data-view="goals"><span class="nav-icon">◉</span> Weekly goals</button>
+        <button class="nav-item" data-view="yearly"><span class="nav-icon">◎</span> 2027 goals</button>
+        <button class="nav-item" data-view="reminders">
+          <span class="nav-icon">◷</span> Send-by reminders
+          <span class="nav-count" id="reminder-count">0</span>
+        </button>
+        <div class="side-divider"></div>
+        <div class="side-label">SCHEDULE COLORS</div>
+        <div class="legend"><span class="dot sage"></span> Worship planning</div>
+        <div class="legend"><span class="dot blue"></span> Meetings &amp; admin</div>
+        <div class="legend"><span class="dot plum"></span> Focus work</div>
+        <div class="legend"><span class="dot amber"></span> Personal / buffer</div>
+        <div class="sidebar-bottom">
+          <div class="sync-mark"><span class="sync-dot"></span> Your private planner</div>
+          <span class="side-foot">A clear week, one day at a time.</span>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <button class="mobile-menu" id="menu-button" aria-label="Open navigation">☰</button>
+          <div class="crumb">MY WORKSPACE <span>/</span> <b id="crumb-view">Calendar</b></div>
+          <div class="top-actions">
+            <span class="today-label" id="today-label"></span
+            ><button class="icon-button" id="today-button">Today</button
+            ><button class="primary-button" id="add-button">＋ <span>Add block</span></button>
+          </div>
+        </header>
+
+        <section class="content" id="calendar-view">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">YOUR WEEK, WITH ROOM TO BREATHE</p>
+              <h1 id="week-title">This week</h1>
+              <p class="subheading">Build a steady rhythm around the work that matters.</p>
+            </div>
+            <div class="view-controls">
+              <button class="arrow-button" id="prev-week" aria-label="Previous week">‹</button
+              ><button class="arrow-button" id="next-week" aria-label="Next week">›</button>
+              <div class="segmented">
+                <button class="active" data-mode="week">Week</button><button data-mode="day">Day</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-row">
+            <article class="summary-card">
+              <span class="summary-icon sage-bg">◷</span>
+              <div>
+                <span class="summary-label">PLANNED THIS WEEK</span><strong id="planned-hours">0h</strong
+                ><small>of your 26 work hours</small>
+              </div>
+            </article>
+            <article class="summary-card">
+              <span class="summary-icon plum-bg">◉</span>
+              <div>
+                <span class="summary-label">WEEKLY GOALS</span><strong id="goal-progress">0 / 0</strong
+                ><small>goals completed</small>
+              </div>
+            </article>
+            <article class="summary-card reminder-summary">
+              <span class="summary-icon blue-bg">↗</span>
+              <div>
+                <span class="summary-label">COMING UP</span><strong id="upcoming-count">0 reminders</strong
+                ><small>items to send or prepare</small>
+              </div>
+            </article>
+          </div>
+
+          <section class="calendar-card">
+            <div class="calendar-head">
+              <div>
+                <h2 id="calendar-caption">Work week</h2>
+                <p>Monday–Thursday · 8:30 AM–3:00 PM</p>
+              </div>
+              <button class="text-button" id="week-template">＋ Add a weekly goal</button>
+            </div>
+            <div class="calendar-scroll"><div id="calendar-grid" class="calendar-grid"></div></div>
+          </section>
+          <div class="bottom-grid">
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">KEEP THE WEEK MOVING</p>
+                  <h2>Weekly goals</h2>
+                </div>
+                <button class="small-add" id="goal-add">＋ Add</button>
+              </div>
+              <div id="goal-list" class="goal-list"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">LOOKING AHEAD</p>
+                  <h2>2027 goals</h2>
+                </div>
+                <button class="small-add" id="yearly-goal-add">＋ Add</button>
+              </div>
+              <div id="yearly-goal-list" class="goal-list"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-head">
+                <div>
+                  <p class="eyebrow">PLAN AHEAD</p>
+                  <h2>Send-by reminders</h2>
+                </div>
+                <button class="small-add" id="reminder-add">＋ Add</button>
+              </div>
+              <div id="reminder-list" class="reminder-list"></div>
+            </section>
+          </div>
+          <p class="privacy-note">
+            <span>◈</span> This planner is separate from Google and Apple Calendar. Changes you make here stay
+            in this browser until cloud sync is connected.
+          </p>
+        </section>
+
+        <section class="content alternate-view hidden" id="goals-view">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">MAKE SPACE FOR WHAT MATTERS</p>
+              <h1>Weekly goals</h1>
+              <p class="subheading">Choose a few meaningful outcomes for this week.</p>
+            </div>
+            <button class="primary-button" id="goal-add-top">＋ Add goal</button>
+          </div>
+          <div class="alternate-panel" id="all-goals"></div>
+        </section>
+        <section class="content alternate-view hidden" id="yearly-view">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">LOOK BEYOND THIS WEEK</p>
+              <h1>2027 yearly goals</h1>
+              <p class="subheading">Keep your larger outcomes visible as you plan the work ahead.</p>
+            </div>
+            <button class="primary-button" id="yearly-goal-add-top">＋ Add yearly goal</button>
+          </div>
+          <div class="alternate-panel" id="all-yearly-goals"></div>
+        </section>
+        <section class="content alternate-view hidden" id="reminders-view">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">GIVE IMPORTANT WORK A HEAD START</p>
+              <h1>Send-by reminders</h1>
+              <p class="subheading">
+                A nudge to prepare or send something in time. You stay in control of sending.
+              </p>
+            </div>
+            <button class="primary-button" id="reminder-add-top">＋ Add reminder</button>
+          </div>
+          <div class="alternate-panel" id="all-reminders"></div>
+        </section>
+      </main>
+    </div>
+
+    <dialog id="block-dialog" class="modal">
+      <form method="dialog" id="block-form">
+        <div class="modal-top">
+          <div>
+            <p class="eyebrow">MAKE ROOM FOR IT</p>
+            <h2 id="block-form-title">Add a schedule block</h2>
+          </div>
+          <button class="close-button" value="cancel" aria-label="Close">×</button>
+        </div>
+        <label>Title<input name="title" required maxlength="80" placeholder="e.g. Worship planning" /></label>
+        <div class="form-row">
+          <label
+            >Day<select name="day" required>
+              <option value="1">Monday</option>
+              <option value="2">Tuesday</option>
+              <option value="3">Wednesday</option>
+              <option value="4">Thursday</option>
+              <option value="5">Friday</option>
+            </select></label
+          ><label
+            >Date <span class="optional">optional · blank means weekly</span
+            ><input name="date" type="date" /></label
+          ><label
+            >Color<select name="category">
+              <option value="sage">Worship planning</option>
+              <option value="blue">Meetings &amp; admin</option>
+              <option value="plum">Focus work</option>
+              <option value="amber">Personal / buffer</option>
+            </select></label
+          >
+        </div>
+        <div class="form-row">
+          <label>Start<input name="start" type="time" value="08:30" required /></label
+          ><label>End<input name="end" type="time" value="09:30" required /></label>
+        </div>
+        <label
+          >Notes <span class="optional">optional</span
+          ><textarea
+            name="notes"
+            rows="2"
+            maxlength="250"
+            placeholder="What would make this block useful?"
+          ></textarea>
+        </label>
+        <div class="modal-actions">
+          <button class="secondary-button" value="cancel">Cancel</button
+          ><button class="primary-button" id="block-save" value="default">Save block</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="goal-dialog" class="modal">
+      <form method="dialog" id="goal-form">
+        <div class="modal-top">
+          <div>
+            <p class="eyebrow">AIM FOR THE WEEK</p>
+            <h2>Add a weekly goal</h2>
+          </div>
+          <button class="close-button" value="cancel" aria-label="Close">×</button>
+        </div>
+        <label
+          >Goal<input
+            name="title"
+            required
+            maxlength="100"
+            placeholder="e.g. Finish the Sunday worship plan" /></label
+        ><label
+          >Target day<select name="day">
+            <option value="">No specific day</option>
+            <option value="1">Monday</option>
+            <option value="2">Tuesday</option>
+            <option value="3">Wednesday</option>
+            <option value="4">Thursday</option>
+            <option value="5">Friday</option>
+          </select></label
+        ><label
+          >Notes <span class="optional">optional</span
+          ><textarea
+            name="notes"
+            rows="2"
+            maxlength="250"
+            placeholder="A little context, if helpful"
+          ></textarea>
+        </label>
+        <div class="modal-actions">
+          <button class="secondary-button" value="cancel">Cancel</button
+          ><button class="primary-button" value="default">Save goal</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="yearly-goal-dialog" class="modal">
+      <form method="dialog" id="yearly-goal-form">
+        <div class="modal-top">
+          <div>
+            <p class="eyebrow">SET YOUR DIRECTION</p>
+            <h2>Add a 2027 goal</h2>
+          </div>
+          <button class="close-button" value="cancel" aria-label="Close">×</button>
+        </div>
+        <label
+          >Goal<input
+            name="title"
+            required
+            maxlength="120"
+            placeholder="e.g. Improve our livestream workflow" /></label
+        ><label
+          >Target quarter<select name="quarter">
+            <option value="">No specific quarter</option>
+            <option value="Q1">Q1 · Jan–Mar</option>
+            <option value="Q2">Q2 · Apr–Jun</option>
+            <option value="Q3">Q3 · Jul–Sep</option>
+            <option value="Q4">Q4 · Oct–Dec</option>
+          </select></label
+        ><label
+          >Notes <span class="optional">optional</span
+          ><textarea name="notes" rows="2" maxlength="400"></textarea>
+        </label>
+        <div class="modal-actions">
+          <button class="secondary-button" value="cancel">Cancel</button
+          ><button class="primary-button" value="default">Save 2027 goal</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="reminder-dialog" class="modal">
+      <form method="dialog" id="reminder-form">
+        <div class="modal-top">
+          <div>
+            <p class="eyebrow">PLAN AHEAD</p>
+            <h2>Add a send-by reminder</h2>
+          </div>
+          <button class="close-button" value="cancel" aria-label="Close">×</button>
+        </div>
+        <label
+          >What needs to be sent or prepared?<input
+            name="title"
+            required
+            maxlength="100"
+            placeholder="e.g. Send Sunday slides to the team"
+        /></label>
+        <div class="form-row">
+          <label>Send-by date<input name="due" type="date" required /></label
+          ><label
+            >Remind me<input name="lead" type="number" min="0" max="90" value="3" /><small class="field-help"
+              >days ahead</small
+            ></label
+          >
+        </div>
+        <label
+          >Notes <span class="optional">optional</span
+          ><textarea
+            name="notes"
+            rows="2"
+            maxlength="250"
+            placeholder="Details or who you need to follow up with"
+          ></textarea>
+        </label>
+        <p class="form-hint">This is a reminder only. You decide when and how to send it.</p>
+        <div class="modal-actions">
+          <button class="secondary-button" value="cancel">Cancel</button
+          ><button class="primary-button" value="default">Save reminder</button>
+        </div>
+      </form>
+    </dialog>
+    <script src="js/config.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/features/features.js"></script>
+    <script src="js/features/planner-customization.js"></script>
+    <script src="js/features/pco-integration.js"></script>
+    <script src="js/features/email-review.js"></script>
+    <script src="js/features/gmail-connect.js"></script>
+    <script src="js/features/cloud-sync.js"></script>
+    <script src="js/features/current-time.js"></script>
+    <script src="js/features/weekly-task-scheduler.js"></script>
+    <script src="js/features/overall-tasks.js"></script>
+    <script src="js/features/multi-day-events.js"></script>
+    <script src="js/features/block-customization.js"></script>
+  </body>
+</html>
