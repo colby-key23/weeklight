@@ -413,7 +413,7 @@ textarea:focus-visible {
   overflow-x: auto;
 }
 .calendar-grid {
-  --daycols: repeat(4, minmax(145px, 1fr));
+  --daycols: repeat(5, minmax(128px, 1fr));
   display: grid;
   grid-template-columns: 58px var(--daycols);
   min-width: 700px;
@@ -939,7 +939,7 @@ textarea:focus-visible {
     font-size: 10px;
   }
   .calendar-grid {
-    grid-template-columns: 45px repeat(4, minmax(132px, 1fr));
+    grid-template-columns: 45px repeat(5, minmax(120px, 1fr));
     min-width: 610px;
   }
   .calendar-grid.one-day {

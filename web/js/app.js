@@ -59,7 +59,7 @@ function fmtDate(d, opt = { month: 'short', day: 'numeric' }) {
 function rangeTitle() {
   const m = mondayOf(anchorDate),
     f = new Date(m);
-  f.setDate(f.getDate() + 3);
+  f.setDate(f.getDate() + 4);
   return m.getMonth() === f.getMonth()
     ? `${fmtDate(m)}–${fmtDate(f, { day: 'numeric' })}, ${f.getFullYear()}`
     : `${fmtDate(m)} – ${fmtDate(f)}, ${f.getFullYear()}`;
@@ -112,7 +112,7 @@ function render() {
 function renderCalendar() {
   const grid = document.getElementById('calendar-grid');
   grid.classList.toggle('one-day', mode === 'day');
-  const shown = mode === 'day' ? [Math.max(1, Math.min(5, anchorDate.getDay() || 1))] : [1, 2, 3, 4];
+  const shown = mode === 'day' ? [Math.max(1, Math.min(5, anchorDate.getDay() || 1))] : [1, 2, 3, 4, 5];
   const dateHead = `<div class="grid-head-empty"></div>${shown
     .map((n) => {
       const d = dayDate(n),
@@ -239,7 +239,7 @@ function renderStats() {
   let duration = 0;
   const start = dateKey(mondayOf(anchorDate)),
     endD = new Date(mondayOf(anchorDate));
-  endD.setDate(endD.getDate() + 3);
+  endD.setDate(endD.getDate() + 4);
   const end = dateKey(endD);
   for (const b of state.blocks) {
     const k = b.date || dateKey(dayDate(Number(b.day)));

@@ -1,10 +1,10 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.3.0.zip",
-  "size": 997546,
-  "sha256": "15b8973d6bed2e5e76f39625906b306bcd3c016e9837377223afe64545cf005c",
-  "signature": "TEXbBo1oaQJ+DfRXjlOlvQsKsh5NgtyvpVSW7prSKTfxfAQ5hvmYemQqHrDfiZKGMh0N1jGVAmIc+d2X08TsAw==",
-  "notes": "Drag blocks to move them. Click an empty time on the calendar to add a block there.",
-  "publishedAt": "2026-12-15T20:30:46.302Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.4.0.zip",
+  "size": 997544,
+  "sha256": "ea3e7e8169b30f95f9ab2be92bd9f42fa0c6ab1abbde7775502d5b024367284f",
+  "signature": "R6fVIW87piDg+uk0PRue5DJa98va4GS2Mu79Qm2KdBRi/2UNuDmLyUW+kICpbj7NsIVwG6RFRH2DlJFrZ7IGCg==",
+  "notes": "The calendar now shows the full work week, Monday through Friday.",
+  "publishedAt": "2026-12-15T20:42:29.899Z"
 }

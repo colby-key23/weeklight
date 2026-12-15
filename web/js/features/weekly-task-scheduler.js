@@ -77,7 +77,7 @@
       return blockDay === Number(day) && minutes(block.start) < end && minutes(block.end) > start;
     });
   const nextSlot = (planner) => {
-    for (let day = 1; day <= 4; day++) {
+    for (let day = 1; day <= 5; day++) {
       for (let start = 510; start + 60 <= 900; start += 30) {
         if (!conflicts(planner, day, start, start + 60))
           return {
