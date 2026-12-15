@@ -289,7 +289,7 @@
       let found = null;
       for (let date = new Date(today); date <= due && !found; date.setDate(date.getDate() + 1)) {
         const weekday = ((date.getDay() + 6) % 7) + 1;
-        if (weekday < 1 || weekday > 4) continue;
+        if (weekday < 1 || weekday > 5) continue;
         const candidateDate = dateKeyLocal(date);
         if (blockedDays.some((event) => event.start <= candidateDate && event.end >= candidateDate)) continue;
         const earliest =

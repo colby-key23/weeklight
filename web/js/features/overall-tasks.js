@@ -83,7 +83,7 @@
   host.className = 'alternate-panel overall-task-host';
   legacyHost.after(host);
   host.innerHTML =
-    '<form id="overall-task-form" class="overall-task-form"><input id="overall-task-title" name="title" maxlength="120" required placeholder="What do you need to do?"><label>Due<input name="due" type="date" required></label><label>Work time<select name="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label><button class="primary-button" type="submit">＋ Add task</button></form><p class="task-scheduler-note">Due-date tasks are placed in an open Monday–Thursday work block before their deadline. Weekly tasks stay open until you check them off for the week.</p><div id="overall-task-list"></div>';
+    '<form id="overall-task-form" class="overall-task-form"><input id="overall-task-title" name="title" maxlength="120" required placeholder="What do you need to do?"><label>Due<input name="due" type="date" required></label><label>Work time<select name="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label><button class="primary-button" type="submit">＋ Add task</button></form><p class="task-scheduler-note">Due-date tasks are placed in an open Monday–Friday work block before their deadline. Weekly tasks stay open until you check them off for the week.</p><div id="overall-task-list"></div>';
   const list = document.getElementById('overall-task-list');
   const editDialog = document.createElement('dialog');
   editDialog.className = 'modal';

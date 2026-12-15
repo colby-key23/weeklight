@@ -1,10 +1,10 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.4.0.zip",
-  "size": 997544,
-  "sha256": "ea3e7e8169b30f95f9ab2be92bd9f42fa0c6ab1abbde7775502d5b024367284f",
-  "signature": "R6fVIW87piDg+uk0PRue5DJa98va4GS2Mu79Qm2KdBRi/2UNuDmLyUW+kICpbj7NsIVwG6RFRH2DlJFrZ7IGCg==",
-  "notes": "The calendar now shows the full work week, Monday through Friday.",
-  "publishedAt": "2026-12-15T20:42:29.899Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.5.0.zip",
+  "size": 1001782,
+  "sha256": "220aa66392161660d3b8f5d01ce024bb6ae8eed68910d586850084893b79cb87",
+  "signature": "MZGdmCErhob4P/UVfwKV2XTBVyxOXuX7Kn0OZeN0/uLxVQG6PeF6CFi0sfWht3SyL0nnEuzjdis1caCX2fw4Aw==",
+  "notes": "New glass look with iPhone-style colors. Due-date tasks can now be scheduled on Fridays.",
+  "publishedAt": "2026-12-15T20:45:36.477Z"
 }

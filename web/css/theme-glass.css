@@ -1,0 +1,721 @@
+/* Weeklight glass theme.
+   A sleek, translucent look: frosted panels over a soft color backdrop,
+   rounded controls and iPhone-style system colors (dark mode values).
+   Loaded after styles.css; rules start with :root so they win over older styles. */
+
+:root {
+  --ios-blue: #0a84ff;
+  --ios-green: #30d158;
+  --ios-indigo: #5e5ce6;
+  --ios-orange: #ff9f0a;
+  --ios-yellow: #ffd60a;
+  --ios-pink: #ff375f;
+  --ios-purple: #bf5af2;
+  --ios-teal: #40c8e0;
+  --ios-cyan: #64d2ff;
+  --ios-mint: #63e6e2;
+  --ios-red: #ff453a;
+
+  --label: #ffffff;
+  --label-2: rgba(235, 235, 245, 0.7);
+  --label-3: rgba(235, 235, 245, 0.45);
+  --label-4: rgba(235, 235, 245, 0.25);
+  --glass: rgba(255, 255, 255, 0.07);
+  --glass-strong: rgba(40, 40, 46, 0.72);
+  --glass-row: rgba(255, 255, 255, 0.05);
+  --glass-hover: rgba(255, 255, 255, 0.1);
+  --hairline: rgba(255, 255, 255, 0.12);
+  --hairline-soft: rgba(255, 255, 255, 0.07);
+  --field: rgba(118, 118, 128, 0.24);
+  --blur: saturate(180%) blur(28px);
+  --r-lg: 22px;
+  --r-md: 14px;
+  --r-sm: 10px;
+  --shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+
+  /* Older variables, remapped */
+  --bg: #000;
+  --panel: var(--glass);
+  --panel2: var(--glass-row);
+  --line: var(--hairline);
+  --line-soft: var(--hairline-soft);
+  --text: var(--label);
+  --muted: var(--label-2);
+  --faint: var(--label-3);
+  --sage: var(--ios-green);
+  --blue: var(--ios-blue);
+  --plum: var(--ios-purple);
+  --amber: var(--ios-orange);
+  --radius: var(--r-lg);
+}
+
+/* ---------- Backdrop and type ---------- */
+:root {
+  background: #05060a;
+}
+:root body {
+  background: transparent;
+}
+:root body {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'DM Sans', system-ui, sans-serif;
+  color: var(--label);
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+:root body::before {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 45% at 12% 8%, rgba(10, 132, 255, 0.35), transparent 70%),
+    radial-gradient(35% 40% at 88% 12%, rgba(94, 92, 230, 0.32), transparent 70%),
+    radial-gradient(45% 45% at 78% 92%, rgba(64, 200, 224, 0.22), transparent 70%),
+    radial-gradient(40% 40% at 20% 88%, rgba(48, 209, 88, 0.16), transparent 70%),
+    linear-gradient(180deg, #07080d, #0b0d14 60%, #06070b);
+}
+:root h1,
+:root h2,
+:root h3,
+:root .brand {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Manrope', system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+:root h1 {
+  font-weight: 700;
+}
+:root .eyebrow,
+:root .side-label,
+:root .summary-label {
+  color: var(--label-3);
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+:root .subheading,
+:root .calendar-head p,
+:root .pco-intro,
+:root .item-meta,
+:root .summary-card small,
+:root .optional,
+:root .field-help,
+:root .weekly-schedule-help,
+:root .task-scheduler-note,
+:root .trash-explainer {
+  color: var(--label-2);
+}
+:root .privacy-note,
+:root .side-foot,
+:root .time-label,
+:root .empty-day,
+:root .crumb,
+:root .crumb span {
+  color: var(--label-3);
+}
+:root .crumb b,
+:root .today-label {
+  color: var(--label-2);
+}
+:root ::selection {
+  background: rgba(10, 132, 255, 0.45);
+}
+:root button:focus-visible,
+:root input:focus-visible,
+:root select:focus-visible,
+:root textarea:focus-visible {
+  outline: 3px solid rgba(10, 132, 255, 0.6);
+  outline-offset: 2px;
+}
+
+/* ---------- Glass surfaces ---------- */
+:root .sidebar,
+:root .summary-card,
+:root .calendar-card,
+:root .panel,
+:root .alternate-panel,
+:root .pco-services-panel,
+:root .request-card,
+:root .request-connection-note {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border: 1px solid var(--hairline);
+  box-shadow: var(--edge), var(--shadow);
+  border-radius: var(--r-lg);
+}
+:root .sidebar {
+  border-radius: 0;
+  border-width: 0 1px 0 0;
+  background: rgba(22, 22, 28, 0.55);
+}
+:root .topbar {
+  background: rgba(10, 11, 16, 0.45);
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  border-bottom: 1px solid var(--hairline-soft);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+/* Rows inside panels */
+:root .goal-item,
+:root .reminder-item,
+:root .pco-plan,
+:root .pco-service-card,
+:root .weekly-focus-group,
+:root .weekly-overall-group,
+:root .overall-task-row,
+:root .weekly-overall-row,
+:root .request-history-row,
+:root .gmail-candidate,
+:root .task-empty,
+:root .pco-state,
+:root .overall-task-form,
+:root .pco-plan-checklist,
+:root .weekly-task-row {
+  background: var(--glass-row);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--r-md);
+  box-shadow: none;
+}
+:root .weekly-task-row {
+  border-width: 0 0 1px;
+  border-radius: 0;
+  background: transparent;
+}
+:root .pco-state {
+  border-style: dashed;
+}
+:root .pco-service-card.is-next {
+  background: linear-gradient(120deg, rgba(10, 132, 255, 0.18), rgba(255, 255, 255, 0.04) 65%);
+  border-color: rgba(10, 132, 255, 0.4);
+  box-shadow: none;
+}
+:root .overall-task-row.task-overdue {
+  border-color: rgba(255, 69, 58, 0.45);
+}
+:root .goal-text,
+:root .reminder-text,
+:root .overall-task-main b,
+:root .weekly-focus-heading b,
+:root .weekly-overall-head b,
+:root .pco-service-card h3,
+:root .pco-results-head b,
+:root .request-card h2,
+:root .gmail-candidate h3,
+:root .task-section-heading h2,
+:root .weekly-task-row label,
+:root .weekly-focus-item label,
+:root .weekly-overall-item label,
+:root .pco-state b,
+:root .empty-state b {
+  color: var(--label);
+}
+:root .goal-text.done,
+:root .weekly-task-row label.weekly-task-done,
+:root .weekly-focus-item label.weekly-task-done,
+:root .weekly-overall-item input:checked + span {
+  color: var(--label-3);
+}
+:root .overall-task-main small,
+:root .weekly-focus-heading small,
+:root .weekly-overall-head small,
+:root .pco-date,
+:root .pco-card-stats span,
+:root .pco-results-head span,
+:root .pco-list-heading span,
+:root .request-card p,
+:root .gmail-candidate p,
+:root .pco-state > span:last-of-type,
+:root .empty-state,
+:root .weekly-task-week,
+:root .task-section-heading,
+:root .completed-task-list,
+:root .request-history h2 {
+  color: var(--label-2);
+}
+:root .weekly-focus-heading,
+:root .weekly-overall-head {
+  border-bottom-color: var(--hairline-soft);
+}
+
+/* ---------- Sidebar ---------- */
+:root .brand {
+  color: var(--label);
+}
+:root .nav-item {
+  color: var(--label-2);
+  border-radius: 12px;
+  transition: background 0.2s, color 0.2s;
+}
+:root .nav-item:hover {
+  background: var(--glass-hover);
+  color: var(--label);
+}
+:root .nav-item.selected {
+  background: rgba(10, 132, 255, 0.22);
+  color: #fff;
+  box-shadow: inset 0 0 0 1px rgba(10, 132, 255, 0.35);
+}
+:root .nav-icon {
+  color: var(--ios-blue);
+}
+:root .nav-item.selected .nav-icon {
+  color: #fff;
+}
+:root .nav-count {
+  background: var(--ios-red);
+  color: #fff;
+  border-radius: 999px;
+  font-weight: 600;
+}
+:root .legend {
+  color: var(--label-2);
+}
+:root .side-divider,
+:root .sidebar-bottom {
+  border-color: var(--hairline-soft);
+}
+:root .side-divider {
+  background: var(--hairline-soft);
+}
+:root .sync-mark {
+  color: var(--label-2);
+}
+:root .sync-dot {
+  background: var(--ios-green);
+  box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.2);
+}
+
+/* ---------- Buttons and controls ---------- */
+:root .primary-button,
+:root .request-actions .primary-button {
+  background: var(--ios-blue);
+  border: 0;
+  color: #fff;
+  border-radius: 999px;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  transition: transform 0.15s, filter 0.15s;
+}
+:root .primary-button:hover {
+  background: var(--ios-blue);
+  filter: brightness(1.1);
+}
+:root .primary-button:active {
+  transform: scale(0.97);
+}
+:root .secondary-button,
+:root .icon-button,
+:root .arrow-button,
+:root .task-edit-button,
+:root .weekly-focus-heading button,
+:root .weekly-task-schedule button,
+:root .toast-action,
+:root .pco-open-plan,
+:root .pco-upcoming-list .pco-open-plan {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--hairline);
+  color: var(--label);
+  border-radius: 999px;
+  -webkit-backdrop-filter: var(--blur);
+  backdrop-filter: var(--blur);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: background 0.2s;
+}
+:root .secondary-button:hover,
+:root .icon-button:hover,
+:root .arrow-button:hover,
+:root .task-edit-button:hover,
+:root .weekly-task-schedule button:hover,
+:root .toast-action:hover,
+:root .pco-open-plan:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+}
+:root .text-button,
+:root .small-add,
+:root .request-email-link,
+:root .pco-plan-head a {
+  color: var(--ios-blue);
+  font-weight: 600;
+}
+:root .text-button:hover,
+:root .small-add:hover {
+  color: #409cff;
+}
+:root .vacation-add-button,
+:root #vacation-add-button {
+  background: rgba(255, 159, 10, 0.16);
+  border: 1px solid rgba(255, 159, 10, 0.4);
+  color: var(--ios-orange);
+  border-radius: 999px;
+  box-shadow: none;
+}
+:root .vacation-add-button:hover {
+  background: rgba(255, 159, 10, 0.26);
+}
+:root .delete-item,
+:root .close-button {
+  color: var(--label-3);
+}
+:root .delete-item:hover,
+:root .multi-event-delete,
+:root .pco-disconnect {
+  color: var(--ios-red);
+}
+:root .close-button {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+}
+
+/* Segmented controls */
+:root .segmented,
+:root .pco-filters {
+  background: rgba(118, 118, 128, 0.24);
+  border: 0;
+  border-radius: 10px;
+  padding: 2px;
+}
+:root .segmented button,
+:root .pco-filters button {
+  color: var(--label);
+  border-radius: 8px;
+}
+:root .segmented button.active,
+:root .pco-filters button.active {
+  background: rgba(255, 255, 255, 0.22);
+  color: #fff;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+/* Fields */
+:root .modal input,
+:root .modal select,
+:root .modal textarea,
+:root .weekly-task-form input,
+:root .pco-pair-row input,
+:root .overall-task-form input,
+:root .overall-task-form select,
+:root #block-form .block-duration-label select,
+:root #block-form .block-repeat-label select {
+  background: var(--field);
+  border: 1px solid transparent;
+  color: var(--label);
+  border-radius: var(--r-sm);
+}
+:root .modal input:focus,
+:root .modal select:focus,
+:root .modal textarea:focus,
+:root .weekly-task-form input:focus,
+:root .pco-pair-row input:focus {
+  border-color: rgba(10, 132, 255, 0.7);
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+}
+:root input::placeholder,
+:root textarea::placeholder {
+  color: var(--label-4);
+}
+:root .modal label,
+:root .pco-pair-form label,
+:root .overall-task-form label {
+  color: var(--label-2);
+}
+:root .goal-check {
+  border: 1.5px solid var(--label-3);
+  background: transparent;
+  border-radius: 999px;
+}
+:root .goal-check:checked {
+  background: var(--ios-blue);
+  border-color: var(--ios-blue);
+}
+:root .goal-check:checked:after {
+  color: #fff;
+}
+:root input[type='checkbox'] {
+  accent-color: var(--ios-blue);
+}
+
+/* ---------- Summary cards ---------- */
+:root .summary-icon {
+  border-radius: 12px;
+}
+:root .sage-bg {
+  background: rgba(48, 209, 88, 0.18);
+  color: var(--ios-green);
+}
+:root .plum-bg {
+  background: rgba(191, 90, 242, 0.18);
+  color: var(--ios-purple);
+}
+:root .blue-bg {
+  background: rgba(10, 132, 255, 0.18);
+  color: var(--ios-blue);
+}
+:root .summary-card strong {
+  color: var(--label);
+}
+
+/* ---------- Calendar ---------- */
+:root .calendar-head,
+:root .grid-head-empty,
+:root .grid-hours-head {
+  border-color: var(--hairline-soft);
+}
+:root .grid-day,
+:root .day-column {
+  border-left-color: var(--hairline-soft);
+}
+:root .grid-day.today {
+  background: transparent;
+}
+:root .day-name {
+  color: var(--label-3);
+}
+:root .day-date {
+  color: var(--label);
+}
+:root .day-date.today-date {
+  color: #fff;
+  background: var(--ios-red);
+  border-radius: 999px;
+  padding: 0 10px;
+  display: inline-block;
+}
+:root .day-column {
+  background: linear-gradient(to bottom, transparent 0 51px, rgba(255, 255, 255, 0.06) 52px);
+  background-size: 100% 52px;
+}
+:root .day-column.today {
+  background-color: rgba(10, 132, 255, 0.05);
+}
+:root .time-row {
+  border-top-color: var(--hairline-soft);
+}
+
+/* Blocks: translucent tinted glass with a bright edge */
+:root .schedule-block {
+  --tint: var(--ios-blue);
+  border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent);
+  border-left: 4px solid var(--tint);
+  background: color-mix(in srgb, var(--tint) 42%, rgba(34, 34, 40, 0.5));
+  color: #fff;
+  -webkit-backdrop-filter: saturate(160%) blur(12px);
+  backdrop-filter: saturate(160%) blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 4px 14px rgba(0, 0, 0, 0.25);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+:root .schedule-block::before {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.16), transparent 55%);
+}
+:root .schedule-block:hover {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 8px 22px rgba(0, 0, 0, 0.35);
+}
+:root .schedule-block .block-time {
+  color: rgba(255, 255, 255, 0.75);
+}
+:root .schedule-block.sage { --tint: var(--ios-green); }
+:root .schedule-block.blue { --tint: var(--ios-blue); }
+:root .schedule-block.plum { --tint: var(--ios-purple); }
+:root .schedule-block.amber { --tint: var(--ios-orange); }
+:root .schedule-block.teal { --tint: var(--ios-teal); }
+:root .schedule-block.sky { --tint: var(--ios-cyan); }
+:root .schedule-block.rose { --tint: #ff6482; }
+:root .schedule-block.coral { --tint: #ff7a45; }
+
+:root .dot.sage { background: var(--ios-green); }
+:root .dot.blue { background: var(--ios-blue); }
+:root .dot.plum { background: var(--ios-purple); }
+:root .dot.amber { background: var(--ios-orange); }
+:root .dot.teal { background: var(--ios-teal); }
+:root .dot.sky { background: var(--ios-cyan); }
+:root .dot.rose { background: #ff6482; }
+:root .dot.coral { background: #ff7a45; }
+
+/* Current time */
+:root .now-line {
+  border-top-color: var(--ios-red);
+  box-shadow: 0 0 8px rgba(255, 69, 58, 0.5);
+}
+:root .now-line-dot {
+  background: var(--ios-red);
+  box-shadow: 0 0 0 2px rgba(255, 69, 58, 0.3);
+}
+:root .now-time-label {
+  background: var(--ios-red);
+  border-color: transparent;
+  color: #fff;
+  border-radius: 999px;
+}
+
+/* Multi-day events */
+:root .multi-event-spacer,
+:root .multi-event-cell {
+  background: transparent;
+  border-bottom-color: var(--hairline-soft);
+}
+:root .multi-event-chip {
+  background: rgba(94, 92, 230, 0.3);
+  border: 1px solid rgba(94, 92, 230, 0.55);
+  color: #fff;
+  border-radius: 999px;
+}
+:root .multi-event-chip.vacation-chip {
+  background: rgba(255, 159, 10, 0.25);
+  border-color: rgba(255, 159, 10, 0.55);
+  color: #fff;
+}
+
+/* Pills and badges */
+:root .deadline-pill {
+  background: rgba(255, 159, 10, 0.18);
+  color: var(--ios-orange);
+  border-radius: 999px;
+}
+:root .deadline-pill.soon {
+  background: rgba(255, 69, 58, 0.18);
+  color: var(--ios-red);
+}
+:root .pco-status {
+  background: rgba(118, 118, 128, 0.24);
+  border: 0;
+  color: var(--label-2);
+  border-radius: 999px;
+}
+:root .pco-status i {
+  background: var(--label-3);
+}
+:root .pco-status.is-connected {
+  background: rgba(48, 209, 88, 0.18);
+  color: var(--ios-green);
+}
+:root .pco-status.is-connected i {
+  background: var(--ios-green);
+  box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.2);
+}
+:root .pco-next-badge {
+  background: var(--ios-blue);
+  color: #fff;
+  border-radius: 999px;
+}
+:root .pco-type,
+:root .pco-plan-type,
+:root .request-type,
+:root .pco-date span {
+  color: var(--ios-blue);
+}
+:root .pco-card-stats b {
+  color: var(--label);
+}
+:root .pco-state-icon,
+:root .request-note-icon {
+  background: rgba(10, 132, 255, 0.18);
+  color: var(--ios-blue);
+}
+:root .pco-error .pco-state-icon {
+  background: rgba(255, 69, 58, 0.18);
+  color: var(--ios-red);
+}
+:root .pco-plan li,
+:root .pco-plan-checklist li {
+  background: rgba(255, 159, 10, 0.15);
+  color: var(--ios-orange);
+}
+:root .pco-plan-checklist h4 {
+  color: var(--ios-orange);
+}
+:root .pco-spinner {
+  border-color: rgba(255, 255, 255, 0.2);
+  border-top-color: var(--ios-blue);
+}
+:root .form-hint {
+  background: rgba(10, 132, 255, 0.12);
+  color: var(--label-2);
+  border-radius: var(--r-sm);
+}
+:root .meeting-anchor-badge {
+  border-color: rgba(255, 159, 10, 0.5);
+  color: var(--ios-orange);
+}
+
+/* ---------- Dialogs and toasts ---------- */
+:root .modal,
+:root .conflict-dialog {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: saturate(180%) blur(40px);
+  backdrop-filter: saturate(180%) blur(40px);
+  border: 1px solid var(--hairline);
+  border-radius: 26px;
+  color: var(--label);
+  box-shadow: var(--edge), 0 30px 90px rgba(0, 0, 0, 0.6);
+}
+:root .modal::backdrop,
+:root .conflict-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.4);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+:root .conflict-dialog p {
+  color: var(--label-2);
+}
+:root .conflict-choice {
+  background: var(--glass-row);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--r-md);
+  color: var(--label);
+}
+:root .conflict-choice:hover {
+  background: rgba(10, 132, 255, 0.18);
+  border-color: rgba(10, 132, 255, 0.5);
+}
+:root .conflict-choice small {
+  color: var(--label-2);
+}
+:root .conflict-empty {
+  background: rgba(255, 159, 10, 0.12);
+  border-color: rgba(255, 159, 10, 0.35);
+  color: var(--ios-orange);
+}
+:root .block-meeting-lock {
+  background: var(--glass-row);
+  border: 1px solid var(--hairline-soft);
+  border-radius: var(--r-md);
+}
+:root .block-meeting-lock b {
+  color: var(--label);
+}
+:root .block-meeting-lock small {
+  color: var(--label-2);
+}
+:root .block-meeting-lock input {
+  accent-color: var(--ios-blue);
+}
+:root .toast {
+  background: rgba(44, 44, 50, 0.75);
+  -webkit-backdrop-filter: saturate(180%) blur(30px);
+  backdrop-filter: saturate(180%) blur(30px);
+  border: 1px solid var(--hairline);
+  color: var(--label);
+  border-radius: 999px;
+  box-shadow: var(--edge), 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root .sidebar,
+  :root .summary-card,
+  :root .calendar-card,
+  :root .panel,
+  :root .alternate-panel,
+  :root .modal,
+  :root .conflict-dialog,
+  :root .toast {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: #1c1c1e;
+  }
+}
