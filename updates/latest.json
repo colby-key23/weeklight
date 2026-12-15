@@ -1,10 +1,10 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.5.0.zip",
-  "size": 1001782,
-  "sha256": "220aa66392161660d3b8f5d01ce024bb6ae8eed68910d586850084893b79cb87",
-  "signature": "MZGdmCErhob4P/UVfwKV2XTBVyxOXuX7Kn0OZeN0/uLxVQG6PeF6CFi0sfWht3SyL0nnEuzjdis1caCX2fw4Aw==",
-  "notes": "New glass look with iPhone-style colors. Due-date tasks can now be scheduled on Fridays.",
-  "publishedAt": "2026-12-15T20:45:36.477Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.6.0.zip",
+  "size": 1006119,
+  "sha256": "fd925acf82e0bd732252769e669bb0953df14f9cfeeb46c389dedb4c78b6baf9",
+  "signature": "aqgfsVopSR2R/cQWTJ3cVQxi3WOyTU3m4vg0tZ/dmqDMS+9gRy6RkDf3BAqgGKTm+QTgm1ljDDQDdLKefmX7DQ==",
+  "notes": "Slack requests in the Request inbox",
+  "publishedAt": "2026-12-15T20:52:22.042Z"
 }

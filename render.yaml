@@ -1,0 +1,34 @@
+# One-click hosting for the Weeklight connection service on Render (https://render.com).
+# In Render: New → Blueprint → choose this repository → Apply.
+services:
+  - type: web
+    name: weeklight-service
+    runtime: node
+    rootDir: service
+    plan: starter
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    disk:
+      name: weeklight-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: DATA_DIR
+        value: /var/data
+      - key: TIME_ZONE
+        value: America/Phoenix
+      - key: OWNER_EMAIL
+        sync: false
+      - key: SLACK_CLIENT_ID
+        sync: false
+      - key: SLACK_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: PCO_CLIENT_ID
+        sync: false
+      - key: PCO_CLIENT_SECRET
+        sync: false

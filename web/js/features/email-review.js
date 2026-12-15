@@ -202,7 +202,7 @@
               month: 'short',
               day: 'numeric',
             });
-            return `<article class="request-card"><div class="request-card-main"><span class="request-type">MOVED TO TRASH · ${esc(decided)}</span><h2>${esc(title)}</h2><p>${esc(item.reason || (item.source === 'gmail' ? 'Gmail request' : 'Manual request'))}</p>${url ? `<a class="request-email-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open original email ↗</a>` : ''}</div><div class="request-actions"><button class="primary-button" data-restore="${esc(item.id)}">Restore</button></div></article>`;
+            return `<article class="request-card"><div class="request-card-main"><span class="request-type">MOVED TO TRASH · ${esc(decided)}</span><h2>${esc(title)}</h2><p>${esc(item.reason || (item.source === 'gmail' ? 'Gmail request' : item.source === 'slack' ? 'Slack request' : 'Manual request'))}</p>${url ? `<a class="request-email-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open original email ↗</a>` : ''}</div><div class="request-actions"><button class="primary-button" data-restore="${esc(item.id)}">Restore</button></div></article>`;
           })
           .join('')
       : '<div class="empty-state"><div><b>Trash is empty</b>Requests you decline stay here for seven days.</div></div>';
@@ -276,7 +276,7 @@
         const item = current.find((row) => String(row.id) === button.dataset.restore);
         if (!item) return;
         let request = item.request;
-        if (item.source === 'gmail' && item.message) {
+        if ((item.source === 'gmail' || item.source === 'slack') && item.message) {
           const suggestion = item.message;
           const parsed = suggestion.request || {};
           request = {

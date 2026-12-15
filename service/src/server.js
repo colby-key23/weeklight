@@ -5,6 +5,7 @@ import { Store } from './store.js';
 import { codePage, errorPage, homePage } from './pages.js';
 import { pcoAuthorizeUrl, pcoDisconnect, pcoFinishSignIn, upcomingPlans } from './pco.js';
 import { emailSuggestions, googleAuthorizeUrl, googleDisconnect, googleFinishSignIn } from './google.js';
+import { slackAuthorizeUrl, slackDisconnect, slackFinishSignIn, slackSuggestions } from './slack.js';
 
 const MAX_PLANNER_BYTES = 5 * 1024 * 1024;
 
@@ -19,7 +20,7 @@ export function createApp(config) {
 
   const routes = {
     'GET /': (req, res) =>
-      sendHtml(res, 200, homePage({ pco: Boolean(store.state.pco), google: Boolean(store.state.google), revision: store.state.planner.revision })),
+      sendHtml(res, 200, homePage({ pco: Boolean(store.state.pco), google: Boolean(store.state.google), slack: Boolean(store.state.slack), revision: store.state.planner.revision })),
     'GET /healthz': (req, res) => sendJson(res, 200, { ok: true }),
 
     // Planning Center
@@ -83,6 +84,34 @@ export function createApp(config) {
     'DELETE /api/email/disconnect': async (req, res) => {
       requireDevice(req, 'email', 'This device isn’t paired with Gmail.');
       await googleDisconnect(store);
+      sendJson(res, 200, { ok: true });
+    },
+
+    // Slack
+    'GET /slack/oauth/start': (req, res) => {
+      if (!config.slackEnabled) throw new HttpError(503, 'Slack is not set up on this service yet.');
+      redirect(res, slackAuthorizeUrl(config, store.createOAuthState('slack')));
+    },
+    'GET /slack/oauth/callback': async (req, res, url) => {
+      if (url.searchParams.get('error')) return sendHtml(res, 400, errorPage('Slack sign-in was cancelled.'));
+      if (!store.consumeOAuthState(url.searchParams.get('state'), 'slack'))
+        return sendHtml(res, 400, errorPage('This sign-in link expired.'));
+      await slackFinishSignIn(config, store, url.searchParams.get('code'));
+      sendHtml(res, 200, codePage({ service: 'Slack', code: store.createPairCode(['slack']), kinds: ['slack'] }));
+    },
+    'POST /api/slack/pair': async (req, res) => {
+      const { code } = await readJson(req);
+      const token = store.redeemPairCode(code, 'slack');
+      if (!token) throw new HttpError(400, 'That code didn’t work. Connect Slack again for a new code.');
+      sendJson(res, 200, { token });
+    },
+    'GET /api/slack/suggestions': async (req, res) => {
+      requireDevice(req, 'slack', 'This device isn’t paired with Slack.');
+      sendJson(res, 200, await slackSuggestions(config, store));
+    },
+    'DELETE /api/slack/disconnect': async (req, res) => {
+      requireDevice(req, 'slack', 'This device isn’t paired with Slack.');
+      await slackDisconnect(store);
       sendJson(res, 200, { ok: true });
     },
 

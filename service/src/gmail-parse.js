@@ -101,7 +101,7 @@ function localParts(date, timeZone) {
   return { date: `${p.year}-${p.month}-${p.day}`, time: `${p.hour}:${p.minute}` };
 }
 
-const REQUEST_PATTERNS = [
+export const REQUEST_PATTERNS = [
   /\b(can|could|would|will) you\b/i,
   /\bplease\b/i,
   /\bneed(s|ed)? (you|your|to|from you)\b/i,

@@ -1,0 +1,18 @@
+{
+  "display_information": {
+    "name": "Weeklight",
+    "description": "Finds requests sent to you in Slack and offers to add them to your Weeklight planner.",
+    "background_color": "#0a84ff"
+  },
+  "oauth_config": {
+    "redirect_urls": ["https://YOUR-WEEKLIGHT-SERVICE.onrender.com/slack/oauth/callback"],
+    "scopes": {
+      "user": ["im:history", "im:read", "mpim:history", "mpim:read", "search:read", "users:read"]
+    }
+  },
+  "settings": {
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

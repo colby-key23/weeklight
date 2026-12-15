@@ -51,6 +51,10 @@ The service is a single Node.js program with no dependencies (Node 20 or newer).
 
 ### Host it
 
+The easiest way is Render, using the `render.yaml` in this repository: in Render choose **New → Blueprint**, pick this repository and click **Apply**. It needs Render's Starter plan (about $7 a month) because the service keeps its data on a small disk. Render fills in the public address by itself.
+
+Other options:
+
 Any host that runs Node or Docker and keeps a small data folder works, for example Render, Railway or Fly.io, or an always-on computer behind a tunnel such as Cloudflare Tunnel.
 
 ```
@@ -77,6 +81,14 @@ Keep `DATA_DIR` on persistent storage. It holds your sign-in tokens and synced p
 4. Set `OWNER_EMAIL` to your address so nobody else can connect.
 
 The service asks only for read-only Gmail access. It never sends, deletes or changes email.
+
+### Slack
+
+1. Go to https://api.slack.com/apps → **Create New App** → **From an app manifest**, choose your workspace, and paste `service/slack-manifest.json` with `YOUR-WEEKLIGHT-SERVICE.onrender.com` replaced by your service's address.
+2. Under **Basic Information → App Credentials**, copy the Client ID and Client Secret into `SLACK_CLIENT_ID` and `SLACK_CLIENT_SECRET`.
+3. Some workspaces need an admin to approve new apps; Slack will say so when you connect.
+
+Weeklight reads your direct messages, group messages and @mentions from the last four weeks with your own Slack permissions. It never posts.
 
 ### Point the app at it
 
@@ -105,6 +117,10 @@ Then rebuild the Mac app (`mac/build.sh`).
 | `POST /api/email/pair`, `POST /api/planner/pair` | Trade the Google code for Gmail and sync device tokens |
 | `GET /api/email/suggestions` | Direct requests and invitations from the last 4 weeks |
 | `DELETE /api/email/disconnect` | Disconnect Gmail |
+| `GET /slack/oauth/start`, `GET /slack/oauth/callback` | Slack sign-in, shows a one-time code |
+| `POST /api/slack/pair` | Trade the Slack code for a device token |
+| `GET /api/slack/suggestions` | Requests from direct messages and @mentions in the last 4 weeks |
+| `DELETE /api/slack/disconnect` | Disconnect Slack |
 | `GET`/`PUT /api/planner/state` | Planner sync, with revision numbers to catch conflicts |
 
 Run the tests with `npm test` in `service/`.

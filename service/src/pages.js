@@ -12,8 +12,9 @@ button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:#9f
 }
 
 export function codePage({ service, code, kinds }) {
-  const where =
-    kinds.includes('planner')
+  const where = kinds.includes('slack')
+    ? 'Paste it into <b>Request inbox → Slack connection</b>.'
+    : kinds.includes('planner')
       ? 'Paste it into <b>Request inbox → Google connection</b>. The same code also turns on planner sync for this device.'
       : 'Paste it into <b>Planning Center Services</b> on the Weeklight calendar page.';
   return page(
@@ -31,6 +32,6 @@ export function errorPage(message) {
 export function homePage(status) {
   return page(
     'Connection service',
-    `<p class="eyebrow">WEEKLIGHT</p><h1>Connection service is running</h1><p>Planning Center: ${status.pco ? 'connected' : 'not connected'}<br>Gmail: ${status.google ? 'connected' : 'not connected'}<br>Planner sync revision: ${status.revision}</p>`,
+    `<p class="eyebrow">WEEKLIGHT</p><h1>Connection service is running</h1><p>Planning Center: ${status.pco ? 'connected' : 'not connected'}<br>Gmail: ${status.google ? 'connected' : 'not connected'}<br>Slack: ${status.slack ? 'connected' : 'not connected'}<br>Planner sync revision: ${status.revision}</p>`,
   );
 }

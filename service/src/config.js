@@ -15,7 +15,7 @@ export function readConfig(env = process.env) {
   const list = (v) => String(v || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
   const config = {
     port: Number(env.PORT || 8787),
-    publicUrl: String(env.PUBLIC_URL || `http://localhost:${env.PORT || 8787}`).replace(/\/+$/, ''),
+    publicUrl: String(env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${env.PORT || 8787}`).replace(/\/+$/, ''),
     dataDir: env.DATA_DIR || './data',
     timeZone: env.TIME_ZONE || 'America/Phoenix',
     ownerEmail: String(env.OWNER_EMAIL || '').trim().toLowerCase(),
@@ -25,8 +25,11 @@ export function readConfig(env = process.env) {
     pcoOrganizationId: env.PCO_ORGANIZATION_ID || '',
     googleClientId: env.GOOGLE_CLIENT_ID || '',
     googleClientSecret: env.GOOGLE_CLIENT_SECRET || '',
+    slackClientId: env.SLACK_CLIENT_ID || '',
+    slackClientSecret: env.SLACK_CLIENT_SECRET || '',
   };
   config.pcoEnabled = Boolean(config.pcoClientId && config.pcoClientSecret);
   config.googleEnabled = Boolean(config.googleClientId && config.googleClientSecret);
+  config.slackEnabled = Boolean(config.slackClientId && config.slackClientSecret);
   return config;
 }

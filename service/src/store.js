@@ -7,8 +7,9 @@ import { join } from 'node:path';
 const empty = () => ({
   pco: null, // { accessToken, refreshToken, expiresAt, personId, organizationId, organizationName, name }
   google: null, // { refreshToken, accessToken, expiresAt, email }
+  slack: null, // { token, userId, teamId, teamName }
   pairCodes: [], // { codeHash, kinds: ['pco'] | ['email','planner'], expiresAt }
-  devices: [], // { tokenHash, kind: 'pco'|'email'|'planner', createdAt }
+  devices: [], // { tokenHash, kind: 'pco'|'email'|'planner'|'slack', createdAt }
   planner: { revision: 0, data: null, updatedAt: null },
   oauthStates: [], // { state, provider, expiresAt }
 });

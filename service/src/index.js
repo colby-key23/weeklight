@@ -10,6 +10,6 @@ config.dataDir = resolve(root, config.dataDir);
 const app = createApp(config);
 app.server().listen(config.port, () => {
   console.log(`Weeklight connection service on port ${config.port} (public URL ${config.publicUrl})`);
-  console.log(`Planning Center: ${config.pcoEnabled ? 'ready' : 'not configured'} · Google: ${config.googleEnabled ? 'ready' : 'not configured'}`);
+  console.log(`Planning Center: ${config.pcoEnabled ? 'ready' : 'not configured'} · Google: ${config.googleEnabled ? 'ready' : 'not configured'} · Slack: ${config.slackEnabled ? 'ready' : 'not configured'}`);
   if (!config.ownerEmail) console.warn('OWNER_EMAIL is not set. Set it so only your Google account can connect.');
 });
