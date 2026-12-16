@@ -4,7 +4,6 @@ import { HttpError, bearer, preflight, readJson, redirect, sendHtml, sendJson } 
 import { Store } from './store.js';
 import { codePage, errorPage, homePage } from './pages.js';
 import { pcoAuthorizeUrl, pcoDisconnect, pcoFinishSignIn, planDetail, upcomingPlans } from './pco.js';
-import { servePresent } from './static.js';
 import { emailSuggestions, googleAuthorizeUrl, googleDisconnect, googleFinishSignIn } from './google.js';
 import { slackAuthorizeUrl, slackDisconnect, slackFinishSignIn, slackSuggestions } from './slack.js';
 
@@ -143,8 +142,6 @@ export function createApp(config) {
   const handler = async (req, res) => {
     const url = new URL(req.url, config.publicUrl);
     if (req.method === 'OPTIONS') return preflight(res);
-    if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/present' || url.pathname.startsWith('/present/')))
-      return servePresent(config, req, res, url);
     const route = routes[`${req.method} ${url.pathname}`];
     const wantsHtml = !url.pathname.startsWith('/api/');
     try {

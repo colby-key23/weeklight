@@ -125,20 +125,6 @@ test('Planning Center: plan detail for SG Present', async () => {
   assert.deepEqual(song.customSequence, []);
 });
 
-test('SG Present is served at /present/', async () => {
-  const redirectRes = await call('/present');
-  assert.equal(redirectRes.status, 302);
-  const page = await call('/present/');
-  assert.equal(page.status, 200);
-  assert.match(page.headers.get('content-type'), /text\/html/);
-  assert.match(await page.text(), /Weeklight <b>Present<\/b>/);
-  const js = await call('/present/js/convert.js');
-  assert.match(js.headers.get('content-type'), /javascript/);
-  assert.equal((await call('/present/%2e%2e/service/package.json')).status, 404);
-  assert.equal((await call('/present/../README.md')).status, 404);
-  assert.equal((await call('/present/missing.js')).status, 404);
-});
-
 test('Gmail: one code pairs Gmail and planner sync; suggestions are filtered', async () => {
   const code = await signIn('/google/oauth/start');
   const email = await (await call('/api/email/pair', { method: 'POST', body: JSON.stringify({ code }) })).json();
