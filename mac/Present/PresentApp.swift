@@ -1,4 +1,4 @@
-// Weeklight Present for macOS.
+// SG Present for macOS.
 //
 // The presenter (the `present` folder, bundled in Resources/Present) runs in a WebKit window,
 // served from a small web server on this Mac only (127.0.0.1). The audience and stage screens are
@@ -143,7 +143,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             backing: .buffered,
             defer: false
         )
-        window.title = "Weeklight Present"
+        window.title = "SG Present"
         window.minSize = NSSize(width: 1000, height: 640)
         window.backgroundColor = NSColor(red: 0x0f / 255, green: 0x11 / 255, blue: 0x11 / 255, alpha: 1)
         window.contentView = webView
@@ -159,7 +159,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             guard let self else { return }
             if let error {
                 let alert = NSAlert()
-                alert.messageText = "Weeklight Present couldn’t start"
+                alert.messageText = "SG Present couldn’t start"
                 alert.informativeText = "Another program is using what it needs (port \(LocalServer.port)). Restart the Mac and try again.\n\n\(error.localizedDescription)"
                 alert.runModal()
                 NSApp.terminate(nil)
@@ -381,14 +381,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
         let appItem = NSMenuItem()
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About Weeklight Present", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "About SG Present", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Hide Weeklight Present", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Hide SG Present", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let hideOthers = appMenu.addItem(withTitle: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
         hideOthers.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit Weeklight Present", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit SG Present", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         main.addItem(appItem)
 

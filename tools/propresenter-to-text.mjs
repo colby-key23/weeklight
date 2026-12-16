@@ -5,7 +5,7 @@
 //
 // Reads .pro (ProPresenter 7), .pro6/.pro5/.pro4, .probundle, .proplaylist,
 // .pro6plx and .zip files. Folders are searched recursively. Each song is written
-// as "<Title>.txt" in the output folder, ready to import into Weeklight Present
+// as "<Title>.txt" in the output folder, ready to import into SG Present
 // (or to read and edit in any text editor). Nothing is uploaded anywhere.
 import { createRequire } from 'node:module';
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';

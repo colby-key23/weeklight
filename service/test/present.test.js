@@ -1,4 +1,4 @@
-// Weeklight Present: ProPresenter conversion, the song text format and the service rundown.
+// SG Present: ProPresenter conversion, the song text format and the service rundown.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';

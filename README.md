@@ -6,7 +6,7 @@ A calm, focused planner for the work week, rebuilt from the Weeklight 1.0.26 Mac
 web/       The planner itself (HTML, CSS, JavaScript). Runs in any browser or inside the Mac app.
 mac/       The Mac app: a small Swift window that shows web/, plus a build script.
 service/   The connection service for Planning Center, Gmail and planner sync. You host it.
-present/   Weeklight Present: church presentation software for Sunday slides (see below).
+present/   SG Present: church presentation software for Sunday slides (see below).
 tools/     Release script, and the ProPresenter converter.
 ```
 
@@ -107,7 +107,7 @@ Then rebuild the Mac app (`mac/build.sh`).
 - **Planning Center:** on the calendar page, click *Connect Planning Center*, sign in, copy the 8-letter code and paste it into the app.
 - **Gmail and sync:** in *Request inbox*, click *Connect Gmail*, sign in, and paste the code. The same code also turns on planner sync for that device. Repeat on each device you use.
 
-## Weeklight Present
+## SG Present
 
 Presentation software for running service slides on the projector, built around your Planning Center plans.
 
@@ -120,7 +120,7 @@ Presentation software for running service slides on the projector, built around 
 
 ### On the Mac mini (recommended)
 
-**Weeklight Present.app** is a Mac app for macOS 13 (Ventura) or newer, on Apple silicon or Intel.
+**SG Present.app** is a Mac app for macOS 13 (Ventura) or newer, on Apple silicon or Intel.
 
 - When a projector or TV is connected, the audience screen fills it by itself (no menu bar, no pointer). With a third display, the stage screen fills that one; otherwise it opens as a window you can drag anywhere. Plugging a display in or out moves the screens to match.
 - The Mac and its displays stay awake while the audience or stage screen is open.
@@ -129,20 +129,20 @@ Presentation software for running service slides on the projector, built around 
 - Your song library stays in the app between launches.
 - To connect Planning Center, click *Connect Planning Center*: sign-in opens in your web browser, then paste the one-time code into the app.
 
-**Get it without building:** on GitHub, open the **Actions** tab → *Weeklight Present for Mac* → the latest green run → download **Weeklight-Present-mac** under *Artifacts*. Unzip it (twice: GitHub wraps the zip in another zip) and drag *Weeklight Present* into Applications. The first time, macOS blocks it because it isn't from the App Store or signed with an Apple Developer ID: open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** (on macOS 13 and 14 you can instead right-click the app and choose **Open**). If macOS says the app "is damaged", run `xattr -dr com.apple.quarantine "/Applications/Weeklight Present.app"` in Terminal once.
+**Get it without building:** on GitHub, open the **Actions** tab → *SG Present for Mac* → the latest green run → download **SG-Present-mac** under *Artifacts*. Unzip it (twice: GitHub wraps the zip in another zip) and drag *SG Present* into Applications. The first time, macOS blocks it because it isn't from the App Store or signed with an Apple Developer ID: open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** (on macOS 13 and 14 you can instead right-click the app and choose **Open**). If macOS says the app "is damaged", run `xattr -dr com.apple.quarantine "/Applications/SG Present.app"` in Terminal once.
 
 **Or build it** on a Mac with the Xcode command line tools (`xcode-select --install`):
 
 ```
 mac/build-present.sh
-open "build/Weeklight Present.app"
+open "build/SG Present.app"
 ```
 
 The Mac app gets plans through the service set in `present/js/config.js` (`serviceOrigin`). Rebuild the app after changing anything in `present/`.
 
 ### In a browser
 
-Weeklight Present is also served by the connection service at **https://YOUR-SERVICE/present/** (for this project, https://weeklight-service.onrender.com/present/). Use Chrome or Edge on the computer that drives the projector. Pair it with Planning Center the same way as the planner: *Connect Planning Center*, sign in, paste the code. If you already paired the planner in the same browser on the same address, it is paired already.
+SG Present is also served by the connection service at **https://YOUR-SERVICE/present/** (for this project, https://weeklight-service.onrender.com/present/). Use Chrome or Edge on the computer that drives the projector. Pair it with Planning Center the same way as the planner: *Connect Planning Center*, sign in, paste the code. If you already paired the planner in the same browser on the same address, it is paired already.
 
 To try it on your own computer: `cd service && npm start`, then open http://localhost:8787/present/.
 
@@ -160,7 +160,7 @@ In **Library**, click *Import files…* or drop files onto the page. It reads:
 | `.zip` | A zip of your whole ProPresenter library folder |
 | `.txt` | Weeklight song files |
 
-Conversion happens in the browser; files are not uploaded. Group names and colors, slide order, arrangements (the one selected in ProPresenter becomes the default), slide notes and CCLI details come across. Pictures and videos don't: Weeklight Present shows text slides on your chosen background. Songs already in the library (same CCLI number or title) are updated rather than duplicated.
+Conversion happens in the browser; files are not uploaded. Group names and colors, slide order, arrangements (the one selected in ProPresenter becomes the default), slide notes and CCLI details come across. Pictures and videos don't: SG Present shows text slides on your chosen background. Songs already in the library (same CCLI number or title) are updated rather than duplicated.
 
 Where to find the files on the ProPresenter computer:
 
@@ -214,8 +214,8 @@ Songs, looks and choices are stored in the browser on that computer (IndexedDB).
 | `GET /oauth/start`, `GET /oauth/callback` | Planning Center sign-in, shows a one-time code |
 | `POST /api/pair` | Trade a Planning Center code for a device token |
 | `GET /api/services/upcoming` | Upcoming plans across your service types (next 120 days) |
-| `GET /api/services/plan?serviceType=…&plan=…` | One plan's items, with songs, CCLI numbers and arrangement lyrics (Weeklight Present) |
-| `GET /present/` | Weeklight Present |
+| `GET /api/services/plan?serviceType=…&plan=…` | One plan's items, with songs, CCLI numbers and arrangement lyrics (SG Present) |
+| `GET /present/` | SG Present |
 | `DELETE /api/disconnect` | Disconnect Planning Center on all devices |
 | `GET /google/oauth/start`, `GET /google/oauth/callback` | Google sign-in, shows a one-time code |
 | `POST /api/email/pair`, `POST /api/planner/pair` | Trade the Google code for Gmail and sync device tokens |

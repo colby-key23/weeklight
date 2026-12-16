@@ -1,4 +1,4 @@
-// Weeklight Present: reads ProPresenter files and turns them into Weeklight songs.
+// SG Present: reads ProPresenter files and turns them into Weeklight songs.
 //
 // Supported:
 //   .pro            ProPresenter 7 (binary protocol buffers)

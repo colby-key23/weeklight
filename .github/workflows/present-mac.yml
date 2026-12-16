@@ -1,6 +1,6 @@
-# Builds Weeklight Present for Mac on GitHub's Mac computers, so you don't need Xcode.
+# Builds SG Present for Mac on GitHub's Mac computers, so you don't need Xcode.
 # Download it from the run's "Artifacts" section (Actions tab → this workflow → latest run).
-name: Weeklight Present for Mac
+name: SG Present for Mac
 
 on:
   push:
@@ -23,13 +23,13 @@ jobs:
         run: mac/build-present.sh
       - name: Check the app
         run: |
-          codesign --verify --deep --strict "build/Weeklight Present.app"
-          lipo -info "build/Weeklight Present.app/Contents/MacOS/Weeklight Present"
-          test -f "build/Weeklight Present.app/Contents/Resources/Present/index.html"
-          plutil -lint "build/Weeklight Present.app/Contents/Info.plist"
+          codesign --verify --deep --strict "build/SG Present.app"
+          lipo -info "build/SG Present.app/Contents/MacOS/SG Present"
+          test -f "build/SG Present.app/Contents/Resources/Present/index.html"
+          plutil -lint "build/SG Present.app/Contents/Info.plist"
       - name: Smoke test (start the app and load the presenter)
         run: |
-          "build/Weeklight Present.app/Contents/MacOS/Weeklight Present" &
+          "build/SG Present.app/Contents/MacOS/SG Present" &
           APP_PID=$!
           ok=0
           for i in $(seq 1 30); do
@@ -42,6 +42,6 @@ jobs:
           kill $APP_PID
       - uses: actions/upload-artifact@v4
         with:
-          name: Weeklight-Present-mac
-          path: build/Weeklight-Present-mac.zip
+          name: SG-Present-mac
+          path: build/SG-Present-mac.zip
           if-no-files-found: error

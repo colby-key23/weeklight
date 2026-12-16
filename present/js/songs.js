@@ -1,4 +1,4 @@
-// Weeklight Present: songs as plain, readable text, and the run of slides for a service.
+// SG Present: songs as plain, readable text, and the run of slides for a service.
 //
 // A song file looks like this. A blank line starts a new slide; [Name] starts a group.
 //

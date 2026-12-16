@@ -16,7 +16,7 @@ export function codePage({ service, code, kinds }) {
     ? 'Paste it into <b>Request inbox → Slack connection</b>.'
     : kinds.includes('planner')
       ? 'Paste it into <b>Request inbox → Google connection</b>. The same code also turns on planner sync for this device.'
-      : 'Paste it into <b>Planning Center Services</b> on the Weeklight calendar page, or into <b>Weeklight Present</b>.';
+      : 'Paste it into <b>Planning Center Services</b> on the Weeklight calendar page, or into <b>SG Present</b>.';
   return page(
     `${service} connected`,
     `<p class="eyebrow">WEEKLIGHT</p><h1>${esc(service)} is connected</h1><p>Enter this one-time code in Weeklight to pair your device. ${where}</p>

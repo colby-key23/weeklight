@@ -1,4 +1,4 @@
-// Weeklight Present settings.
+// SG Present settings.
 //
 // serviceOrigin is your Weeklight connection service (the `service` folder), which
 // loads plans from Planning Center. The Mac app needs it; in a browser opened from

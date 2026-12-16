@@ -1,4 +1,4 @@
-// Serves Weeklight Present (the ../present folder) at /present/, on the same address as the API,
+// Serves SG Present (the ../present folder) at /present/, on the same address as the API,
 // so the presenter can be opened from any computer in a browser.
 import { readFile, stat } from 'node:fs/promises';
 import { dirname, extname, join, normalize, resolve, sep } from 'node:path';

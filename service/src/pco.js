@@ -133,7 +133,7 @@ export async function upcomingPlans(config, store) {
   return { plans: limited, syncedAt: new Date().toISOString() };
 }
 
-// One plan's order of service, with song details and arrangement lyrics, for Weeklight Present.
+// One plan's order of service, with song details and arrangement lyrics, for SG Present.
 export async function planDetail(config, store, serviceTypeId, planId) {
   if (!/^\d{1,15}$/.test(String(serviceTypeId)) || !/^\d{1,15}$/.test(String(planId)))
     throw new HttpError(400, 'Choose a service plan.');

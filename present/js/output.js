@@ -5,7 +5,7 @@
   const mode = new URLSearchParams(location.search).get('mode') === 'stage' ? 'stage' : 'audience';
   const channel = new BroadcastChannel('weeklight-present-v1');
   const hint = document.getElementById('output-hint');
-  document.title = `Weeklight Present · ${mode === 'stage' ? 'Stage' : 'Audience'}`;
+  document.title = `SG Present · ${mode === 'stage' ? 'Stage' : 'Audience'}`;
 
   let look = null;
   let stage = null;

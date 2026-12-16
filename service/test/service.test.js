@@ -110,7 +110,7 @@ test('Planning Center: sign in, pair, list plans, disconnect', async () => {
   assert.equal((await call('/api/services/upcoming', { token })).status, 401);
 });
 
-test('Planning Center: plan detail for Weeklight Present', async () => {
+test('Planning Center: plan detail for SG Present', async () => {
   const code = await signIn('/oauth/start');
   const { token } = await (await call('/api/pair', { method: 'POST', body: JSON.stringify({ code }) })).json();
   assert.equal((await call('/api/services/plan?serviceType=1&plan=99')).status, 401);
@@ -125,7 +125,7 @@ test('Planning Center: plan detail for Weeklight Present', async () => {
   assert.deepEqual(song.customSequence, []);
 });
 
-test('Weeklight Present is served at /present/', async () => {
+test('SG Present is served at /present/', async () => {
   const redirectRes = await call('/present');
   assert.equal(redirectRes.status, 302);
   const page = await call('/present/');

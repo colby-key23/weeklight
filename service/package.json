@@ -2,7 +2,7 @@
   "name": "weeklight-service",
   "version": "1.2.0",
   "private": true,
-  "description": "Connection service for Weeklight: Planning Center, Gmail, planner sync and Weeklight Present.",
+  "description": "Connection service for Weeklight: Planning Center, Gmail, planner sync and SG Present.",
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {

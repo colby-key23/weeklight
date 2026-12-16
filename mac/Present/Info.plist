@@ -5,9 +5,9 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>Weeklight Present</string>
+	<string>SG Present</string>
 	<key>CFBundleExecutable</key>
-	<string>Weeklight Present</string>
+	<string>SG Present</string>
 	<key>CFBundleIconFile</key>
 	<string>Weeklight</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Weeklight Present</string>
+	<string>SG Present</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>

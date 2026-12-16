@@ -1,4 +1,4 @@
-// Weeklight Present: the operator console.
+// SG Present: the operator console.
 (() => {
   'use strict';
   const { parseSongText, formatSongText, songSlides, buildRundown, findSong, convertProPresenter, writeZip, titleKey } = window.WLP;
@@ -297,7 +297,7 @@
     $('pco-unpaired').hidden = paired || !SERVICE;
     $('pco-paired').hidden = !paired;
     $('pco-connect').href = SERVICE + '/oauth/start';
-    if (!SERVICE) pcoMessage('Open Weeklight Present from your Weeklight service address to use Planning Center.');
+    if (!SERVICE) pcoMessage('Open SG Present from your Weeklight service address to use Planning Center.');
   }
 
   const planLabel = (p) => {
