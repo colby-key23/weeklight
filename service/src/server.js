@@ -3,7 +3,8 @@ import { createServer } from 'node:http';
 import { HttpError, bearer, preflight, readJson, redirect, sendHtml, sendJson } from './http.js';
 import { Store } from './store.js';
 import { codePage, errorPage, homePage } from './pages.js';
-import { pcoAuthorizeUrl, pcoDisconnect, pcoFinishSignIn, upcomingPlans } from './pco.js';
+import { pcoAuthorizeUrl, pcoDisconnect, pcoFinishSignIn, planDetail, upcomingPlans } from './pco.js';
+import { servePresent } from './static.js';
 import { emailSuggestions, googleAuthorizeUrl, googleDisconnect, googleFinishSignIn } from './google.js';
 import { slackAuthorizeUrl, slackDisconnect, slackFinishSignIn, slackSuggestions } from './slack.js';
 
@@ -45,6 +46,10 @@ export function createApp(config) {
     'GET /api/services/upcoming': async (req, res) => {
       requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
       sendJson(res, 200, await upcomingPlans(config, store));
+    },
+    'GET /api/services/plan': async (req, res, url) => {
+      requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
+      sendJson(res, 200, await planDetail(config, store, url.searchParams.get('serviceType'), url.searchParams.get('plan')));
     },
     'DELETE /api/disconnect': async (req, res) => {
       requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
@@ -138,6 +143,8 @@ export function createApp(config) {
   const handler = async (req, res) => {
     const url = new URL(req.url, config.publicUrl);
     if (req.method === 'OPTIONS') return preflight(res);
+    if ((req.method === 'GET' || req.method === 'HEAD') && (url.pathname === '/present' || url.pathname.startsWith('/present/')))
+      return servePresent(config, req, res, url);
     const route = routes[`${req.method} ${url.pathname}`];
     const wantsHtml = !url.pathname.startsWith('/api/');
     try {

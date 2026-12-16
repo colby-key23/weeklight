@@ -133,6 +133,75 @@ export async function upcomingPlans(config, store) {
   return { plans: limited, syncedAt: new Date().toISOString() };
 }
 
+// One plan's order of service, with song details and arrangement lyrics, for Weeklight Present.
+export async function planDetail(config, store, serviceTypeId, planId) {
+  if (!/^\d{1,15}$/.test(String(serviceTypeId)) || !/^\d{1,15}$/.test(String(planId)))
+    throw new HttpError(400, 'Choose a service plan.');
+  const base = `/services/v2/service_types/${serviceTypeId}/plans/${planId}`;
+  const [plan, type] = await Promise.all([
+    pcoGet(config, store, base),
+    pcoGet(config, store, `/services/v2/service_types/${serviceTypeId}`).catch(() => null),
+  ]);
+  const items = [];
+  const included = new Map();
+  let path = `${base}/items?include=song,arrangement&per_page=100`;
+  for (let page = 0; path && page < 5; page++) {
+    const result = await pcoGet(config, store, path);
+    items.push(...(result.data || []));
+    for (const entry of result.included || []) included.set(`${entry.type}:${entry.id}`, entry.attributes || {});
+    path = result.links?.next ? result.links.next.replace(API, '') : null;
+  }
+  const related = (item, name, type) => {
+    const ref = item.relationships?.[name]?.data;
+    return ref ? { id: ref.id, ...(included.get(`${type}:${ref.id}`) || {}) } : null;
+  };
+  const p = plan.data?.attributes || {};
+  return {
+    plan: {
+      id: String(planId),
+      serviceTypeId: String(serviceTypeId),
+      serviceType: type?.data?.attributes?.name || 'Service',
+      title: p.title || p.series_title || p.dates || 'Untitled service',
+      seriesTitle: p.series_title || '',
+      dates: p.dates || '',
+      date: p.sort_date || null,
+      url: p.planning_center_url || 'https://services.planningcenteronline.com/',
+    },
+    items: items
+      .map((item) => {
+        const a = item.attributes || {};
+        const song = item.relationships?.song?.data ? related(item, 'song', 'Song') : null;
+        const arrangement = item.relationships?.arrangement?.data ? related(item, 'arrangement', 'Arrangement') : null;
+        return {
+          id: item.id,
+          sequence: a.sequence ?? 0,
+          type: a.item_type || 'item',
+          title: a.title || '',
+          description: a.description || '',
+          servicePosition: a.service_position || 'during',
+          length: a.length || 0,
+          keyName: a.key_name || '',
+          customSequence: Array.isArray(a.custom_arrangement_sequence) ? a.custom_arrangement_sequence : [],
+          song: song && {
+            id: song.id,
+            title: song.title || a.title || '',
+            author: song.author || '',
+            copyright: String(song.copyright || '').trim(),
+            ccli: song.ccli_number ? String(song.ccli_number) : '',
+          },
+          arrangement: arrangement && {
+            id: arrangement.id,
+            name: arrangement.name || '',
+            lyrics: arrangement.lyrics_enabled === false ? '' : arrangement.lyrics || '',
+            sequence: Array.isArray(arrangement.sequence) ? arrangement.sequence : [],
+          },
+        };
+      })
+      .sort((x, y) => x.sequence - y.sequence),
+    syncedAt: new Date().toISOString(),
+  };
+}
+
 export async function pcoDisconnect(config, store) {
   const pco = store.state.pco;
   store.state.pco = null;

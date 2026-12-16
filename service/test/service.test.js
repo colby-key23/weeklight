@@ -36,6 +36,22 @@ function mockFetch(url, options = {}) {
   if (url.includes('/services/v2/service_types?')) return json({ data: [{ id: '1', attributes: { name: 'Sunday Worship' } }] });
   if (url.includes('/items?where')) return json({ data: [], meta: { total_count: 5 } });
   if (url.includes('/plans?filter=future')) return json({ data: [{ id: '99', attributes: { title: 'Advent 4', sort_date: new Date(Date.now() + 3 * 86400000).toISOString(), items_count: 12, plan_people_count: 9, planning_center_url: 'https://services.planningcenteronline.com/plans/99' } }] });
+  if (url.endsWith('/services/v2/service_types/1/plans/99/items?include=song,arrangement&per_page=100'))
+    return json({
+      data: [
+        { id: 'i1', attributes: { item_type: 'header', title: 'Worship', sequence: 1 } },
+        { id: 'i3', attributes: { item_type: 'item', title: 'Goodbye Slide', description: 'Go in peace', sequence: 3 } },
+        { id: 'i2', attributes: { item_type: 'song', title: 'Goodness Of God', sequence: 2, key_name: 'C', custom_arrangement_sequence: null },
+          relationships: { song: { data: { type: 'Song', id: 's1' } }, arrangement: { data: { type: 'Arrangement', id: 'a1' } } } },
+      ],
+      included: [
+        { type: 'Song', id: 's1', attributes: { title: 'Goodness Of God', author: 'Ed Cash', ccli_number: 7117726, copyright: ' 2018 Alletrop ' } },
+        { type: 'Arrangement', id: 'a1', attributes: { name: 'Default', lyrics: 'VERSE 1\nI love You Lord', sequence: ['Verse 1'] } },
+      ],
+      links: {},
+    });
+  if (url.endsWith('/services/v2/service_types/1/plans/99')) return json({ data: { id: '99', attributes: { title: 'Advent 4', dates: 'December 20, 2026', sort_date: '2026-12-20T17:00:00Z', planning_center_url: 'https://services.planningcenteronline.com/plans/99' } } });
+  if (url.endsWith('/services/v2/service_types/1')) return json({ data: { id: '1', attributes: { name: 'Sunday Worship' } } });
   if (url === 'https://oauth2.googleapis.com/token') return json({ access_token: 'g-at', refresh_token: 'g-rt', expires_in: 3600 });
   if (url === 'https://openidconnect.googleapis.com/v1/userinfo') return json({ email: 'Owner@church.org' });
   if (url.includes('/gmail/v1/users/me/messages?')) return json({ messages: Object.keys(gmailMessages).map((id) => ({ id })) });
@@ -92,6 +108,35 @@ test('Planning Center: sign in, pair, list plans, disconnect', async () => {
   assert.deepEqual([plans[0].title, plans[0].serviceType, plans[0].itemCount, plans[0].songCount, plans[0].planPeopleCount], ['Advent 4', 'Sunday Worship', 12, 5, 9]);
   assert.equal((await call('/api/disconnect', { method: 'DELETE', token })).status, 200);
   assert.equal((await call('/api/services/upcoming', { token })).status, 401);
+});
+
+test('Planning Center: plan detail for Weeklight Present', async () => {
+  const code = await signIn('/oauth/start');
+  const { token } = await (await call('/api/pair', { method: 'POST', body: JSON.stringify({ code }) })).json();
+  assert.equal((await call('/api/services/plan?serviceType=1&plan=99')).status, 401);
+  assert.equal((await call('/api/services/plan?serviceType=1&plan=../x', { token })).status, 400);
+  const detail = await (await call('/api/services/plan?serviceType=1&plan=99', { token })).json();
+  assert.equal(detail.plan.serviceType, 'Sunday Worship');
+  assert.equal(detail.plan.title, 'Advent 4');
+  assert.deepEqual(detail.items.map((i) => [i.type, i.title]), [['header', 'Worship'], ['song', 'Goodness Of God'], ['item', 'Goodbye Slide']]);
+  const song = detail.items[1];
+  assert.deepEqual(song.song, { id: 's1', title: 'Goodness Of God', author: 'Ed Cash', copyright: '2018 Alletrop', ccli: '7117726' });
+  assert.deepEqual(song.arrangement, { id: 'a1', name: 'Default', lyrics: 'VERSE 1\nI love You Lord', sequence: ['Verse 1'] });
+  assert.deepEqual(song.customSequence, []);
+});
+
+test('Weeklight Present is served at /present/', async () => {
+  const redirectRes = await call('/present');
+  assert.equal(redirectRes.status, 302);
+  const page = await call('/present/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /text\/html/);
+  assert.match(await page.text(), /Weeklight <b>Present<\/b>/);
+  const js = await call('/present/js/convert.js');
+  assert.match(js.headers.get('content-type'), /javascript/);
+  assert.equal((await call('/present/%2e%2e/service/package.json')).status, 404);
+  assert.equal((await call('/present/../README.md')).status, 404);
+  assert.equal((await call('/present/missing.js')).status, 404);
 });
 
 test('Gmail: one code pairs Gmail and planner sync; suggestions are filtered', async () => {

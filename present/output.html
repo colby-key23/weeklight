@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Weeklight Present · Output</title>
+  <link rel="stylesheet" href="css/present.css">
+</head>
+<body class="output">
+  <div id="audience" class="audience-screen"></div>
+  <div id="stage" class="stage-screen" hidden>
+    <header><span id="stage-item"></span><span id="stage-clock"></span></header>
+    <section class="stage-now"><p class="stage-label" id="stage-group">Now</p><div id="stage-current"></div></section>
+    <section class="stage-next"><p class="stage-label">Next</p><div id="stage-next"></div></section>
+    <footer id="stage-notes"></footer>
+  </div>
+  <p id="output-hint" class="output-hint">Waiting for Weeklight Present… Double-click or press F for full screen.</p>
+  <script src="js/render.js"></script>
+  <script src="js/output.js"></script>
+</body>
+</html>

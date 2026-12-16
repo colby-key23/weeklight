@@ -1,6 +1,6 @@
 // Settings come from environment variables (or a .env file next to package.json).
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 export function loadEnvFile(dir) {
   const file = join(dir, '.env');
@@ -27,6 +27,7 @@ export function readConfig(env = process.env) {
     googleClientSecret: env.GOOGLE_CLIENT_SECRET || '',
     slackClientId: env.SLACK_CLIENT_ID || '',
     slackClientSecret: env.SLACK_CLIENT_SECRET || '',
+    presentDir: env.PRESENT_DIR ? resolve(env.PRESENT_DIR) : '',
   };
   config.pcoEnabled = Boolean(config.pcoClientId && config.pcoClientSecret);
   config.googleEnabled = Boolean(config.googleClientId && config.googleClientSecret);

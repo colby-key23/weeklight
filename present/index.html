@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Weeklight Present</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="css/present.css">
+</head>
+<body class="console">
+  <header class="topbar">
+    <div class="brand">Weeklight <b>Present</b></div>
+    <nav class="tabs" aria-label="Sections">
+      <button type="button" data-view="show" class="active">Service</button>
+      <button type="button" data-view="library">Library</button>
+      <button type="button" data-view="look">Look</button>
+    </nav>
+    <div class="outputs">
+      <button type="button" id="open-audience" class="primary">Open audience screen</button>
+      <button type="button" id="open-stage">Open stage screen</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Service: run the plan -->
+    <section id="view-show" class="view show-view">
+      <aside class="rundown-pane">
+        <div class="pco-box" id="pco-box">
+          <div id="pco-unpaired" hidden>
+            <p class="muted">Connect Planning Center to load your service plans.</p>
+            <a class="button primary" id="pco-connect" target="_blank" rel="noopener">Connect Planning Center</a>
+            <form id="pco-pair" class="pair-form">
+              <input id="pco-code" maxlength="8" autocomplete="one-time-code" placeholder="One-time code" aria-label="One-time code">
+              <button type="submit">Pair</button>
+            </form>
+          </div>
+          <div id="pco-paired" hidden>
+            <div class="plan-row">
+              <select id="plan-select" aria-label="Service plan"></select>
+              <button type="button" id="plan-refresh" title="Sync with Planning Center" aria-label="Sync with Planning Center">↻</button>
+            </div>
+            <p class="muted small" id="plan-meta"></p>
+          </div>
+          <p class="message" id="pco-message" role="status"></p>
+        </div>
+        <ol class="rundown" id="rundown"></ol>
+      </aside>
+
+      <section class="slides-pane">
+        <div class="item-head">
+          <div>
+            <p class="eyebrow" id="item-kind"></p>
+            <h2 id="item-title">Choose a plan</h2>
+          </div>
+          <div class="item-tools" id="item-tools" hidden>
+            <label class="link-picker">Slides from
+              <input id="link-input" list="song-titles" placeholder="Search the library…">
+            </label>
+            <button type="button" id="link-auto">Automatic</button>
+            <button type="button" id="link-description" hidden>Use description</button>
+            <button type="button" id="link-none">No slides</button>
+            <button type="button" id="item-edit">Edit song</button>
+          </div>
+        </div>
+        <p class="item-note" id="item-note"></p>
+        <div class="slide-grid" id="slide-grid"></div>
+      </section>
+
+      <aside class="live-pane">
+        <p class="pane-label">Live <span id="live-state"></span></p>
+        <div class="screen" id="live-screen"></div>
+        <div class="controls">
+          <button type="button" id="prev" title="Previous slide (←)">◀ Previous</button>
+          <button type="button" id="next" class="primary" title="Next slide (→ or Space)">Next ▶</button>
+        </div>
+        <div class="controls">
+          <button type="button" id="clear" title="Clear the slide (Esc)">Clear</button>
+          <button type="button" id="black" title="Black screen (B)">Black</button>
+        </div>
+        <p class="pane-label">Next</p>
+        <div class="screen" id="next-screen"></div>
+        <p class="pane-label">Notes</p>
+        <div class="notes" id="live-notes"></div>
+        <p class="muted small keys">→ Space next · ← previous · Esc clear · B black</p>
+      </aside>
+    </section>
+
+    <!-- Library: songs converted from ProPresenter or typed in -->
+    <section id="view-library" class="view library-view" hidden>
+      <aside class="library-pane">
+        <input id="song-search" type="search" placeholder="Search songs" aria-label="Search songs">
+        <div class="library-actions">
+          <label class="button primary">Import files…
+            <input id="import-input" type="file" multiple hidden accept=".pro,.pro4,.pro5,.pro6,.probundle,.proplaylist,.pro6plx,.zip,.txt">
+          </label>
+          <button type="button" id="song-new">New song</button>
+          <button type="button" id="export-all">Export all</button>
+        </div>
+        <p class="muted small">Drop ProPresenter files (.pro, .pro6, .probundle, playlists or a zip of your library) or song .txt files anywhere on this page.</p>
+        <div class="import-report" id="import-report" role="status"></div>
+        <p class="muted small" id="song-count"></p>
+        <ul class="song-list" id="song-list"></ul>
+      </aside>
+      <section class="editor-pane">
+        <div class="item-head">
+          <h2 id="editor-title">Choose a song</h2>
+          <div class="item-tools" id="editor-tools" hidden>
+            <button type="button" id="song-save" class="primary">Save</button>
+            <button type="button" id="song-export">Export .txt</button>
+            <button type="button" id="song-delete" class="danger">Delete</button>
+          </div>
+        </div>
+        <p class="muted small" id="editor-help">A blank line starts a new slide. <code>[Chorus]</code> starts a group. <code>Order: Verse 1, Chorus</code> sets the order. Lines starting with <code>//</code> are notes only you see.</p>
+        <div class="editor-split">
+          <textarea id="song-text" spellcheck="false" disabled aria-label="Song text"></textarea>
+          <div class="slide-grid compact" id="song-preview"></div>
+        </div>
+        <p class="message" id="editor-message" role="status"></p>
+      </section>
+    </section>
+
+    <!-- Look: how slides appear -->
+    <section id="view-look" class="view look-view" hidden>
+      <form class="look-form" id="look-form">
+        <label>Font <select name="font" id="look-font"></select></label>
+        <label>Weight
+          <select name="weight"><option value="400">Regular</option><option value="600">Semibold</option><option value="700">Bold</option><option value="800">Heavy</option></select>
+        </label>
+        <label>Largest text size <input name="size" type="range" min="48" max="160" step="2"> <output id="size-out"></output></label>
+        <label>Text color <input name="color" type="color"></label>
+        <label>Background color <input name="background" type="color"></label>
+        <label>Background picture <input id="look-image" type="file" accept="image/*"></label>
+        <label>Darken picture <input name="dim" type="range" min="0" max="0.8" step="0.05"></label>
+        <label class="check"><input name="shadow" type="checkbox"> Text shadow</label>
+        <label class="check"><input name="uppercase" type="checkbox"> All capitals</label>
+        <label>Position
+          <select name="position"><option value="middle">Middle of the screen</option><option value="lower">Lower third (livestream)</option></select>
+        </label>
+        <div class="look-buttons">
+          <button type="button" id="look-clear-image">Remove picture</button>
+          <button type="button" id="look-reset">Reset to default</button>
+        </div>
+      </form>
+      <div class="look-preview"><div class="screen" id="look-screen"></div></div>
+    </section>
+  </main>
+
+  <datalist id="song-titles"></datalist>
+  <div class="drop-overlay" id="drop-overlay" hidden><p>Drop to import songs</p></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/convert.js"></script>
+  <script src="js/songs.js"></script>
+  <script src="js/render.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -6,6 +6,8 @@ A calm, focused planner for the work week, rebuilt from the Weeklight 1.0.26 Mac
 web/       The planner itself (HTML, CSS, JavaScript). Runs in any browser or inside the Mac app.
 mac/       The Mac app: a small Swift window that shows web/, plus a build script.
 service/   The connection service for Planning Center, Gmail and planner sync. You host it.
+present/   Weeklight Present: church presentation software for Sunday slides (see below).
+tools/     Release script, and the ProPresenter converter.
 ```
 
 ## What changed from 1.0.26
@@ -105,6 +107,84 @@ Then rebuild the Mac app (`mac/build.sh`).
 - **Planning Center:** on the calendar page, click *Connect Planning Center*, sign in, copy the 8-letter code and paste it into the app.
 - **Gmail and sync:** in *Request inbox*, click *Connect Gmail*, sign in, and paste the code. The same code also turns on planner sync for that device. Repeat on each device you use.
 
+## Weeklight Present
+
+Presentation software for running service slides on the projector, built around your Planning Center plans.
+
+- **Opens your plan from Planning Center.** Pick an upcoming plan and its order of service appears, with headers, songs and other items. Sync again any time with ↻. The last plan is saved on the computer, so the service still runs if the internet drops.
+- **Finds the slides for each song** by its CCLI number, then by title, in your song library. If a song isn't in the library but has lyrics in Planning Center, those are used. Planning Center's song order (Verse 1, Chorus, …) is followed when it's set.
+- **Other items** (welcome, announcements, liturgy) can show a library presentation or the item's description from Planning Center. The choice is remembered for the item's title, so a weekly "Goodbye Slide" only needs setting once.
+- **Audience screen and stage screen.** The audience screen is for the projector or TV; the stage screen is a confidence monitor with the current and next slide, a clock and your notes. Each opens in its own window: drag it to that display, then double-click it (or press F) for full screen. In Chrome, the audience screen opens on the second display by itself once you allow window placement.
+- **Look:** font, size, colors, a background picture, text shadow, all capitals, and a lower-third layout for livestreams.
+- **Keys:** → or Space next slide (continues into the next item), ← previous, Esc clear, B black.
+
+### Open it
+
+Weeklight Present is served by the connection service at **https://YOUR-SERVICE/present/** (for this project, https://weeklight-service.onrender.com/present/). Use Chrome or Edge on the computer that drives the projector. Pair it with Planning Center the same way as the planner: *Connect Planning Center*, sign in, paste the code. If you already paired the planner in the same browser on the same address, it is paired already.
+
+To try it on your own computer: `cd service && npm start`, then open http://localhost:8787/present/.
+
+With Docker, the image only holds `service/`, so mount the presenter: add `-v "$(pwd)/../present:/present" -e PRESENT_DIR=/present` to `docker run`.
+
+### Bring in your ProPresenter songs
+
+In **Library**, click *Import files…* or drop files onto the page. It reads:
+
+| File | From |
+| --- | --- |
+| `.pro` | ProPresenter 7 |
+| `.pro6`, `.pro5`, `.pro4` | ProPresenter 6, 5, 4 |
+| `.probundle`, `.proplaylist`, `.pro6plx` | ProPresenter bundles and playlists (every presentation inside) |
+| `.zip` | A zip of your whole ProPresenter library folder |
+| `.txt` | Weeklight song files |
+
+Conversion happens in the browser; files are not uploaded. Group names and colors, slide order, arrangements (the one selected in ProPresenter becomes the default), slide notes and CCLI details come across. Pictures and videos don't: Weeklight Present shows text slides on your chosen background. Songs already in the library (same CCLI number or title) are updated rather than duplicated.
+
+Where to find the files on the ProPresenter computer:
+
+- ProPresenter 7, Mac: `~/Documents/ProPresenter/Libraries/` (each library is a folder of `.pro` files). Windows: `Documents\ProPresenter\Libraries\`.
+- ProPresenter 6: `~/Documents/ProPresenter6/` (`.pro6` files).
+
+Zip the library folder and drop the zip in, or select all the files at once.
+
+### Song files you can read
+
+Every song is plain text, so you can read and edit it anywhere and nothing is locked in a format only one program understands. *Export .txt* saves one song; *Export all* saves the library as a zip of `.txt` files. The editor in Library uses the same text:
+
+```
+Title: Amazing Grace
+Author: John Newton
+CCLI: 22025
+Order: Verse 1, Verse 2, Chorus, Verse 2
+
+[Verse 1]
+Amazing grace how sweet the sound
+That saved a wretch like me
+
+I once was lost but now am found
+Was blind but now I see
+// lines starting with // are notes only the operator sees
+
+[Chorus]
+...
+```
+
+A blank line starts a new slide, `[Name]` starts a group, `Order:` sets the order (add more with `Order (Short): …`), and `(blank)` makes an empty slide.
+
+### Convert a whole library from the command line
+
+On any computer with Node.js 20 or newer:
+
+```
+node tools/propresenter-to-text.mjs ~/Documents/ProPresenter/Libraries --out ~/Desktop/Weeklight\ Songs
+```
+
+It searches folders (and zips, bundles and playlists inside them) and writes one `Title.txt` per song, listing anything it skipped. Import the resulting folder's files into Library.
+
+### Where the library lives
+
+Songs, looks and choices are stored in the browser on that computer (IndexedDB). Use *Export all* as a backup, and to move the library to another computer (import the `.txt` files there).
+
 ## Service API (for reference)
 
 | Route | Purpose |
@@ -112,6 +192,8 @@ Then rebuild the Mac app (`mac/build.sh`).
 | `GET /oauth/start`, `GET /oauth/callback` | Planning Center sign-in, shows a one-time code |
 | `POST /api/pair` | Trade a Planning Center code for a device token |
 | `GET /api/services/upcoming` | Upcoming plans across your service types (next 120 days) |
+| `GET /api/services/plan?serviceType=…&plan=…` | One plan's items, with songs, CCLI numbers and arrangement lyrics (Weeklight Present) |
+| `GET /present/` | Weeklight Present |
 | `DELETE /api/disconnect` | Disconnect Planning Center on all devices |
 | `GET /google/oauth/start`, `GET /google/oauth/callback` | Google sign-in, shows a one-time code |
 | `POST /api/email/pair`, `POST /api/planner/pair` | Trade the Google code for Gmail and sync device tokens |
@@ -123,4 +205,4 @@ Then rebuild the Mac app (`mac/build.sh`).
 | `DELETE /api/slack/disconnect` | Disconnect Slack |
 | `GET`/`PUT /api/planner/state` | Planner sync, with revision numbers to catch conflicts |
 
-Run the tests with `npm test` in `service/`.
+Run the tests with `npm test` in `service/` (they cover the service and the ProPresenter converter).
