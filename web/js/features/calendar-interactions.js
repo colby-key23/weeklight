@@ -3,8 +3,9 @@
 // - Drag a block to move it to another time or day. Locked meetings stay put.
 (() => {
   const PLANNER_KEY = 'weeklight-planner-v1';
-  const HOUR_PX = 52; // Matches the calendar grid: 52px per hour.
-  const DAY_START = 8 * 60; // The grid starts at 8:00 AM.
+  // The grid runs from midnight; its height per hour changes with zoom.
+  const hourPx = () => window.WeeklightGrid?.hourPx || 52;
+  const DAY_START = 0;
   const SNAP = 15;
   const DRAG_THRESHOLD = 5;
   const grid = document.getElementById('calendar-grid');
@@ -63,7 +64,7 @@
   };
   const minuteAt = (column, clientY) => {
     const y = clientY - column.getBoundingClientRect().top;
-    const raw = DAY_START + (y / HOUR_PX) * 60;
+    const raw = DAY_START + (y / hourPx()) * 60;
     return Math.max(0, Math.min(23 * 60 + 45, Math.floor(raw / SNAP) * SNAP));
   };
   const blockById = (state, id) => state.blocks.find((b) => String(b.id) === String(id));
@@ -85,7 +86,7 @@
       if (!dialog.open) return;
       form.elements.date.value = date;
       form.elements.start.value = start;
-      if (form.elements.day) form.elements.day.value = String(Math.min(5, weekDay(date)));
+      if (form.elements.day) form.elements.day.value = String(weekDay(date));
       form.elements.date.dispatchEvent(new Event('input', { bubbles: true }));
       form.elements.title.focus();
     }, 30);
@@ -141,10 +142,10 @@
     drag.column = column;
     // Follow the pointer: the block's top moves by the same distance, snapped to 15 minutes.
     const top = drag.originTop + (event.clientY - drag.startY);
-    const raw = DAY_START + (top / HOUR_PX) * 60;
+    const raw = DAY_START + (top / hourPx()) * 60;
     const startMinute = Math.max(0, Math.min(24 * 60 - drag.duration, Math.round(raw / SNAP) * SNAP));
     drag.startMinute = startMinute;
-    drag.element.style.top = `${Math.max(3, ((startMinute - DAY_START) / 60) * HOUR_PX)}px`;
+    drag.element.style.top = `${Math.max(3, ((startMinute - DAY_START) / 60) * hourPx() + 2)}px`;
     const label = drag.element.querySelector('.block-time');
     if (label) label.textContent = `${clock(startMinute)} – ${clock(startMinute + drag.duration)}`;
   });

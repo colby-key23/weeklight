@@ -82,60 +82,25 @@
   };
   const approveSuggestion = (item) => {
     const request = item.request || {};
-    const title = String(request.title || item.subject || 'Email request').trim();
-    const date = request.date || todayKey();
-    const notes = [
-      request.notes || item.body || item.snippet,
-      request.location ? `Location: ${request.location}` : '',
-      !request.date ? 'No date was found in the message; this was added to today’s reminders so you can move it.' : '',
-      request.allDay ? 'This is an all-day calendar item.' : '',
-    ]
-      .filter(Boolean)
-      .join('\n')
-      .slice(0, 900);
-    const state = (() => {
-      try {
-        return JSON.parse(localStorage.getItem('weeklight-planner-v1') || '{}');
-      } catch {
-        return {};
-      }
-    })();
-    state.blocks ||= [];
-    state.goals ||= [];
-    state.yearlyGoals ||= [];
-    state.reminders ||= [];
-    if (request.kind === 'event' && request.date && request.start && request.end && request.end > request.start) {
-      const localDate = new Date(`${date}T12:00:00`);
-      const day = ((localDate.getDay() + 6) % 7) + 1;
-      const category = /worship|service|rehearsal|church/i.test(title + ' ' + notes) ? 'sage' : 'blue';
-      state.blocks.push({
-        id: crypto.randomUUID ? crypto.randomUUID() : `gmail-${Date.now()}`,
-        title,
-        date,
-        day,
+    window.WeeklightRequests?.approve(
+      {
+        title: String(request.title || item.subject || 'Request').trim(),
+        kind: request.kind,
+        date: request.date,
         start: request.start,
         end: request.end,
-        category,
-        notes,
-      });
-    } else {
-      state.reminders.push({
-        id: crypto.randomUUID ? crypto.randomUUID() : `gmail-${Date.now()}`,
-        title,
-        due: date,
-        lead: 0,
-        notes,
-      });
-    }
-    localStorage.setItem('weeklight-planner-v1', JSON.stringify(state));
-    writeList(IMPORTED_KEY, [...importedSet(), String(item.id)]);
-    localStorage.setItem(
-      'weeklight-request-review-notice',
-      request.kind === 'event' && request.date && request.start
-        ? 'Added Slack event to your schedule'
-        : 'Added Slack request to your reminders',
+        notes: [
+          item.from ? `From ${item.from}` : '',
+          request.notes || item.body || item.snippet,
+          request.location ? `Location: ${request.location}` : '',
+          item.url ? `Source: ${item.url}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        source: 'slack',
+      },
+      () => writeList(IMPORTED_KEY, [...importedSet(), String(item.id)]),
     );
-    window.location.reload();
   };
   const renderCandidates = (items) => {
     const done = new Set([...importedSet(), ...ignoredSet()]);
@@ -172,7 +137,7 @@
           esc(item.id) +
           '">No</button><button class="primary-button" type="button" data-approve="' +
           esc(item.id) +
-          '">Yes, add it</button></div></article>'
+          '">Yes, add to my list</button></div></article>'
         );
       })
       .join('');
@@ -225,7 +190,7 @@
       const filtered = Number(result.filteredCount || 0);
       setMessage(
         scanned
-          ? `Checked ${scanned} Slack messages · filtered ${filtered} bot messages · ${lastSuggestions.length} request${lastSuggestions.length === 1 ? '' : 's'} need your decision.`
+          ? `Checked ${scanned} Slack messages · filtered ${filtered} bot or promotional messages · ${lastSuggestions.length} request${lastSuggestions.length === 1 ? '' : 's'} need your decision.`
           : 'No recent requests found in Slack.',
       );
     } catch (error) {

@@ -1,7 +1,8 @@
 // Slack: sign in as the owner and read direct messages and @mentions for requests (read only).
 // Uses a Slack *user* token, so Weeklight sees what the owner can see and never posts anything.
 import { HttpError } from './http.js';
-import { REQUEST_PATTERNS, findDate } from './gmail-parse.js';
+import { findDate } from './gmail-parse.js';
+import { isPromotional, looksLikeRequest } from './request-filter.js';
 
 const API = 'https://slack.com/api';
 export const SLACK_USER_SCOPES = ['im:history', 'im:read', 'mpim:history', 'mpim:read', 'search:read', 'users:read'];
@@ -92,7 +93,7 @@ const titleFrom = (text) => {
   return (first.length > 90 ? `${first.slice(0, 87)}…` : first) || 'Slack request';
 };
 
-export const looksLikeRequest = (text) => REQUEST_PATTERNS.some((p) => p.test(text)) || /\?\s*$/.test(text);
+export { looksLikeRequest };
 
 /** Turns Slack messages into Weeklight suggestions. Exported for tests. */
 export function buildSlackSuggestions(items, { ownerId, names, timeZone }) {
@@ -110,7 +111,12 @@ export function buildSlackSuggestions(items, { ownerId, names, timeZone }) {
       continue;
     }
     const text = cleanText(m.text, names);
-    if (!text || !looksLikeRequest(text)) continue;
+    if (!text) continue;
+    if (isPromotional(text)) {
+      filtered++;
+      continue;
+    }
+    if (!looksLikeRequest(text)) continue;
     const received = new Date(Number(m.ts) * 1000);
     const from = names.get(m.user) || 'Someone';
     suggestions.push({

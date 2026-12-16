@@ -94,8 +94,13 @@
           <section class="calendar-card">
             <div class="calendar-head">
               <div>
-                <h2 id="calendar-caption">Work week</h2>
-                <p>Monday–Friday · 8:30 AM–3:00 PM</p>
+                <h2 id="calendar-caption">Week</h2>
+                <p>Every hour, Monday–Sunday · scroll or zoom to see more</p>
+              </div>
+              <div class="zoom-controls" role="group" aria-label="Calendar zoom">
+                <button class="zoom-button" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+                <button class="zoom-button zoom-work" id="zoom-work" type="button" title="Jump back to your work hours"><span id="zoom-level">Work hours</span></button>
+                <button class="zoom-button" id="zoom-in" type="button" aria-label="Zoom in">+</button>
               </div>
               <button class="text-button" id="week-template">＋ Add a weekly goal</button>
             </div>
@@ -195,6 +200,8 @@
               <option value="3">Wednesday</option>
               <option value="4">Thursday</option>
               <option value="5">Friday</option>
+              <option value="6">Saturday</option>
+              <option value="7">Sunday</option>
             </select></label
           ><label
             >Date <span class="optional">optional · blank means weekly</span

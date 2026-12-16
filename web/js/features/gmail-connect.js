@@ -35,7 +35,7 @@
   const panel = document.createElement('section');
   panel.className = 'panel gmail-connection-panel';
   panel.innerHTML =
-    '<div class="panel-head"><div><p class="eyebrow">READ ONLY · GMAIL</p><h2>Google connection</h2></div><span class="pco-status" id="gmail-status">Not connected</span></div><p class="pco-intro">Weeklight keeps direct requests addressed to you and calendar invitations sent to you. It scans the last four weeks automatically when opened and every 30 minutes while it stays open. General announcements and mailing-list messages are filtered out.</p><div class="pco-actions"><a class="secondary-button pco-connect" id="gmail-connect" href="' +
+    '<div class="panel-head"><div><p class="eyebrow">READ ONLY · GMAIL</p><h2>Google connection</h2></div><span class="pco-status" id="gmail-status">Not connected</span></div><p class="pco-intro">Weeklight keeps direct requests addressed to you and calendar invitations sent to you. It scans the last four weeks automatically when opened and every 30 minutes while it stays open. Ads, event promotions, newsletters and messages that don’t ask you to do anything are filtered out.</p><div class="pco-actions"><a class="secondary-button pco-connect" id="gmail-connect" href="' +
     SERVICE +
     '/google/oauth/start" target="_self">Connect Gmail</a><button class="secondary-button hidden" id="gmail-scan" type="button">Scan inbox</button><button class="text-button hidden" id="gmail-disconnect" type="button">Disconnect Gmail</button></div><form id="gmail-pair-form" class="pco-pair-form hidden"><label for="gmail-pair-code">One-time code from Google</label><div class="pco-pair-row"><input id="gmail-pair-code" maxlength="8" autocomplete="one-time-code" placeholder="Enter code"><button class="small-add" type="submit">Pair this device</button></div></form><p class="pco-message" id="gmail-message" role="status"></p><div id="gmail-candidate-list" class="gmail-candidate-list"><div class="pco-empty">Connect Gmail to find recent planning emails.</div></div>';
   const view = document.getElementById('requests-view');
@@ -82,68 +82,25 @@
   };
   const approveSuggestion = (item) => {
     const request = item.request || {};
-    const title = String(request.title || item.subject || 'Email request').trim();
-    const date = request.date || todayKey();
-    const notes = [
-      request.notes || item.body || item.snippet,
-      request.location ? `Location: ${request.location}` : '',
-      !request.date
-        ? 'No date was detected in the email; this was added to today’s reminders so you can move it.'
-        : '',
-      request.allDay ? 'This is an all-day calendar item.' : '',
-    ]
-      .filter(Boolean)
-      .join('\n')
-      .slice(0, 900);
-    const state = (() => {
-      try {
-        return JSON.parse(localStorage.getItem('weeklight-planner-v1') || '{}');
-      } catch {
-        return {};
-      }
-    })();
-    state.blocks ||= [];
-    state.goals ||= [];
-    state.yearlyGoals ||= [];
-    state.reminders ||= [];
-    if (
-      request.kind === 'event' &&
-      request.date &&
-      request.start &&
-      request.end &&
-      request.end > request.start
-    ) {
-      const localDate = new Date(`${date}T12:00:00`);
-      const day = ((localDate.getDay() + 6) % 7) + 1;
-      const category = /worship|service|rehearsal|church/i.test(title + ' ' + notes) ? 'sage' : 'blue';
-      state.blocks.push({
-        id: crypto.randomUUID ? crypto.randomUUID() : `gmail-${Date.now()}`,
-        title,
-        date,
-        day,
+    window.WeeklightRequests?.approve(
+      {
+        title: String(request.title || item.subject || 'Request').trim(),
+        kind: request.kind,
+        date: request.date,
         start: request.start,
         end: request.end,
-        category,
-        notes,
-      });
-    } else {
-      state.reminders.push({
-        id: crypto.randomUUID ? crypto.randomUUID() : `gmail-${Date.now()}`,
-        title,
-        due: date,
-        lead: 0,
-        notes,
-      });
-    }
-    localStorage.setItem('weeklight-planner-v1', JSON.stringify(state));
-    writeList(IMPORTED_KEY, [...importedSet(), String(item.id)]);
-    localStorage.setItem(
-      'weeklight-request-review-notice',
-      request.kind === 'event' && request.date && request.start
-        ? 'Added email event to your schedule'
-        : 'Added email request to your reminders',
+        notes: [
+          item.from ? `From ${item.from}` : '',
+          request.notes || item.body || item.snippet,
+          request.location ? `Location: ${request.location}` : '',
+          item.url ? `Source: ${item.url}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n'),
+        source: 'gmail',
+      },
+      () => writeList(IMPORTED_KEY, [...importedSet(), String(item.id)]),
     );
-    window.location.reload();
   };
   const renderCandidates = (items) => {
     const done = new Set([...importedSet(), ...ignoredSet()]);
@@ -180,7 +137,7 @@
           esc(item.id) +
           '">No</button><button class="primary-button" type="button" data-approve="' +
           esc(item.id) +
-          '">Yes, add it</button></div></article>'
+          '">Yes, add to my list</button></div></article>'
         );
       })
       .join('');
@@ -233,7 +190,7 @@
       const filtered = Number(result.filteredCount || 0);
       setMessage(
         scanned
-          ? `Checked ${scanned} emails · filtered ${filtered} general or bulk messages · ${lastSuggestions.length} direct request${lastSuggestions.length === 1 ? '' : 's'} need your decision.`
+          ? `Checked ${scanned} emails · filtered ${filtered} ads, newsletters or mass emails · ${lastSuggestions.length} direct request${lastSuggestions.length === 1 ? '' : 's'} need your decision.`
           : 'No recent matching emails found.',
       );
     } catch (error) {
@@ -281,11 +238,7 @@
       pairForm.reset();
       setConnected(true);
       try {
-        const paired = await api(
-          '/api/planner/pair',
-          { method: 'POST', body: JSON.stringify({ code }) },
-          false,
-        );
+        const paired = await api('/api/planner/pair', { method: 'POST', body: JSON.stringify({ code }) }, false);
         localStorage.setItem('weeklight-planner-device-token-v1', paired.token);
         window.dispatchEvent(new Event('weeklight-planner-paired'));
         setMessage('Gmail and planner sync are connected on this device.');

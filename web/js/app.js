@@ -1,5 +1,20 @@
 const STORE_KEY = 'weeklight-planner-v1';
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+// Calendar zoom: pixels per hour. The grid always covers midnight to midnight, Monday to Sunday.
+const ZOOM_KEY = 'weeklight-calendar-zoom-v1';
+const ZOOM_LEVELS = [18, 26, 36, 52, 72];
+const WORK_START_HOUR = 8;
+let hourPx = (() => {
+  const saved = Number(localStorage.getItem(ZOOM_KEY));
+  return ZOOM_LEVELS.includes(saved) ? saved : 52;
+})();
+let scrolledToWork = false;
+window.WeeklightGrid = Object.freeze({
+  get hourPx() {
+    return hourPx;
+  },
+  dayStart: 0,
+});
 const COLORS = {
   sage: 'Worship planning',
   blue: 'Meetings & admin',
@@ -59,7 +74,7 @@ function fmtDate(d, opt = { month: 'short', day: 'numeric' }) {
 function rangeTitle() {
   const m = mondayOf(anchorDate),
     f = new Date(m);
-  f.setDate(f.getDate() + 4);
+  f.setDate(f.getDate() + 6);
   return m.getMonth() === f.getMonth()
     ? `${fmtDate(m)}–${fmtDate(f, { day: 'numeric' })}, ${f.getFullYear()}`
     : `${fmtDate(m)} – ${fmtDate(f)}, ${f.getFullYear()}`;
@@ -100,8 +115,8 @@ function render() {
   document.getElementById('week-title').textContent = rangeTitle();
   document.getElementById('calendar-caption').textContent =
     mode === 'week'
-      ? 'Work week'
-      : `${fmtDate(dayDate(anchorDate.getDay() || 1), { weekday: 'long', month: 'long', day: 'numeric' })}`;
+      ? 'Week'
+      : `${fmtDate(dayDate(anchorDate.getDay() || 7), { weekday: 'long', month: 'long', day: 'numeric' })}`;
   renderCalendar();
   renderGoals();
   renderYearlyGoals();
@@ -112,16 +127,16 @@ function render() {
 function renderCalendar() {
   const grid = document.getElementById('calendar-grid');
   grid.classList.toggle('one-day', mode === 'day');
-  const shown = mode === 'day' ? [Math.max(1, Math.min(5, anchorDate.getDay() || 1))] : [1, 2, 3, 4, 5];
+  const shown = mode === 'day' ? [anchorDate.getDay() || 7] : [1, 2, 3, 4, 5, 6, 7];
   const dateHead = `<div class="grid-head-empty"></div>${shown
     .map((n) => {
       const d = dayDate(n),
         isToday = dateKey(d) === todayKey();
-      return `<div class="grid-day ${isToday ? 'today' : ''}"><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div></div>`;
+      return `<div class="grid-day ${isToday ? 'today' : ''} ${n > 5 ? 'weekend' : ''}"><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div></div>`;
     })
     .join('')}`;
   const labels = [];
-  for (let h = 8; h <= 15; h++)
+  for (let h = 0; h <= 23; h++)
     labels.push(`<div class="time-label">${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}</div>`);
   const columns = shown
     .map((n) => {
@@ -131,17 +146,25 @@ function renderCalendar() {
         .sort((a, b) => a.start.localeCompare(b.start));
       const events = blocks
         .map((b) => {
-          const start = mins(b.start) - 480,
-            duration = Math.max(35, mins(b.end) - mins(b.start));
-          const top = Math.max(3, (start / 60) * 52);
-          const height = Math.max(35, (duration / 60) * 52 - 4);
+          const start = mins(b.start),
+            duration = Math.max(15, mins(b.end) - mins(b.start));
+          const top = Math.max(1, (start / 60) * hourPx + 2);
+          const height = Math.max(14, (duration / 60) * hourPx - 4);
           return `<button class="schedule-block ${esc(b.category)}" style="top:${top}px;height:${height}px" data-edit-block="${esc(b.id)}" aria-label="Edit ${esc(b.title)}"><span class="block-title">${esc(b.title)}</span><span class="block-time">${timeLabel(b.start)} – ${timeLabel(b.end)}</span></button>`;
         })
         .join('');
-      return `<div class="day-column ${date === todayKey() ? 'today' : ''}" data-day="${n}">${events}${blocks.length ? '' : '<span class="empty-day">Click a time to add a block</span>'}</div>`;
+      return `<div class="day-column ${date === todayKey() ? 'today' : ''} ${n > 5 ? 'weekend' : ''}" data-day="${n}">${events}${blocks.length ? '' : '<span class="empty-day">Click a time to add a block</span>'}</div>`;
     })
     .join('');
+  grid.style.setProperty('--hour-px', `${hourPx}px`);
   grid.innerHTML = `${dateHead}<div class="time-column">${labels.join('')}</div>${columns}`;
+  const scroller = grid.closest('.calendar-scroll');
+  if (scroller && !scrolledToWork) {
+    scrolledToWork = true;
+    scroller.scrollTop = WORK_START_HOUR * hourPx - 6;
+  }
+  const zoomLabel = document.getElementById('zoom-level');
+  if (zoomLabel) zoomLabel.textContent = hourPx >= 52 ? 'Work hours' : hourPx <= 18 ? 'Whole day' : 'Zoomed out';
   grid
     .querySelectorAll('[data-edit-block]')
     .forEach((el) => el.addEventListener('click', () => openBlock(el.dataset.editBlock)));
@@ -239,7 +262,7 @@ function renderStats() {
   let duration = 0;
   const start = dateKey(mondayOf(anchorDate)),
     endD = new Date(mondayOf(anchorDate));
-  endD.setDate(endD.getDate() + 4);
+  endD.setDate(endD.getDate() + 6);
   const end = dateKey(endD);
   for (const b of state.blocks) {
     const k = b.date || dateKey(dayDate(Number(b.day)));
@@ -328,7 +351,7 @@ function openBlock(blockId = null) {
   }
   const b = blockId ? state.blocks.find((x) => x.id === blockId) : null;
   f.reset();
-  f.elements.day.value = String(mode === 'day' ? Math.max(1, Math.min(5, anchorDate.getDay() || 1)) : 1);
+  f.elements.day.value = String(mode === 'day' ? anchorDate.getDay() || 7 : 1);
   f.elements.date.value = '';
   f.elements.start.value = '08:30';
   f.elements.end.value = '09:30';
@@ -514,3 +537,38 @@ try {
     setTimeout(() => toast(`Weeklight features updated (${pendingUpdate})`), 350);
   }
 } catch {}
+
+// ---- Calendar zoom ----
+function setZoom(next, keepHour) {
+  const scroller = document.querySelector('.calendar-scroll');
+  const anchorHour = keepHour ?? (scroller ? scroller.scrollTop / hourPx : WORK_START_HOUR);
+  hourPx = next;
+  try {
+    localStorage.setItem(ZOOM_KEY, String(hourPx));
+  } catch {}
+  renderCalendar();
+  if (scroller) scroller.scrollTop = anchorHour * hourPx - (keepHour != null ? 6 : 0);
+}
+document.getElementById('zoom-out')?.addEventListener('click', () => {
+  const i = ZOOM_LEVELS.indexOf(hourPx);
+  if (i > 0) setZoom(ZOOM_LEVELS[i - 1]);
+});
+document.getElementById('zoom-in')?.addEventListener('click', () => {
+  const i = ZOOM_LEVELS.indexOf(hourPx);
+  if (i < ZOOM_LEVELS.length - 1) setZoom(ZOOM_LEVELS[i + 1]);
+});
+document.getElementById('zoom-work')?.addEventListener('click', () => setZoom(52, WORK_START_HOUR));
+let pinchAt = 0;
+document.querySelector('.calendar-scroll')?.addEventListener(
+  'wheel',
+  (event) => {
+    if (!event.ctrlKey) return; // Trackpad pinch arrives as ctrl + wheel.
+    event.preventDefault();
+    if (Date.now() - pinchAt < 180) return;
+    pinchAt = Date.now();
+    const i = ZOOM_LEVELS.indexOf(hourPx);
+    const next = event.deltaY < 0 ? Math.min(ZOOM_LEVELS.length - 1, i + 1) : Math.max(0, i - 1);
+    if (next !== i) setZoom(ZOOM_LEVELS[next]);
+  },
+  { passive: false },
+);

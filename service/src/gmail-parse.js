@@ -1,6 +1,8 @@
 // Turns Gmail API messages into Weeklight suggestions.
 // Keeps: calendar invitations sent to you, and direct requests addressed to you.
-// Drops: mailing lists, newsletters, automated mail and anything you sent.
+// Drops: mailing lists, newsletters, marketing and event promotions, automated mail, anything you sent,
+// and messages that don't ask you to do something.
+import { isPromotional, looksLikeRequest } from './request-filter.js';
 
 const header = (message, name) =>
   (message.payload?.headers || []).find((h) => h.name.toLowerCase() === name.toLowerCase())?.value || '';
@@ -125,18 +127,24 @@ export function classifyMessage(message, ownerAddresses) {
     (autoSubmitted && autoSubmitted !== 'no') ||
     /(^|[._-])(no-?reply|do-?not-?reply|notifications?|mailer-daemon|newsletter)([._-]|@)/i.test(from) ||
     labels.some((l) => ['CATEGORY_PROMOTIONS', 'CATEGORY_SOCIAL', 'CATEGORY_FORUMS', 'CATEGORY_UPDATES'].includes(l));
-  const ics = parseIcs(calendarPart(message));
   if (owners.includes(from)) return { keep: false, bulk: false };
+  // Mass mail and promotions are dropped first, even when they carry a calendar invitation.
+  if (bulk) return { keep: false, bulk: true };
+  const ics = parseIcs(calendarPart(message));
+  const subject = header(message, 'Subject');
+  const body = bodyText(message);
+  if (isPromotional(`${subject}\n${body}\n${ics?.description || ''}`)) return { keep: false, bulk: true };
   const toMe = to.some((a) => owners.includes(a));
   const ccMe = cc.some((a) => owners.includes(a)) && to.length + cc.length <= 6;
   if (ics && ics.method !== 'CANCEL' && ics.method !== 'REPLY' && (toMe || ccMe)) {
     return { keep: true, bulk: false, kind: 'event', ics };
   }
-  if (bulk) return { keep: false, bulk: true };
   if (!toMe && !ccMe) return { keep: false, bulk: false };
-  const text = `${header(message, 'Subject')}\n${bodyText(message)}`;
-  const looksLikeRequest = REQUEST_PATTERNS.some((p) => p.test(text)) || /\?\s*(\n|$)/.test(text);
-  return looksLikeRequest ? { keep: true, bulk: false, kind: 'task' } : { keep: false, bulk: false };
+  // Sent to a big group: only keep it when it clearly asks you by name or is a direct ask.
+  if (to.length + cc.length > 8) return { keep: false, bulk: true };
+  return looksLikeRequest(`${subject}\n${body}`)
+    ? { keep: true, bulk: false, kind: 'task' }
+    : { keep: false, bulk: false };
 }
 
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];

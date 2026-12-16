@@ -19,8 +19,9 @@
     );
     if (index < 0) return;
     const column = columns[index];
-    const offsetMinutes = minutesFromMidnight(now) - 8 * 60;
-    const top = Math.max(1, Math.min(column.clientHeight - 1, (offsetMinutes * 52) / 60));
+    const offsetMinutes = minutesFromMidnight(now);
+    const hourPx = window.WeeklightGrid?.hourPx || 52;
+    const top = Math.max(1, Math.min(column.clientHeight - 1, (offsetMinutes * hourPx) / 60));
     const line = document.createElement('div');
     line.className = 'now-line';
     line.style.top = `${top}px`;

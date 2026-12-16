@@ -83,12 +83,12 @@
   host.className = 'alternate-panel overall-task-host';
   legacyHost.after(host);
   host.innerHTML =
-    '<form id="overall-task-form" class="overall-task-form"><input id="overall-task-title" name="title" maxlength="120" required placeholder="What do you need to do?"><label>Due<input name="due" type="date" required></label><label>Work time<select name="duration"><option value="30">30 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label><button class="primary-button" type="submit">＋ Add task</button></form><p class="task-scheduler-note">Due-date tasks are placed in an open Monday–Friday work block before their deadline. Weekly tasks stay open until you check them off for the week.</p><div id="overall-task-list"></div>';
+    '<form id="overall-task-form" class="overall-task-form"><input id="overall-task-title" name="title" maxlength="120" required placeholder="What do you need to do?"><label>Due<input name="due" type="date" required></label><label>Work time<select name="duration"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label><button class="primary-button" type="submit">＋ Add task</button></form><p class="task-scheduler-note">Due-date tasks are placed in an open Monday–Friday work block before their deadline. Weekly tasks stay open until you check them off for the week.</p><div id="overall-task-list"></div>';
   const list = document.getElementById('overall-task-list');
   const editDialog = document.createElement('dialog');
   editDialog.className = 'modal';
   editDialog.innerHTML =
-    '<form id="overall-task-edit-form"><div class="modal-top"><div><p class="eyebrow">ADJUST YOUR PLAN</p><h2>Edit task</h2></div></div><label>Task<input name="title" maxlength="120" required></label><div class="form-row"><label>Due date<input name="due" type="date" required></label><label>Work time<select name="duration"><option value="30">30 min</option><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label></div><div class="modal-actions"><button class="secondary-button" type="button" data-task-cancel>Cancel</button><button class="primary-button" type="submit">Save and reschedule</button></div></form>';
+    '<form id="overall-task-edit-form"><div class="modal-top"><div><p class="eyebrow">ADJUST YOUR PLAN</p><h2>Edit task</h2></div></div><label>Task<input name="title" maxlength="120" required></label><div class="form-row"><label>Due date<input name="due" type="date" required></label><label>Work time<select name="duration"><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option><option value="180">3 hours</option></select></label></div><div class="modal-actions"><button class="secondary-button" type="button" data-task-cancel>Cancel</button><button class="primary-button" type="submit">Save and reschedule</button></div></form>';
   document.body.append(editDialog);
   const editForm = editDialog.querySelector('form');
   let editingTaskId = null;
@@ -148,6 +148,8 @@
                     : 'No open work block in the next four weeks'
                   : task.scheduleStatus === 'needs-due-date'
                     ? 'Choose a due date'
+                    : task.scheduleStatus === 'list-only'
+                      ? 'On your list · not on the calendar'
                     : block
                       ? `${dateLabel(block.date)} · ${clock(block.start)}–${clock(block.end)}`
                       : 'Finding a work block…';

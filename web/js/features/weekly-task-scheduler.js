@@ -254,7 +254,7 @@
       `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     const toClock = (value) =>
       `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
-    const durationFor = (task) => Math.max(30, Math.min(240, Number(task.duration) || 60));
+    const durationFor = (task) => Math.max(15, Math.min(240, Number(task.duration) || 60));
     for (const task of taskState.tasks.filter((item) => item.frequency === 'once' && item.blockId)) {
       if (
         !planner.blocks.some(
@@ -276,7 +276,8 @@
           !task.done &&
           task.due &&
           !task.blockId &&
-          task.scheduleStatus !== 'removed',
+          task.scheduleStatus !== 'removed' &&
+          task.scheduleStatus !== 'list-only',
       )
       .sort((a, b) => String(a.due).localeCompare(String(b.due)));
     for (const task of dueTasks) {

@@ -91,11 +91,82 @@
   function planStats(plan) {
     return `<span><b>${count(plan, 'itemCount')}</b> items</span><span><b>${count(plan, 'songCount')}</b> songs</span><span><b>${count(plan, 'planPeopleCount')}</b> assigned</span>`;
   }
-  function planCard(plan, featured = false) {
-    const time = timeLabel(plan.date);
-    const heading = esc(plan.title || 'Untitled service');
-    const type = esc(plan.serviceType || 'Service');
-    return `<article class="pco-service-card${featured ? ' is-next' : ''}"><div class="pco-card-copy"><div class="pco-card-meta"><span class="pco-type">${type}</span>${featured ? '<span class="pco-next-badge">NEXT UP</span>' : ''}</div><h3>${heading}</h3><p class="pco-date"><span aria-hidden="true">◷</span> ${esc(dateLabel(plan.date))}${time ? ` <i>·</i> ${esc(time)}` : ''}</p><div class="pco-card-stats">${planStats(plan)}</div></div><a class="pco-open-plan" href="${esc(safePlanURL(plan.url))}" target="_blank" rel="noopener noreferrer">Open plan <span aria-hidden="true">↗</span></a></article>`;
+  const CHECKS_KEY = 'weeklight-pco-checks-done-v1';
+  const readTicks = () => {
+    try {
+      return JSON.parse(localStorage.getItem(CHECKS_KEY) || '{}') || {};
+    } catch {
+      return {};
+    }
+  };
+  const writeTicks = (value) => {
+    try {
+      localStorage.setItem(CHECKS_KEY, JSON.stringify(value));
+    } catch {}
+  };
+  const localKey = (date) =>
+    `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+  const serviceDay = (plan) => plan.serviceDate || (dateValue(plan.date) ? localKey(dateValue(plan.date)) : '');
+  const daysUntil = (key) => {
+    const today = new Date();
+    today.setHours(12, 0, 0, 0);
+    const due = new Date(`${key}T12:00:00`);
+    return Math.round((due - today) / 86400000);
+  };
+  const dueLabel = (key) => {
+    const days = daysUntil(key);
+    if (days < 0) return `${-days} ${days === -1 ? 'day' : 'days'} overdue`;
+    if (days === 0) return 'Due today';
+    if (days === 1) return 'Due tomorrow';
+    return `Due ${new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })}`;
+  };
+  function openChecks() {
+    const ticks = readTicks();
+    const rows = [];
+    for (const plan of allPlans) {
+      for (const check of plan.checks || []) {
+        const key = `${plan.id}:${check.id}`;
+        const done = check.done || Boolean(ticks[key]);
+        rows.push({ plan, check, key, done, auto: check.done });
+      }
+    }
+    return rows;
+  }
+  function accountabilityMarkup() {
+    const rows = openChecks();
+    if (!rows.length) return '';
+    const open = rows.filter((r) => !r.done).sort((a, b) => a.check.due.localeCompare(b.check.due));
+    const soon = open.filter((r) => daysUntil(r.check.due) <= 14);
+    const later = open.length - soon.length;
+    const overdue = open.filter((r) => daysUntil(r.check.due) < 0).length;
+    const doneCount = rows.length - open.length;
+    const row = (r) => {
+      const days = daysUntil(r.check.due);
+      const tone = days < 0 ? 'is-overdue' : days <= 3 ? 'is-soon' : '';
+      const when = `${esc(r.plan.serviceType)} · ${esc(dateLabel(r.plan.date).replace(/, \d{4}$/, ''))}`;
+      return `<li class="pco-check ${tone}"><label><input type="checkbox" data-pco-tick="${esc(r.key)}"><span></span></label><div><b>${esc(r.check.label)}</b><small>${when} · ${esc(r.check.detail || '')}</small></div><span class="pco-check-due">${esc(dueLabel(r.check.due))}</span><a href="${esc(safePlanURL(r.plan.url))}" target="_blank" rel="noopener noreferrer" aria-label="Open plan">↗</a></li>`;
+    };
+    return `<div class="pco-accountability"><div class="pco-list-heading"><h3>Your service prep</h3><span>${overdue ? `<b class="pco-overdue-count">${overdue} overdue</b> · ` : ''}${open.length} open · ${doneCount} done</span></div>${
+      soon.length
+        ? `<ul class="pco-check-list">${soon.map(row).join('')}</ul>`
+        : '<p class="pco-all-done">You’re on track. Nothing is due in the next two weeks.</p>'
+    }${later ? `<p class="pco-later">${later} more ${later === 1 ? 'job is' : 'jobs are'} due later.</p>` : ''}<p class="pco-check-note">Weeklight checks your plans each time it refreshes. Items it can’t see in Planning Center, like announcements, you check off yourself.</p></div>`;
+  }
+  function dayCard(day, plans, featured) {
+    const heading = dateLabel(day);
+    const services = plans
+      .map((plan) => {
+        const time = timeLabel(plan.date);
+        const checks = plan.checks || [];
+        const ticks = readTicks();
+        const left = checks.filter((c) => !c.done && !ticks[`${plan.id}:${c.id}`]).length;
+        const prep = checks.length
+          ? `<span class="pco-prep ${left ? 'has-open' : 'all-set'}">${left ? `${left} to do` : 'Prep done'}</span>`
+          : '';
+        return `<div class="pco-day-service"><div><span class="pco-type">${esc(plan.serviceType || 'Service')}</span>${prep}<p class="pco-date"><span aria-hidden="true">◷</span> ${esc(time || 'Time not set')}${plan.title && plan.title !== plan.dates ? ` · ${esc(plan.title)}` : ''}</p><div class="pco-card-stats">${planStats(plan)}</div></div><a class="pco-open-plan" href="${esc(safePlanURL(plan.url))}" target="_blank" rel="noopener noreferrer">Open <span aria-hidden="true">↗</span></a></div>`;
+      })
+      .join('');
+    return `<article class="pco-service-card pco-day-card${featured ? ' is-next' : ''}"><div class="pco-card-copy"><div class="pco-card-meta">${featured ? '<span class="pco-next-badge">NEXT UP</span>' : ''}<span class="pco-type">${plans.length} ${plans.length === 1 ? 'service' : 'services'}</span></div><h3>${esc(heading)}</h3><div class="pco-day-services">${services}</div></div></article>`;
   }
   function renderPlans() {
     const now = new Date();
@@ -112,15 +183,53 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
+    const prep = accountabilityMarkup();
     if (!visible.length) {
       const description = allPlans.length
         ? 'Try a wider date range to see more plans.'
         : 'No upcoming plans came back from Planning Center.';
-      content.innerHTML = `<div class="pco-state"><span class="pco-state-icon">◷</span><b>No services in this view</b><span>${description}</span></div>`;
+      content.innerHTML = `${prep}<div class="pco-state"><span class="pco-state-icon">◷</span><b>No services in this view</b><span>${description}</span></div>`;
+      bindTicks();
       return;
     }
-    const [next, ...rest] = visible;
-    content.innerHTML = `<div class="pco-results-head"><div><b>${visible.length} upcoming ${visible.length === 1 ? 'service' : 'services'}</b><span>${range === '7' ? 'Next 7 days' : range === '30' ? 'Next 30 days' : 'All dates returned'}</span></div></div><div class="pco-next-service">${planCard(next, true)}</div>${rest.length ? `<div class="pco-list-heading"><h3>Coming up</h3><span>${rest.length} more</span></div><div class="pco-upcoming-list">${rest.map((plan) => planCard(plan)).join('')}</div>` : ''}`;
+    const days = new Map();
+    for (const plan of visible) {
+      const key = serviceDay(plan) || 'unscheduled';
+      if (!days.has(key)) days.set(key, []);
+      days.get(key).push(plan);
+    }
+    const [first, ...rest] = [...days.entries()];
+    content.innerHTML = `${prep}<div class="pco-results-head"><div><b>${days.size} upcoming ${days.size === 1 ? 'day' : 'days'} · ${visible.length} ${visible.length === 1 ? 'service' : 'services'}</b><span>${range === '7' ? 'Next 7 days' : range === '30' ? 'Next 30 days' : 'All dates returned'}</span></div></div><div class="pco-next-service">${dayCard(first[0], first[1], true)}</div>${rest.length ? `<div class="pco-list-heading"><h3>Coming up</h3><span>${rest.length} more ${rest.length === 1 ? 'day' : 'days'}</span></div><div class="pco-upcoming-list">${rest.map(([day, plans]) => dayCard(day, plans)).join('')}</div>` : ''}`;
+    bindTicks();
+  }
+  function bindTicks() {
+    content.querySelectorAll('[data-pco-tick]').forEach((box) =>
+      box.addEventListener('change', () => {
+        const ticks = readTicks();
+        if (box.checked) ticks[box.dataset.pcoTick] = Date.now();
+        else delete ticks[box.dataset.pcoTick];
+        writeTicks(ticks);
+        window.WeeklightPlanner?.toast('Nice, checked off');
+        setTimeout(renderPlans, 250);
+      }),
+    );
+  }
+  function nagIfOverdue() {
+    const overdue = openChecks().filter((r) => !r.done && daysUntil(r.check.due) < 0).length;
+    const dueToday = openChecks().filter((r) => !r.done && daysUntil(r.check.due) === 0).length;
+    const today = new Date().toDateString();
+    if (localStorage.getItem('weeklight-pco-nag-day') === today) return;
+    if (overdue || dueToday) localStorage.setItem('weeklight-pco-nag-day', today);
+    if (overdue || dueToday)
+      setTimeout(
+        () =>
+          window.WeeklightPlanner?.toast(
+            overdue
+              ? `${overdue} service prep ${overdue === 1 ? 'job is' : 'jobs are'} overdue. See Planning Center Services.`
+              : `${dueToday} service prep ${dueToday === 1 ? 'job is' : 'jobs are'} due today.`,
+          ),
+        3500,
+      );
   }
   function showConnected(connected) {
     status.innerHTML = `<i></i>${connected ? 'Connected' : 'Not connected'}`;
@@ -151,6 +260,7 @@
       allPlans = Array.isArray(result.plans) ? result.plans : [];
       showConnected(true);
       renderPlans();
+      nagIfOverdue();
       setMessage(
         `Updated ${new Date(result.syncedAt || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`,
       );
@@ -208,4 +318,11 @@
   const token = readToken();
   showConnected(Boolean(token));
   if (token) syncPlans();
+  // Re-check service prep every hour while Weeklight is open.
+  setInterval(
+    () => {
+      if (readToken() && !document.hidden) syncPlans();
+    },
+    60 * 60 * 1000,
+  );
 })();

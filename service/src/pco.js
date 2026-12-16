@@ -1,10 +1,12 @@
 // Planning Center: sign-in and upcoming service plans (read only).
 // Docs: https://api.planningcenteronline.com/docs/overview/authentication
 import { HttpError } from './http.js';
+import { checksForPlan, localDate, ruleSetFor } from './pco-checks.js';
 
 const API = 'https://api.planningcenteronline.com';
 const LOOKAHEAD_DAYS = 120;
 const MAX_PLANS = 40;
+const CHECK_DAYS = 42; // Accountability checks for services in the next six weeks.
 
 export function pcoAuthorizeUrl(config, state) {
   const url = new URL(`${API}/oauth/authorize`);
@@ -118,15 +120,45 @@ export async function upcomingPlans(config, store) {
   }
   plans.sort((a, b) => Date.parse(a.date || 0) - Date.parse(b.date || 0));
   const limited = plans.slice(0, MAX_PLANS);
+  const checkHorizon = Date.now() + CHECK_DAYS * 86400000;
   await Promise.all(
     limited.map(async (plan) => {
+      const base = `/services/v2/service_types/${plan.serviceTypeId}/plans/${plan.id}`;
+      plan.serviceDate = plan.date ? localDate(plan.date, config.timeZone) : '';
+      const ruleSet = ruleSetFor(plan.serviceType);
       try {
-        const songs = await pcoGet(
-          config,
-          store,
-          `/services/v2/service_types/${plan.serviceTypeId}/plans/${plan.id}/items?where[item_type]=song&per_page=1`,
-        );
-        plan.songCount = Number(songs.meta?.total_count || 0);
+        if (!ruleSet || !plan.date || Date.parse(plan.date) > checkHorizon) {
+          const songs = await pcoGet(config, store, `${base}/items?where[item_type]=song&per_page=1`);
+          plan.songCount = Number(songs.meta?.total_count || 0);
+          return;
+        }
+        const [itemsRes, peopleRes, neededRes] = await Promise.all([
+          pcoGet(config, store, `${base}/items?per_page=100`),
+          pcoGet(config, store, `${base}/team_members?per_page=100&include=team`),
+          pcoGet(config, store, `${base}/needed_positions?per_page=100&include=team`).catch(() => ({ data: [] })),
+        ]);
+        const items = (itemsRes.data || []).map((i) => ({
+          title: String(i.attributes?.title || '').trim(),
+          itemType: i.attributes?.item_type || 'item',
+          description: i.attributes?.description || '',
+        }));
+        const teamName = (res, row) => {
+          const id = row.relationships?.team?.data?.id;
+          return (res.included || []).find((t) => t.type === 'Team' && t.id === id)?.attributes?.name || '';
+        };
+        const people = (peopleRes.data || []).map((p) => ({
+          name: p.attributes?.name || '',
+          status: p.attributes?.status || 'U',
+          position: p.attributes?.team_position_name || '',
+          team: teamName(peopleRes, p),
+        }));
+        const needed = (neededRes.data || []).map((n) => ({
+          quantity: n.attributes?.quantity || 0,
+          position: n.attributes?.team_position_name || '',
+          team: teamName(neededRes, n),
+        }));
+        plan.songCount = items.filter((i) => i.itemType === 'song').length;
+        plan.checks = checksForPlan({ ruleSet, serviceDate: plan.serviceDate, items, people, needed });
       } catch {}
     }),
   );

@@ -719,3 +719,320 @@
     background: #1c1c1e;
   }
 }
+
+/* ---------- Full-day, seven-day calendar with zoom (1.7.0) ---------- */
+:root .calendar-head {
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+:root .zoom-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  margin-left: auto;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.24);
+}
+:root .zoom-button {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--label);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+}
+:root .zoom-button:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+:root .zoom-button.zoom-work {
+  font-size: 11px;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.12);
+}
+:root .calendar-scroll {
+  overflow: auto;
+  max-height: min(560px, calc(100vh - 220px));
+  overscroll-behavior: contain;
+  border-radius: 12px;
+}
+:root .calendar-grid {
+  --hour-px: 52px;
+  --daycols: repeat(5, minmax(118px, 1fr)) repeat(2, minmax(92px, 0.8fr));
+  grid-template-columns: 58px var(--daycols);
+  min-width: 880px;
+}
+:root .calendar-grid.one-day {
+  --daycols: minmax(180px, 1fr);
+  min-width: 330px;
+}
+:root .grid-day,
+:root .grid-head-empty {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: rgba(24, 24, 30, 0.88);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  backdrop-filter: blur(18px) saturate(160%);
+}
+:root .grid-head-empty {
+  left: 0;
+  z-index: 7;
+}
+:root .time-column {
+  position: sticky;
+  left: 0;
+  z-index: 5;
+  background: rgba(20, 20, 26, 0.9);
+  padding-top: 0;
+}
+:root .time-label {
+  height: var(--hour-px);
+  top: -6px;
+  overflow: visible;
+  white-space: nowrap;
+}
+:root .time-label:first-child {
+  visibility: hidden;
+}
+:root .day-column {
+  min-height: calc(var(--hour-px) * 24);
+  height: calc(var(--hour-px) * 24);
+  /* Hour lines, plus a soft shade outside 8 AM–5 PM so work hours stand out. */
+  background:
+    linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0.22) 0 calc(var(--hour-px) * 8),
+      transparent calc(var(--hour-px) * 8) calc(var(--hour-px) * 17),
+      rgba(0, 0, 0, 0.22) calc(var(--hour-px) * 17)
+    ),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px) 0 0 / 100% var(--hour-px);
+}
+:root .day-column.weekend,
+:root .grid-day.weekend .day-name {
+  opacity: 0.85;
+}
+:root .day-column.weekend {
+  background-color: rgba(255, 255, 255, 0.015);
+}
+:root .day-column.today {
+  background-color: rgba(10, 132, 255, 0.05);
+}
+:root .schedule-block {
+  min-height: 0;
+}
+
+/* ---------- Planning Center: services by day and service prep (1.7.0) ---------- */
+:root .pco-day-services {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+}
+:root .pco-day-service {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+:root .pco-day-service .pco-date {
+  margin: 4px 0;
+}
+:root .pco-prep {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 600;
+}
+:root .pco-prep.has-open {
+  color: var(--ios-orange);
+  background: rgba(255, 159, 10, 0.14);
+}
+:root .pco-prep.all-set {
+  color: var(--ios-green);
+  background: rgba(48, 209, 88, 0.14);
+}
+:root .pco-accountability {
+  margin-bottom: 16px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--hairline-soft);
+}
+:root .pco-overdue-count {
+  color: var(--ios-red);
+}
+:root .pco-check-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+:root .pco-check {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border-left: 3px solid var(--label-3);
+}
+:root .pco-check.is-soon {
+  border-left-color: var(--ios-orange);
+}
+:root .pco-check.is-overdue {
+  border-left-color: var(--ios-red);
+  background: rgba(255, 69, 58, 0.08);
+}
+:root .pco-check b {
+  display: block;
+  font-size: 12px;
+  color: var(--label);
+}
+:root .pco-check small {
+  display: block;
+  margin-top: 2px;
+  font-size: 10px;
+  color: var(--label-2);
+}
+:root .pco-check-due {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--label-2);
+  white-space: nowrap;
+}
+:root .pco-check.is-overdue .pco-check-due {
+  color: var(--ios-red);
+}
+:root .pco-check.is-soon .pco-check-due {
+  color: var(--ios-orange);
+}
+:root .pco-check a {
+  color: var(--ios-blue);
+  text-decoration: none;
+}
+:root .pco-check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--ios-green);
+}
+:root .pco-check label span {
+  display: none;
+}
+:root .pco-all-done,
+:root .pco-later,
+:root .pco-check-note {
+  font-size: 11px;
+  color: var(--label-2);
+  margin: 8px 0 0;
+}
+:root .pco-check-note {
+  color: var(--label-3);
+}
+
+/* ---------- "Yes" dialog: how long, and where it goes (1.7.0) ---------- */
+:root .approve-dialog form {
+  display: grid;
+  gap: 12px;
+}
+:root .approve-durations {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:root .approve-chip input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+:root .approve-chip span {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(118, 118, 128, 0.24);
+  color: var(--label);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+:root .approve-chip input:checked + span {
+  background: var(--ios-blue);
+  color: #fff;
+}
+:root .approve-chip input:focus-visible + span {
+  outline: 2px solid var(--ios-blue);
+  outline-offset: 2px;
+}
+:root .approve-where {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+:root .approve-where legend {
+  font-size: 12px;
+  color: var(--label-2);
+  margin-bottom: 6px;
+}
+:root .approve-option {
+  display: flex !important;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  cursor: pointer;
+}
+:root .approve-option input {
+  margin-top: 2px;
+  accent-color: var(--ios-blue);
+}
+:root .approve-option b,
+:root .approve-option small {
+  display: block;
+}
+:root .approve-option b {
+  font-size: 12px;
+  color: var(--label);
+}
+:root .approve-option small {
+  font-size: 10px;
+  color: var(--label-2);
+  margin-top: 2px;
+}
+:root .approve-option.hidden,
+:root .approve-pick.hidden {
+  display: none !important;
+}
+:root .approve-option input[type='radio'] {
+  appearance: auto;
+  -webkit-appearance: radio;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  padding: 0;
+  margin: 2px 0 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+:root .approve-option > span {
+  flex: 1;
+  text-align: left;
+}
+:root .pco-day-services {
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
