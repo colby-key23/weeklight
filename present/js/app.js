@@ -4,7 +4,10 @@
   const { parseSongText, formatSongText, songSlides, buildRundown, findSong, convertProPresenter, writeZip, titleKey } = window.WLP;
   const { createStage, paint, release, defaultLook, FONTS } = window.WLRender;
   const config = window.WEEKLIGHT_PRESENT_CONFIG || {};
-  const SERVICE = (config.serviceOrigin || (/^https?:$/.test(location.protocol) ? location.origin : '')).replace(/\/+$/, '');
+  // In the Mac app, the app opens the screens itself (full screen on the projector when one is connected).
+  const native = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.weeklightPresent;
+  // Opened from the Weeklight service, talk to that service; in the Mac app, to the one in config.js.
+  const SERVICE = ((!native && /^https?:$/.test(location.protocol) ? location.origin : config.serviceOrigin) || '').replace(/\/+$/, '');
   const TOKEN_KEY = 'weeklight-pco-device-token-v1'; // shared with the Weeklight planner on the same site
   const $ = (id) => document.getElementById(id);
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -110,6 +113,7 @@
   };
 
   async function openOutput(mode) {
+    if (native) return native.postMessage({ open: mode });
     let features = 'popup,width=960,height=540';
     if (mode === 'audience' && 'getScreenDetails' in window) {
       try {
@@ -723,5 +727,5 @@
     await loadPlans();
   })();
 
-  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!native && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

@@ -1,0 +1,47 @@
+# Builds Weeklight Present for Mac on GitHub's Mac computers, so you don't need Xcode.
+# Download it from the run's "Artifacts" section (Actions tab → this workflow → latest run).
+name: Weeklight Present for Mac
+
+on:
+  push:
+    paths:
+      - 'mac/Present/**'
+      - 'mac/build-present.sh'
+      - 'present/**'
+      - '.github/workflows/present-mac.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the app
+        run: mac/build-present.sh
+      - name: Check the app
+        run: |
+          codesign --verify --deep --strict "build/Weeklight Present.app"
+          lipo -info "build/Weeklight Present.app/Contents/MacOS/Weeklight Present"
+          test -f "build/Weeklight Present.app/Contents/Resources/Present/index.html"
+          plutil -lint "build/Weeklight Present.app/Contents/Info.plist"
+      - name: Smoke test (start the app and load the presenter)
+        run: |
+          "build/Weeklight Present.app/Contents/MacOS/Weeklight Present" &
+          APP_PID=$!
+          ok=0
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:47817/ | grep -q 'Weeklight <b>Present</b>'; then ok=1; echo "Presenter served"; break; fi
+            sleep 1
+          done
+          test $ok = 1
+          curl -sf http://127.0.0.1:47817/js/convert.js > /dev/null
+          test "$(curl -s --path-as-is -o /dev/null -w '%{http_code}' 'http://127.0.0.1:47817/../Info.plist')" != 200
+          kill $APP_PID
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Weeklight-Present-mac
+          path: build/Weeklight-Present-mac.zip
+          if-no-files-found: error
