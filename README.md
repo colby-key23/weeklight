@@ -118,9 +118,31 @@ Presentation software for running service slides on the projector, built around 
 - **Look:** font, size, colors, a background picture, text shadow, all capitals, and a lower-third layout for livestreams.
 - **Keys:** → or Space next slide (continues into the next item), ← previous, Esc clear, B black.
 
-### Open it
+### On the Mac mini (recommended)
 
-Weeklight Present is served by the connection service at **https://YOUR-SERVICE/present/** (for this project, https://weeklight-service.onrender.com/present/). Use Chrome or Edge on the computer that drives the projector. Pair it with Planning Center the same way as the planner: *Connect Planning Center*, sign in, paste the code. If you already paired the planner in the same browser on the same address, it is paired already.
+**Weeklight Present.app** is a Mac app for macOS 13 (Ventura) or newer, on Apple silicon or Intel.
+
+- When a projector or TV is connected, the audience screen fills it by itself (no menu bar, no pointer). With a third display, the stage screen fills that one; otherwise it opens as a window you can drag anywhere. Plugging a display in or out moves the screens to match.
+- The Mac and its displays stay awake while the audience or stage screen is open.
+- **Screens** menu: Show Audience Screen (⌘1), Show Stage Screen (⌘2), Close Audience and Stage Screens (⌥⌘W).
+- Everything runs on the Mac itself. Only Planning Center needs the internet, and the last plan synced is kept for when the internet is down.
+- Your song library stays in the app between launches.
+- To connect Planning Center, click *Connect Planning Center*: sign-in opens in your web browser, then paste the one-time code into the app.
+
+**Get it without building:** on GitHub, open the **Actions** tab → *Weeklight Present for Mac* → the latest green run → download **Weeklight-Present-mac** under *Artifacts*. Unzip it (twice: GitHub wraps the zip in another zip) and drag *Weeklight Present* into Applications. The first time, macOS blocks it because it isn't from the App Store or signed with an Apple Developer ID: open it once, then go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** (on macOS 13 and 14 you can instead right-click the app and choose **Open**). If macOS says the app "is damaged", run `xattr -dr com.apple.quarantine "/Applications/Weeklight Present.app"` in Terminal once.
+
+**Or build it** on a Mac with the Xcode command line tools (`xcode-select --install`):
+
+```
+mac/build-present.sh
+open "build/Weeklight Present.app"
+```
+
+The Mac app gets plans through the service set in `present/js/config.js` (`serviceOrigin`). Rebuild the app after changing anything in `present/`.
+
+### In a browser
+
+Weeklight Present is also served by the connection service at **https://YOUR-SERVICE/present/** (for this project, https://weeklight-service.onrender.com/present/). Use Chrome or Edge on the computer that drives the projector. Pair it with Planning Center the same way as the planner: *Connect Planning Center*, sign in, paste the code. If you already paired the planner in the same browser on the same address, it is paired already.
 
 To try it on your own computer: `cd service && npm start`, then open http://localhost:8787/present/.
 
