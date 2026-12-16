@@ -1,13 +1,12 @@
-# Builds SG Present for Mac on GitHub's Mac computers, so you don't need Xcode.
+# Builds and tests SG Present for Mac on GitHub's Mac computers, so you don't need Xcode.
 # Download it from the run's "Artifacts" section (Actions tab → this workflow → latest run).
 name: SG Present for Mac
 
 on:
   push:
     paths:
-      - 'mac/Present/**'
+      - 'mac/SGPresent/**'
       - 'mac/build-present.sh'
-      - 'present/**'
       - '.github/workflows/present-mac.yml'
   workflow_dispatch:
 
@@ -19,26 +18,22 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the app
-        run: mac/build-present.sh
+      - name: Test and build the app
+        run: mac/build-present.sh --test
       - name: Check the app
         run: |
           codesign --verify --deep --strict "build/SG Present.app"
           lipo -info "build/SG Present.app/Contents/MacOS/SG Present"
-          test -f "build/SG Present.app/Contents/Resources/Present/index.html"
+          lipo -info "build/SG Present.app/Contents/MacOS/SG Present" | grep -q arm64
+          lipo -info "build/SG Present.app/Contents/MacOS/SG Present" | grep -q x86_64
           plutil -lint "build/SG Present.app/Contents/Info.plist"
-      - name: Smoke test (start the app and load the presenter)
+      - name: Smoke test (start the app and check it keeps running)
         run: |
           "build/SG Present.app/Contents/MacOS/SG Present" &
           APP_PID=$!
-          ok=0
-          for i in $(seq 1 30); do
-            if curl -sf http://127.0.0.1:47817/ | grep -q 'Weeklight <b>Present</b>'; then ok=1; echo "Presenter served"; break; fi
-            sleep 1
-          done
-          test $ok = 1
-          curl -sf http://127.0.0.1:47817/js/convert.js > /dev/null
-          test "$(curl -s --path-as-is -o /dev/null -w '%{http_code}' 'http://127.0.0.1:47817/../Info.plist')" != 200
+          sleep 10
+          kill -0 $APP_PID
+          test -d "$HOME/Library/Application Support/SG Present/Songs"
           kill $APP_PID
       - uses: actions/upload-artifact@v4
         with:

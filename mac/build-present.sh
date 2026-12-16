@@ -1,29 +1,28 @@
 #!/bin/bash
-# Builds "SG Present.app" (church presentation software) from ../present.
-# Needs a Mac with the Xcode command line tools (install them with: xcode-select --install).
+# Builds "SG Present.app", the native Mac app in mac/SGPresent (Swift and SwiftUI).
+# Needs a Mac with Xcode or the Xcode command line tools (install them with: xcode-select --install).
+#   mac/build-present.sh          build the app into build/
+#   mac/build-present.sh --test   run the tests first
 set -euo pipefail
-cd "$(dirname "$0")"
-ROOT="$(cd .. && pwd)"
+cd "$(dirname "$0")/SGPresent"
+ROOT="$(cd ../.. && pwd)"
 APP="$ROOT/build/SG Present.app"
 
+if [ "${1:-}" = "--test" ]; then
+  echo "Testing…"
+  swift test
+fi
+
+echo "Compiling (Apple silicon and Intel)…"
+swift build -c release --arch arm64 --arch x86_64
+BIN="$(swift build -c release --arch arm64 --arch x86_64 --show-bin-path)/SGPresent"
+
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/Present"
-
-echo "Compiling…"
-BINS=()
-for arch in arm64 x86_64; do
-  swiftc -O -parse-as-library -target "$arch-apple-macos13.0" \
-    -framework AppKit -framework WebKit -framework Network \
-    Present/PresentApp.swift -o "$ROOT/build/SGPresent-$arch"
-  BINS+=("$ROOT/build/SGPresent-$arch")
-done
-lipo -create "${BINS[@]}" -output "$APP/Contents/MacOS/SG Present"
-rm -f "${BINS[@]}"
-
-cp Present/Info.plist "$APP/Contents/Info.plist"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp "$BIN" "$APP/Contents/MacOS/SG Present"
+cp Info.plist "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
-cp Weeklight.icns "$APP/Contents/Resources/Weeklight.icns"
-cp -R "$ROOT/present/." "$APP/Contents/Resources/Present/"
+cp ../Weeklight.icns "$APP/Contents/Resources/Weeklight.icns"
 
 echo "Signing (ad hoc)…"
 codesign --force --deep --sign - "$APP"
