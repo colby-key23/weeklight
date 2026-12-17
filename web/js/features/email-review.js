@@ -370,7 +370,7 @@
             ]
               .filter(Boolean)
               .join(' · ');
-            return `<article class="request-card"><div class="request-card-main"><span class="request-type">${request.kind === 'event' ? 'CALENDAR EVENT' : 'TASK / REMINDER'}</span><h2>${esc(request.title)}</h2><p>${esc(detail)}</p>${request.emailUrl ? `<a class="request-email-link" href="${esc(request.emailUrl)}" target="_blank" rel="noopener noreferrer">Open original email ↗</a>` : '<span class="request-no-email">No source email linked</span>'}</div><div class="request-actions"><button class="secondary-button" data-deny="${esc(request.id)}">No</button><button class="primary-button" data-approve="${esc(request.id)}">Yes, add to my list</button></div></article>`;
+            return `<article class="request-card"><div class="request-card-main"><span class="request-type">${request.kind === 'event' ? 'CALENDAR EVENT' : 'TASK / REMINDER'}</span><h2>${esc(request.title)}</h2><p>${esc(detail)}</p>${request.emailUrl ? `<a class="request-email-link" href="${esc(request.emailUrl)}" target="_blank" rel="noopener noreferrer">Open original email ↗</a>` : ''}</div><div class="request-actions"><button class="secondary-button" data-deny="${esc(request.id)}">No</button><button class="primary-button" data-approve="${esc(request.id)}">Yes, add to my list</button></div></article>`;
           })
           .join('')
       : '<div class="empty-state"><div><b>No requests to review</b>New requests appear here until you choose Yes or No.</div></div>';
@@ -385,7 +385,7 @@
               month: 'short',
               day: 'numeric',
             });
-            return `<article class="request-card"><div class="request-card-main"><span class="request-type">MOVED TO TRASH · ${esc(decided)}</span><h2>${esc(title)}</h2><p>${esc(item.reason || (item.source === 'gmail' ? 'Gmail request' : item.source === 'slack' ? 'Slack request' : 'Manual request'))}</p>${url ? `<a class="request-email-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open original email ↗</a>` : ''}</div><div class="request-actions"><button class="primary-button" data-restore="${esc(item.id)}">Restore</button></div></article>`;
+            return `<article class="request-card"><div class="request-card-main"><span class="request-type">MOVED TO TRASH · ${esc(decided)}</span><h2>${esc(title)}</h2><p>${esc(item.reason || (item.source === 'gmail' ? 'Gmail request' : item.source === 'slack' ? 'Slack request' : item.source === 'messages' ? 'Staff message' : 'Manual request'))}</p>${url ? `<a class="request-email-link" href="${esc(url)}" target="_blank" rel="noopener noreferrer">Open original email ↗</a>` : ''}</div><div class="request-actions"><button class="primary-button" data-restore="${esc(item.id)}">Restore</button></div></article>`;
           })
           .join('')
       : '<div class="empty-state"><div><b>Trash is empty</b>Requests you decline stay here for seven days.</div></div>';
@@ -436,7 +436,7 @@
         const item = current.find((row) => String(row.id) === button.dataset.restore);
         if (!item) return;
         let request = item.request;
-        if ((item.source === 'gmail' || item.source === 'slack') && item.message) {
+        if ((item.source === 'gmail' || item.source === 'slack' || item.source === 'messages') && item.message) {
           const suggestion = item.message;
           const parsed = suggestion.request || {};
           request = {

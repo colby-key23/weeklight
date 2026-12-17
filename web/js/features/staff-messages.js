@@ -94,7 +94,7 @@
   // Signed out: sign-in panel
   function renderSignIn() {
     view.innerHTML =
-      '<div class="page-heading"><div><p class="eyebrow">STAFF</p><h1>Messages</h1><p class="subheading">Sign in with your Saving Grace Google account to message other staff members. The same sign-in connects your Gmail requests.</p></div></div>' +
+      '<div class="page-heading"><div><p class="eyebrow">STAFF</p><h1>Messages</h1><p class="subheading">Sign in with your Saving Grace Google account to message other staff members.</p></div></div>' +
       '<section class="panel msg-signin"><div class="msg-signin-slot"></div><p class="msg-fine">Your browser opens to Google. When you’re done there, come back here and Weeklight finishes on its own.</p></section>';
     view.querySelector('.msg-signin-slot').append(STAFF.signInBlock());
   }
@@ -330,6 +330,17 @@
       render();
       refresh();
     }
+  });
+  // Lets the Request inbox jump to a conversation.
+  window.WeeklightMessages = Object.freeze({
+    open: async (userId) => {
+      showView();
+      if (!me || !userId) return;
+      openWith = userId;
+      thread = { messages: [], theirLastRead: 0 };
+      render();
+      await loadThread().catch(() => {});
+    },
   });
   render();
   start();

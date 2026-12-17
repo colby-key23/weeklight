@@ -268,7 +268,8 @@ function renderStats() {
     const k = b.date || dateKey(dayDate(Number(b.day)));
     if (k >= start && k <= end) duration += Math.max(0, mins(b.end) - mins(b.start));
   }
-  document.getElementById('planned-hours').textContent = `${Math.round((duration / 60) * 10) / 10}h`;
+  const hours = Math.round((duration / 60) * 10) / 10;
+  document.getElementById('planned-hours').textContent = `${hours} ${hours === 1 ? 'hour' : 'hours'}`;
   const done = state.goals.filter((g) => g.done).length;
   document.getElementById('goal-progress').textContent = `${done} / ${state.goals.length}`;
   const alerts = state.reminders.filter((r) => deadlineState(r).alert).length;

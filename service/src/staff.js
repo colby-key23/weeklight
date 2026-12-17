@@ -7,7 +7,10 @@ import { join } from 'node:path';
 import { HttpError, bearer, readJson, sendHtml, sendJson } from './http.js';
 import { hash, newToken } from './store.js';
 import { errorPage, staffDonePage } from './pages.js';
-import { emailSuggestionsFor, revokeGoogle } from './google.js';
+import { revokeGoogle } from './google.js';
+import { findDate } from './gmail-parse.js';
+import { isPromotional, looksLikeRequest } from './request-filter.js';
+import { titleFrom } from './slack.js';
 
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
@@ -17,7 +20,7 @@ const MAX_MESSAGE_CHARS = 4000;
 const PAGE = 100;
 const SESSION_DAYS = 180;
 const SIGNIN_MINUTES = 15;
-const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
+const REQUEST_DAYS = 28;
 
 const empty = () => ({
   users: [], // { id, email, name, picture, admin, active, createdAt, lastSeenAt }
@@ -139,14 +142,6 @@ export function createStaff(config, dataDir) {
     user.name = String(who.name || email.split('@')[0]).slice(0, 80);
     user.picture = String(who.picture || '').slice(0, 500);
     if (isAdminEmail(email)) user.admin = true;
-    if (String(tokens.scope || '').split(' ').includes(GMAIL_SCOPE)) {
-      user.google = {
-        email,
-        accessToken: tokens.access_token,
-        expiresAt: Date.now() + Number(tokens.expires_in || 3600) * 1000,
-        refreshToken: tokens.refresh_token || user.google?.refreshToken || null,
-      };
-    }
     store.save();
     return user;
   }
@@ -188,10 +183,8 @@ export function createStaff(config, dataDir) {
       auth.searchParams.set('client_id', config.googleClientId);
       auth.searchParams.set('redirect_uri', `${config.publicUrl}/staff/oauth/callback`);
       auth.searchParams.set('response_type', 'code');
-      auth.searchParams.set('scope', ['openid', 'email', 'profile', GMAIL_SCOPE].join(' '));
-      auth.searchParams.set('access_type', 'offline');
-      auth.searchParams.set('include_granted_scopes', 'true');
-      auth.searchParams.set('prompt', 'consent select_account');
+      auth.searchParams.set('scope', 'openid email profile');
+      auth.searchParams.set('prompt', 'select_account');
       if (config.staffDomain && !s.invites.length && !config.staffEmails.length) auth.searchParams.set('hd', config.staffDomain);
       auth.searchParams.set('state', entry.state);
       res.writeHead(302, { Location: auth.href, 'Cache-Control': 'no-store' });
@@ -216,16 +209,33 @@ export function createStaff(config, dataDir) {
     },
     'GET /api/me': (req, res) => sendJson(res, 200, { user: selfUser(currentUser(req)) }),
 
-    // This person's own Gmail, from the same sign-in.
-    'GET /api/me/email/suggestions': async (req, res) => {
+    // Direct messages that ask this person to do something, for the Request inbox.
+    'GET /api/me/requests': (req, res) => {
       const me = currentUser(req);
-      if (!me.google?.refreshToken) throw new HttpError(401, 'Gmail is no longer connected.');
-      const lost = () => {
-        me.google = null;
-        store.save();
-      };
-      sendJson(res, 200, await emailSuggestionsFor(config, me.google, () => store.save(), lost));
+      const since = Date.now() - REQUEST_DAYS * 86400000;
+      const suggestions = [];
+      for (const m of s.messages) {
+        if (m.to !== me.id || Date.parse(m.at) < since) continue;
+        if (isPromotional(m.text) || !looksLikeRequest(m.text)) continue;
+        const from = store.user(m.from);
+        const received = new Date(m.at);
+        suggestions.push({
+          id: `dm-${m.id}`,
+          source: 'messages',
+          subject: titleFrom(m.text),
+          from: from?.name || 'Former staff member',
+          fromId: m.from,
+          snippet: m.text.slice(0, 200),
+          body: m.text.slice(0, 1200),
+          receivedAt: received.getTime(),
+          url: '',
+          request: { kind: 'task', title: titleFrom(m.text), date: findDate(m.text, received, config.timeZone), start: '', end: '', allDay: false, location: '', notes: m.text.slice(0, 600) },
+        });
+      }
+      suggestions.sort((a, b) => b.receivedAt - a.receivedAt);
+      sendJson(res, 200, { suggestions });
     },
+    // Left from when sign-in also connected Gmail: lets the app forget that connection.
     'DELETE /api/me/email': async (req, res) => {
       const me = currentUser(req);
       const refreshToken = me.google?.refreshToken;
