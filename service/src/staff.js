@@ -1,5 +1,5 @@
 // Staff accounts, each person's own planner, and direct messages between staff.
-// Staff sign in with their church Google account (STAFF_DOMAIN). Sign-in only asks
+// Staff sign in with Google: a church account (STAFF_DOMAIN) or a Gmail address an admin approved. Sign-in only asks
 // Google for name and email; it never reads anyone's mail.
 import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ const empty = () => ({
   planners: {}, // userId -> { revision, data, updatedAt }
   messages: [], // { id, from, to, text, at }
   reads: {}, // `${userId}:${otherId}` -> last read message id
+  invites: [], // emails an admin has approved (for staff using personal Gmail)
   nextMessageId: 1,
 });
 
@@ -57,7 +58,7 @@ const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, picture: u.
 const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 export function staffEnabled(config) {
-  return Boolean(config.googleEnabled && config.staffDomain);
+  return Boolean(config.googleEnabled && (config.staffDomain || config.staffEmails.length || config.ownerEmail));
 }
 
 export function createStaff(config, dataDir) {
@@ -65,6 +66,20 @@ export function createStaff(config, dataDir) {
   const s = store.state;
 
   const isAdminEmail = (email) => config.adminEmails.includes(email) || (config.ownerEmail && email === config.ownerEmail);
+
+  // Who may create an account: the church domain, emails in STAFF_EMAILS,
+  // emails an admin added in Weeklight, and admins themselves.
+  const isAllowed = (email) =>
+    (config.staffDomain && email.endsWith(`@${config.staffDomain}`)) ||
+    config.staffEmails.includes(email) ||
+    s.invites.includes(email) ||
+    isAdminEmail(email);
+
+  const requireAdmin = (req) => {
+    const me = currentUser(req);
+    if (!me.admin) throw new HttpError(403, 'Only a Weeklight admin can do that.');
+    return me;
+  };
 
   const currentUser = (req) => {
     const token = bearer(req);
@@ -109,9 +124,9 @@ export function createStaff(config, dataDir) {
       .catch(() => ({}));
     const email = String(who.email || '').toLowerCase();
     if (!email || who.email_verified === false) throw new HttpError(502, 'Google did not share a verified email address.');
-    if (!email.endsWith(`@${config.staffDomain}`))
-      throw new HttpError(403, `Weeklight is for staff accounts ending in @${config.staffDomain}. Sign in with your church Google account.`);
     let user = s.users.find((u) => u.email === email);
+    if (!user && !isAllowed(email))
+      throw new HttpError(403, `${email} isn’t on the Weeklight staff list yet. Ask your Weeklight admin to add you.`);
     if (user && user.active === false) throw new HttpError(403, 'This account has been turned off. Ask your Weeklight admin.');
     if (!user) {
       user = { id: randomBytes(8).toString('hex'), email, admin: isAdminEmail(email), active: true, createdAt: new Date().toISOString() };
@@ -137,7 +152,6 @@ export function createStaff(config, dataDir) {
       url.searchParams.set('redirect_uri', `${config.publicUrl}/staff/oauth/callback`);
       url.searchParams.set('response_type', 'code');
       url.searchParams.set('scope', 'openid email profile');
-      url.searchParams.set('hd', config.staffDomain);
       url.searchParams.set('prompt', 'select_account');
       url.searchParams.set('state', state);
       res.writeHead(302, { Location: url.href, 'Cache-Control': 'no-store' });
@@ -194,6 +208,27 @@ export function createStaff(config, dataDir) {
       sendJson(res, 200, { revision: s.planners[me.id].revision });
     },
 
+    // Admin: the list of approved emails, for staff who use a personal Gmail address.
+    'GET /api/admin/invites': (req, res) => {
+      requireAdmin(req);
+      sendJson(res, 200, { invites: s.invites, domain: config.staffDomain || null });
+    },
+    'POST /api/admin/invites': async (req, res) => {
+      requireAdmin(req);
+      const email = String((await readJson(req)).email || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new HttpError(400, 'That doesn’t look like an email address.');
+      if (!s.invites.includes(email)) s.invites.push(email);
+      store.save();
+      sendJson(res, 200, { invites: s.invites });
+    },
+    'DELETE /api/admin/invites': async (req, res) => {
+      requireAdmin(req);
+      const email = String((await readJson(req)).email || '').trim().toLowerCase();
+      s.invites = s.invites.filter((e) => e !== email);
+      store.save();
+      sendJson(res, 200, { invites: s.invites });
+    },
+
     // Conversation list with the latest message and unread count for each person.
     'GET /api/messages': (req, res) => {
       const me = currentUser(req);
@@ -248,8 +283,7 @@ export function createStaff(config, dataDir) {
     }],
     // Admin: turn an account off or back on (for someone leaving staff).
     ['POST', /^\/api\/admin\/staff\/([a-f0-9]{16})$/, async (req, res, url, id) => {
-      const me = currentUser(req);
-      if (!me.admin) throw new HttpError(403, 'Only a Weeklight admin can do that.');
+      const me = requireAdmin(req);
       const other = store.user(id);
       if (!other) throw new HttpError(404, 'That staff member wasn’t found.');
       const { active, admin } = await readJson(req);

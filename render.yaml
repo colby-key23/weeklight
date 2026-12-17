@@ -22,6 +22,8 @@ services:
         sync: false
       - key: STAFF_DOMAIN
         sync: false
+      - key: STAFF_EMAILS
+        sync: false
       - key: ADMIN_EMAILS
         sync: false
       - key: SLACK_CLIENT_ID

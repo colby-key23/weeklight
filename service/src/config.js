@@ -22,6 +22,7 @@ export function readConfig(env = process.env) {
     ownerAliases: list(env.OWNER_ALIASES),
     staffDomain: String(env.STAFF_DOMAIN || '').trim().toLowerCase().replace(/^@/, ''),
     adminEmails: list(env.ADMIN_EMAILS),
+    staffEmails: list(env.STAFF_EMAILS),
     pcoClientId: env.PCO_CLIENT_ID || '',
     pcoClientSecret: env.PCO_CLIENT_SECRET || '',
     pcoOrganizationId: env.PCO_ORGANIZATION_ID || '',

@@ -43,6 +43,7 @@ async function signIn(email) {
 test('only church accounts can sign in; owner is admin', async () => {
   const outsider = await signIn('someone@gmail.com');
   assert.equal(outsider.status, 403);
+  assert.match(outsider.html, /isn’t on the Weeklight staff list/);
   const boss = await signIn('boss@church.org');
   assert.equal(boss.user.admin, true);
   const amy = await signIn('amy@church.org');
@@ -93,4 +94,16 @@ test('admin can turn an account off, which signs them out', async () => {
   assert.equal((await call(`/api/admin/staff/${e.user.id}`, { method: 'POST', token: boss.token, body: JSON.stringify({ active: false }) })).status, 200);
   assert.equal((await call('/api/me', { token: e.token })).status, 401);
   assert.equal((await signIn('eve@church.org')).status, 403);
+});
+
+test('admin can approve a personal Gmail address', async () => {
+  const boss = await signIn('boss@church.org');
+  const amy = await signIn('amy@church.org');
+  const add = (token) => call('/api/admin/invites', { method: 'POST', token, body: JSON.stringify({ email: 'Frank.Staff@gmail.com' }) });
+  assert.equal((await add(amy.token)).status, 403);
+  assert.deepEqual((await (await add(boss.token)).json()).invites, ['frank.staff@gmail.com']);
+  const frank = await signIn('frank.staff@gmail.com');
+  assert.equal(frank.user.email, 'frank.staff@gmail.com');
+  await call('/api/admin/invites', { method: 'DELETE', token: boss.token, body: JSON.stringify({ email: 'frank.staff@gmail.com' }) });
+  assert.equal((await signIn('gina@gmail.com')).status, 403);
 });
