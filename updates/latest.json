@@ -1,10 +1,10 @@
 {
-  "version": "1.7.0",
+  "version": "1.8.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.7.0.zip",
-  "size": 1011739,
-  "sha256": "96bd334c70eb4991f2d59ebf33c831ef50ce07bdbb25680268e584d62416f09f",
-  "signature": "CR2x9aimKpXv9I6YinXzTfG7lT+GZN+7ky1x8eGqGt+RsNfe2HfHcnrXWYWGjUhGd8TqoNfCovemWnyochaBCQ==",
-  "notes": "Service prep checklist, services by day, smarter request filtering, how-long dialog, 24-hour 7-day calendar",
-  "publishedAt": "2026-12-16T04:04:11.712Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.8.0.zip",
+  "size": 1039362,
+  "sha256": "944f8edad51ebf56f36f6bb218a171cf835b9fce48194d879c610d6113606f2e",
+  "signature": "aHQsIcbtot9G9OOwJ4PNuBtPg4852tCoc95WgiRh8sIzGALh2HF6fto3eV1H94EEvbdNVov4Xl9dTr87mjJtAw==",
+  "notes": "Purple look with matching category colors and the Montserrat font",
+  "publishedAt": "2026-12-17T20:08:55.863Z"
 }
