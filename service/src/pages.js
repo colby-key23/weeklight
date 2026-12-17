@@ -25,6 +25,15 @@ export function codePage({ service, code, kinds }) {
   );
 }
 
+export function staffCodePage({ code }) {
+  return page(
+    'Signed in',
+    `<p class="eyebrow">WEEKLIGHT</p><h1>You’re signed in</h1><p>Enter this one-time code in Weeklight to finish signing in on this device.</p>
+<div class="code" id="code">${esc(code)}</div><button type="button" onclick="navigator.clipboard.writeText('${esc(code)}').then(()=>this.textContent='Copied')">Copy code</button>
+<p><small>The code works for 15 minutes. You can close this page after signing in.</small></p>`,
+  );
+}
+
 export function errorPage(message) {
   return page('Connection problem', `<p class="eyebrow">WEEKLIGHT</p><h1>That didn’t connect</h1><p>${esc(message)}</p><p><small>Close this page and try again from Weeklight.</small></p>`);
 }

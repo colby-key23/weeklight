@@ -5,12 +5,14 @@ import { Store } from './store.js';
 import { codePage, errorPage, homePage } from './pages.js';
 import { pcoAuthorizeUrl, pcoDisconnect, pcoFinishSignIn, upcomingPlans } from './pco.js';
 import { emailSuggestions, googleAuthorizeUrl, googleDisconnect, googleFinishSignIn } from './google.js';
+import { createStaff } from './staff.js';
 import { slackAuthorizeUrl, slackDisconnect, slackFinishSignIn, slackSuggestions } from './slack.js';
 
 const MAX_PLANNER_BYTES = 5 * 1024 * 1024;
 
 export function createApp(config) {
   const store = new Store(config.dataDir);
+  const staff = createStaff(config, config.dataDir);
 
   const requireDevice = (req, kind, message) => {
     const device = store.deviceFor(bearer(req), kind);
@@ -138,7 +140,7 @@ export function createApp(config) {
   const handler = async (req, res) => {
     const url = new URL(req.url, config.publicUrl);
     if (req.method === 'OPTIONS') return preflight(res);
-    const route = routes[`${req.method} ${url.pathname}`];
+    const route = routes[`${req.method} ${url.pathname}`] || staff.route(req.method, url.pathname);
     const wantsHtml = !url.pathname.startsWith('/api/');
     try {
       if (!route) throw new HttpError(404, 'Not found.');
@@ -153,5 +155,5 @@ export function createApp(config) {
     }
   };
 
-  return { handler, store, server: () => createServer(handler) };
+  return { handler, store, staff, server: () => createServer(handler) };
 }
