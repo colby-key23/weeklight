@@ -9,10 +9,10 @@
 .msg-search { width: 100%; margin-bottom: 6px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; }
 .msg-person { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; border-radius: 12px; background: transparent; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
 .msg-person:hover { background: var(--panel2); }
-.msg-person.selected { background: var(--plum-soft); }
+.msg-person.selected { background: rgba(var(--accent-rgb), 0.18); }
 .msg-person-text { display: grid; min-width: 0; flex: 1; }
 .msg-person-text span { color: var(--muted); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.msg-avatar { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--plum); color: #fff; font-weight: 700; font-size: 13px; }
+.msg-avatar { flex: none; width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 13px; }
 .msg-thread { display: flex; flex-direction: column; min-width: 0; }
 .msg-thread-head { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--line-soft); }
 .msg-thread-head div { display: grid; }
@@ -32,7 +32,7 @@
 /* Soft boxes: square-ish corners, left-aligned for everyone; yours tinted with an accent edge. */
 .msg-body p { margin: 0; padding: 9px 14px; border-radius: 10px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere;
   background: var(--panel2); border: 1px solid var(--line-soft); display: inline-block; }
-.msg-own .msg-body p { background: var(--plum-soft); border-color: transparent; box-shadow: inset 3px 0 0 var(--plum); }
+.msg-own .msg-body p { background: rgba(var(--accent-rgb), 0.18); border-color: transparent; box-shadow: inset 3px 0 0 var(--accent); }
 .msg-seen { display: block; font-size: 11px; color: var(--faint); margin-top: 3px; }
 .msg-compose { display: flex; gap: 10px; padding: 12px 18px; border-top: 1px solid var(--line-soft); align-items: flex-end; }
 .msg-compose textarea { flex: 1; resize: none; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); color: var(--text); font: inherit; }
