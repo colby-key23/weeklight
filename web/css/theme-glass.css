@@ -5,6 +5,12 @@
 
 :root {
   --ios-blue: #0a84ff;
+
+  /* Weeklight purple: main accent for buttons, links, highlights */
+  --accent: #7c3aed;
+  --accent-rgb: 124, 58, 237;
+  --accent-light: #b79cff;
+  --accent-deep: #5b21b6;
   --ios-green: #30d158;
   --ios-indigo: #5e5ce6;
   --ios-orange: #ff9f0a;
@@ -52,13 +58,13 @@
 
 /* ---------- Backdrop and type ---------- */
 :root {
-  background: #05060a;
+  background: #07050c;
 }
 :root body {
   background: transparent;
 }
 :root body {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', 'DM Sans', system-ui, sans-serif;
+  font-family: Montserrat, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   color: var(--label);
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.01em;
@@ -70,17 +76,17 @@
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(40% 45% at 12% 8%, rgba(10, 132, 255, 0.35), transparent 70%),
-    radial-gradient(35% 40% at 88% 12%, rgba(94, 92, 230, 0.32), transparent 70%),
-    radial-gradient(45% 45% at 78% 92%, rgba(64, 200, 224, 0.22), transparent 70%),
-    radial-gradient(40% 40% at 20% 88%, rgba(48, 209, 88, 0.16), transparent 70%),
-    linear-gradient(180deg, #07080d, #0b0d14 60%, #06070b);
+    radial-gradient(40% 45% at 12% 8%, rgba(124, 58, 237, 0.42), transparent 70%),
+    radial-gradient(35% 40% at 88% 12%, rgba(168, 85, 247, 0.32), transparent 70%),
+    radial-gradient(45% 45% at 78% 92%, rgba(192, 132, 252, 0.2), transparent 70%),
+    radial-gradient(40% 40% at 20% 88%, rgba(91, 33, 182, 0.28), transparent 70%),
+    linear-gradient(180deg, #0a0710, #100b1a 60%, #08060d);
 }
 :root h1,
 :root h2,
 :root h3,
 :root .brand {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Helvetica Neue', 'Manrope', system-ui, sans-serif;
+  font-family: Montserrat, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   letter-spacing: -0.025em;
 }
 :root h1 {
@@ -118,13 +124,13 @@
   color: var(--label-2);
 }
 :root ::selection {
-  background: rgba(10, 132, 255, 0.45);
+  background: rgba(var(--accent-rgb), 0.45);
 }
 :root button:focus-visible,
 :root input:focus-visible,
 :root select:focus-visible,
 :root textarea:focus-visible {
-  outline: 3px solid rgba(10, 132, 255, 0.6);
+  outline: 3px solid rgba(var(--accent-rgb), 0.6);
   outline-offset: 2px;
 }
 
@@ -189,8 +195,8 @@
   border-style: dashed;
 }
 :root .pco-service-card.is-next {
-  background: linear-gradient(120deg, rgba(10, 132, 255, 0.18), rgba(255, 255, 255, 0.04) 65%);
-  border-color: rgba(10, 132, 255, 0.4);
+  background: linear-gradient(120deg, rgba(var(--accent-rgb), 0.18), rgba(255, 255, 255, 0.04) 65%);
+  border-color: rgba(var(--accent-rgb), 0.4);
   box-shadow: none;
 }
 :root .overall-task-row.task-overdue {
@@ -255,12 +261,12 @@
   color: var(--label);
 }
 :root .nav-item.selected {
-  background: rgba(10, 132, 255, 0.22);
+  background: rgba(var(--accent-rgb), 0.22);
   color: #fff;
-  box-shadow: inset 0 0 0 1px rgba(10, 132, 255, 0.35);
+  box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.35);
 }
 :root .nav-icon {
-  color: var(--ios-blue);
+  color: var(--accent-light);
 }
 :root .nav-item.selected .nav-icon {
   color: #fff;
@@ -292,16 +298,16 @@
 /* ---------- Buttons and controls ---------- */
 :root .primary-button,
 :root .request-actions .primary-button {
-  background: var(--ios-blue);
+  background: var(--accent);
   border: 0;
   color: #fff;
   border-radius: 999px;
   font-weight: 600;
-  box-shadow: 0 4px 14px rgba(10, 132, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  box-shadow: 0 4px 14px rgba(var(--accent-rgb), 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
   transition: transform 0.15s, filter 0.15s;
 }
 :root .primary-button:hover {
-  background: var(--ios-blue);
+  background: var(--accent);
   filter: brightness(1.1);
 }
 :root .primary-button:active {
@@ -339,7 +345,7 @@
 :root .small-add,
 :root .request-email-link,
 :root .pco-plan-head a {
-  color: var(--ios-blue);
+  color: var(--accent-light);
   font-weight: 600;
 }
 :root .text-button:hover,
@@ -411,9 +417,9 @@
 :root .modal textarea:focus,
 :root .weekly-task-form input:focus,
 :root .pco-pair-row input:focus {
-  border-color: rgba(10, 132, 255, 0.7);
+  border-color: rgba(var(--accent-rgb), 0.7);
   outline: none;
-  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.25);
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.25);
 }
 :root input::placeholder,
 :root textarea::placeholder {
@@ -430,14 +436,14 @@
   border-radius: 999px;
 }
 :root .goal-check:checked {
-  background: var(--ios-blue);
-  border-color: var(--ios-blue);
+  background: var(--accent);
+  border-color: var(--accent-light);
 }
 :root .goal-check:checked:after {
   color: #fff;
 }
 :root input[type='checkbox'] {
-  accent-color: var(--ios-blue);
+  accent-color: var(--accent-light);
 }
 
 /* ---------- Summary cards ---------- */
@@ -453,8 +459,8 @@
   color: var(--ios-purple);
 }
 :root .blue-bg {
-  background: rgba(10, 132, 255, 0.18);
-  color: var(--ios-blue);
+  background: rgba(var(--accent-rgb), 0.18);
+  color: var(--accent-light);
 }
 :root .summary-card strong {
   color: var(--label);
@@ -481,7 +487,7 @@
 }
 :root .day-date.today-date {
   color: #fff;
-  background: var(--ios-red);
+  background: var(--accent);
   border-radius: 999px;
   padding: 0 10px;
   display: inline-block;
@@ -491,7 +497,7 @@
   background-size: 100% 52px;
 }
 :root .day-column.today {
-  background-color: rgba(10, 132, 255, 0.05);
+  background-color: rgba(var(--accent-rgb), 0.05);
 }
 :root .time-row {
   border-top-color: var(--hairline-soft);
@@ -499,7 +505,7 @@
 
 /* Blocks: translucent tinted glass with a bright edge */
 :root .schedule-block {
-  --tint: var(--ios-blue);
+  --tint: var(--accent);
   border-radius: 12px;
   border: 1px solid color-mix(in srgb, var(--tint) 45%, transparent);
   border-left: 4px solid var(--tint);
@@ -560,8 +566,8 @@
   border-bottom-color: var(--hairline-soft);
 }
 :root .multi-event-chip {
-  background: rgba(94, 92, 230, 0.3);
-  border: 1px solid rgba(94, 92, 230, 0.55);
+  background: rgba(var(--accent-rgb), 0.3);
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
   color: #fff;
   border-radius: 999px;
 }
@@ -599,7 +605,7 @@
   box-shadow: 0 0 0 3px rgba(48, 209, 88, 0.2);
 }
 :root .pco-next-badge {
-  background: var(--ios-blue);
+  background: var(--accent);
   color: #fff;
   border-radius: 999px;
 }
@@ -607,15 +613,15 @@
 :root .pco-plan-type,
 :root .request-type,
 :root .pco-date span {
-  color: var(--ios-blue);
+  color: var(--accent-light);
 }
 :root .pco-card-stats b {
   color: var(--label);
 }
 :root .pco-state-icon,
 :root .request-note-icon {
-  background: rgba(10, 132, 255, 0.18);
-  color: var(--ios-blue);
+  background: rgba(var(--accent-rgb), 0.18);
+  color: var(--accent-light);
 }
 :root .pco-error .pco-state-icon {
   background: rgba(255, 69, 58, 0.18);
@@ -631,10 +637,10 @@
 }
 :root .pco-spinner {
   border-color: rgba(255, 255, 255, 0.2);
-  border-top-color: var(--ios-blue);
+  border-top-color: var(--accent-light);
 }
 :root .form-hint {
-  background: rgba(10, 132, 255, 0.12);
+  background: rgba(var(--accent-rgb), 0.12);
   color: var(--label-2);
   border-radius: var(--r-sm);
 }
@@ -670,8 +676,8 @@
   color: var(--label);
 }
 :root .conflict-choice:hover {
-  background: rgba(10, 132, 255, 0.18);
-  border-color: rgba(10, 132, 255, 0.5);
+  background: rgba(var(--accent-rgb), 0.18);
+  border-color: rgba(var(--accent-rgb), 0.5);
 }
 :root .conflict-choice small {
   color: var(--label-2);
@@ -693,7 +699,7 @@
   color: var(--label-2);
 }
 :root .block-meeting-lock input {
-  accent-color: var(--ios-blue);
+  accent-color: var(--accent-light);
 }
 :root .toast {
   background: rgba(44, 44, 50, 0.75);
@@ -821,7 +827,7 @@
   background-color: rgba(255, 255, 255, 0.015);
 }
 :root .day-column.today {
-  background-color: rgba(10, 132, 255, 0.05);
+  background-color: rgba(var(--accent-rgb), 0.05);
 }
 :root .schedule-block {
   min-height: 0;
@@ -919,7 +925,7 @@
   color: var(--ios-orange);
 }
 :root .pco-check a {
-  color: var(--ios-blue);
+  color: var(--accent-light);
   text-decoration: none;
 }
 :root .pco-check input {
@@ -967,11 +973,11 @@
   cursor: pointer;
 }
 :root .approve-chip input:checked + span {
-  background: var(--ios-blue);
+  background: var(--accent);
   color: #fff;
 }
 :root .approve-chip input:focus-visible + span {
-  outline: 2px solid var(--ios-blue);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 :root .approve-where {
@@ -997,7 +1003,7 @@
 }
 :root .approve-option input {
   margin-top: 2px;
-  accent-color: var(--ios-blue);
+  accent-color: var(--accent-light);
 }
 :root .approve-option b,
 :root .approve-option small {
