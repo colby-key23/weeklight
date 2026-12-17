@@ -1,10 +1,10 @@
 {
-  "version": "1.8.0",
+  "version": "1.9.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.8.0.zip",
-  "size": 1039362,
-  "sha256": "944f8edad51ebf56f36f6bb218a171cf835b9fce48194d879c610d6113606f2e",
-  "signature": "aHQsIcbtot9G9OOwJ4PNuBtPg4852tCoc95WgiRh8sIzGALh2HF6fto3eV1H94EEvbdNVov4Xl9dTr87mjJtAw==",
-  "notes": "Purple look with matching category colors and the Montserrat font",
-  "publishedAt": "2026-12-17T20:08:55.863Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.9.0.zip",
+  "size": 1046320,
+  "sha256": "937968b52eb9742ae75d8e9362cf65d748a9ca710c1d5aebc8c9c81fc398b9e4",
+  "signature": "TQQbo7btIYDYyUegmhlwubcWaA/BHw/B1NdQ3W2cPXAoFp7/U1JWOXE+03tyo+O4HLITWAmjmuedzBPaDa/MCQ==",
+  "notes": "",
+  "publishedAt": "2026-12-17T20:30:21.759Z"
 }
