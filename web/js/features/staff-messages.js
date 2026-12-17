@@ -180,7 +180,7 @@
           const author = m.from === me.id ? me : person(m.from);
           const seen = lastMine && m.id === lastMine.id && thread.theirLastRead >= m.id ? '<span class="msg-seen">Seen</span>' : '';
           const body = '<p>' + esc(m.text).replace(/\n/g, '<br>') + '</p>';
-          if (sameGroup) return '<div class="msg-row msg-cont" title="' + esc(timeLabel(m.at)) + '"><span class="msg-gutter"></span><div class="msg-body">' + body + seen + '</div></div>';
+          if (sameGroup) return '<div class="msg-row msg-cont' + (m.from === me.id ? ' msg-own' : '') + '" title="' + esc(timeLabel(m.at)) + '"><span class="msg-gutter"></span><div class="msg-body">' + body + seen + '</div></div>';
           return (
             '<div class="msg-row' + (m.from === me.id ? ' msg-own' : '') + '">' + avatar(author) +
             '<div class="msg-body"><div class="msg-meta"><b>' + esc(m.from === me.id ? 'You' : author.name) + '</b><time>' + esc(timeLabel(m.at)) + '</time></div>' + body + seen + '</div></div>'
