@@ -25,12 +25,10 @@ export function codePage({ service, code, kinds }) {
   );
 }
 
-export function staffCodePage({ code }) {
+export function staffDonePage({ name }) {
   return page(
     'Signed in',
-    `<p class="eyebrow">WEEKLIGHT</p><h1>You’re signed in</h1><p>Enter this one-time code in Weeklight to finish signing in on this device.</p>
-<div class="code" id="code">${esc(code)}</div><button type="button" onclick="navigator.clipboard.writeText('${esc(code)}').then(()=>this.textContent='Copied')">Copy code</button>
-<p><small>The code works for 15 minutes. You can close this page after signing in.</small></p>`,
+    `<p class="eyebrow">WEEKLIGHT</p><h1>You’re signed in${name ? ', ' + esc(String(name).split(' ')[0]) : ''}</h1><p>Go back to Weeklight. It finishes on its own, and Messages and your Gmail requests are ready.</p><p><small>You can close this page.</small></p>`,
   );
 }
 

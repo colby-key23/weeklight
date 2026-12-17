@@ -25,13 +25,18 @@
       localStorage.setItem(key, JSON.stringify(value));
     } catch {}
   };
-  const readToken = () => {
+  const ownToken = () => {
     try {
       return localStorage.getItem(TOKEN_KEY) || '';
     } catch {
       return '';
     }
   };
+  // The staff sign-in also connects that person's own Gmail. A device paired the
+  // older way (the owner's Gmail) keeps using that pairing.
+  const STAFF = window.WeeklightStaff;
+  const usingStaff = () => !ownToken() && Boolean(STAFF?.token() && STAFF.me()?.gmail);
+  const readToken = () => ownToken() || (usingStaff() ? STAFF.token() : '');
   const panel = document.createElement('section');
   panel.className = 'panel gmail-connection-panel';
   panel.innerHTML =
@@ -181,7 +186,7 @@
     scan.disabled = true;
     setMessage('Looking for direct requests in the last four weeks…');
     try {
-      const result = await api('/api/email/suggestions');
+      const result = await api(usingStaff() ? '/api/me/email/suggestions' : '/api/email/suggestions');
       lastSuggestions = result.suggestions || [];
       localStorage.setItem(LAST_SCAN_KEY, String(Date.now()));
       setConnected(true, result.accountEmail || 'Connected');
@@ -195,9 +200,11 @@
       );
     } catch (error) {
       if (/isn’t paired|isn't paired|no longer connected|not paired/i.test(error.message)) {
+        const wasStaff = usingStaff();
         localStorage.removeItem(TOKEN_KEY);
         setConnected(false);
-        setMessage('Pair this device with your Google account.');
+        if (wasStaff) STAFF.refreshMe();
+        setMessage(wasStaff ? 'Gmail is no longer connected. Sign out and sign in again to reconnect it.' : 'Pair this device with your Google account.');
       } else setMessage(error.message);
     } finally {
       scan.disabled = false;
@@ -212,6 +219,24 @@
     } catch {}
     if (Date.now() - last >= 30 * 60 * 1000) syncInbox();
   };
+  if (STAFF) {
+    // Staff connect Gmail through the one Weeklight sign-in instead of a code.
+    connect.classList.add('staff-hidden-connect');
+    pairForm.classList.add('staff-hidden-connect');
+    const block = STAFF.signInBlock('Sign in with Google');
+    block.classList.add('gmail-staff-signin');
+    connect.after(block);
+    const syncStaff = () => {
+      const signedIn = Boolean(STAFF.token());
+      block.classList.toggle('hidden', signedIn || Boolean(ownToken()));
+      if (usingStaff()) {
+        setConnected(true, STAFF.me().email);
+        syncInbox();
+      } else if (!ownToken()) setConnected(false);
+    };
+    window.addEventListener('weeklight-staff-changed', syncStaff);
+    setTimeout(syncStaff, 0);
+  }
   const token = readToken();
   setConnected(Boolean(token));
   if (token) syncInbox();
@@ -252,10 +277,12 @@
   });
   scan.addEventListener('click', syncInbox);
   disconnect.addEventListener('click', async () => {
-    if (!confirm('Disconnect Gmail from all Weeklight devices?')) return;
+    const staffMode = usingStaff();
+    if (!confirm(staffMode ? 'Stop Weeklight from reading your Gmail? Messages stay connected.' : 'Disconnect Gmail from all Weeklight devices?')) return;
     try {
-      await api('/api/email/disconnect', { method: 'DELETE' });
+      await api(staffMode ? '/api/me/email' : '/api/email/disconnect', { method: 'DELETE' });
     } catch {}
+    if (staffMode) STAFF.refreshMe();
     localStorage.removeItem(TOKEN_KEY);
     setConnected(false);
     candidates.innerHTML = '<div class="pco-empty">Gmail is disconnected.</div>';

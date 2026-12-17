@@ -2,34 +2,12 @@
 // Sign-in opens Google in the browser; the page shows a one-time code to paste here.
 (() => {
   const SERVICE = window.WEEKLIGHT_CONFIG.serviceOrigin;
-  if (!SERVICE) return;
-  const TOKEN_KEY = 'weeklight-staff-session-v1';
-  const ME_KEY = 'weeklight-staff-me-v1';
+  const STAFF = window.WeeklightStaff;
+  if (!SERVICE || !STAFF) return;
   const POLL_MS = 8000;
   const esc = (value) =>
     String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-  const read = (key) => {
-    try {
-      return localStorage.getItem(key) || '';
-    } catch {
-      return '';
-    }
-  };
-  const write = (key, value) => {
-    try {
-      if (value) localStorage.setItem(key, value);
-      else localStorage.removeItem(key);
-    } catch {}
-  };
-  const readMe = () => {
-    try {
-      return JSON.parse(read(ME_KEY) || 'null');
-    } catch {
-      return null;
-    }
-  };
-
-  let me = readMe();
+  let me = STAFF.me();
   let staff = [];
   let conversations = [];
   let openWith = null; // staff id
@@ -70,12 +48,12 @@
 
   const api = async (path, options = {}) => {
     const headers = new Headers(options.headers || {});
-    const token = read(TOKEN_KEY);
+    const token = STAFF.token();
     if (token) headers.set('Authorization', 'Bearer ' + token);
     if (options.body) headers.set('Content-Type', 'application/json');
     const result = await fetch(SERVICE + path, { ...options, headers, cache: 'no-store' });
     const body = await result.json().catch(() => ({}));
-    if (result.status === 401 && token) signOutLocally();
+    if (result.status === 401 && token) STAFF.expired();
     if (!result.ok) throw new Error(body.error || 'Weeklight couldn’t reach the server (' + result.status + ').');
     return body;
   };
@@ -104,9 +82,7 @@
     if (window.webkit?.messageHandlers?.weeklightBadge) window.webkit.messageHandlers.weeklightBadge.postMessage(count);
   }
 
-  function signOutLocally() {
-    write(TOKEN_KEY, '');
-    write(ME_KEY, '');
+  function signedOut() {
     me = null;
     staff = [];
     conversations = [];
@@ -116,29 +92,11 @@
   }
 
   // Signed out: sign-in panel
-  function renderSignIn(message = '') {
+  function renderSignIn() {
     view.innerHTML =
-      '<div class="page-heading"><div><p class="eyebrow">STAFF</p><h1>Messages</h1><p class="subheading">Sign in with your Google account to message other staff members.</p></div></div>' +
-      '<section class="panel msg-signin"><ol class="msg-steps"><li><a class="primary-button" href="' +
-      esc(SERVICE) +
-      '/staff/signin" target="_self">Sign in with Google</a><span>Your browser opens. Choose your account.</span></li><li><span>Copy the code it shows you and paste it here.</span><form id="msg-code-form" class="pco-pair-row"><input id="msg-code" maxlength="8" autocomplete="one-time-code" placeholder="Enter code" aria-label="One-time code"><button class="small-add" type="submit">Sign in</button></form></li></ol><p class="pco-message" role="status">' +
-      esc(message) +
-      '</p><p class="msg-fine">Weeklight only gets your name and email address from Google. If it says you’re not on the staff list, ask Colby to add you.</p></section>';
-    view.querySelector('#msg-code-form').addEventListener('submit', async (event) => {
-      event.preventDefault();
-      const code = view.querySelector('#msg-code').value.trim();
-      if (!code) return;
-      try {
-        const result = await api('/api/staff/session', { method: 'POST', body: JSON.stringify({ code }) });
-        write(TOKEN_KEY, result.token);
-        write(ME_KEY, JSON.stringify(result.user));
-        me = result.user;
-        await refresh();
-        render();
-      } catch (error) {
-        renderSignIn(error.message);
-      }
-    });
+      '<div class="page-heading"><div><p class="eyebrow">STAFF</p><h1>Messages</h1><p class="subheading">Sign in with your Saving Grace Google account to message other staff members. The same sign-in connects your Gmail requests.</p></div></div>' +
+      '<section class="panel msg-signin"><div class="msg-signin-slot"></div><p class="msg-fine">Your browser opens to Google. When you’re done there, come back here and Weeklight finishes on its own.</p></section>';
+    view.querySelector('.msg-signin-slot').append(STAFF.signInBlock());
   }
 
   // Signed in: people list and conversation
@@ -225,10 +183,7 @@
       view.querySelector('#msg-text')?.focus();
     }
     if (event.target.id === 'msg-signout') {
-      try {
-        await api('/api/staff/session', { method: 'DELETE' });
-      } catch {}
-      signOutLocally();
+      await STAFF.signOut();
     }
     if (event.target.id === 'msg-admin') openAdmin();
   });
@@ -365,6 +320,17 @@
     }, POLL_MS);
     refresh();
   };
+  window.addEventListener('weeklight-staff-changed', () => {
+    const now = STAFF.me();
+    if (!now) return signedOut();
+    const switched = !me || me.id !== now.id;
+    me = now;
+    if (switched) {
+      openWith = null;
+      render();
+      refresh();
+    }
+  });
   render();
   start();
 })();
