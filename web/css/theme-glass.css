@@ -11,6 +11,16 @@
   --accent-rgb: 124, 58, 237;
   --accent-light: #b79cff;
   --accent-deep: #5b21b6;
+
+  /* Schedule category colors, tuned to sit with the purple accent */
+  --cat-sage: #5ccfa4;
+  --cat-blue: #8f96ff;
+  --cat-plum: #d08cff;
+  --cat-amber: #f2c46b;
+  --cat-teal: #52c7d4;
+  --cat-sky: #7cb6ff;
+  --cat-rose: #f585b9;
+  --cat-coral: #ff977f;
   --ios-green: #30d158;
   --ios-indigo: #5e5ce6;
   --ios-orange: #ff9f0a;
@@ -49,10 +59,10 @@
   --text: var(--label);
   --muted: var(--label-2);
   --faint: var(--label-3);
-  --sage: var(--ios-green);
+  --sage: var(--cat-sage);
   --blue: var(--ios-blue);
-  --plum: var(--ios-purple);
-  --amber: var(--ios-orange);
+  --plum: var(--cat-plum);
+  --amber: var(--cat-amber);
   --radius: var(--r-lg);
 }
 
@@ -451,12 +461,12 @@
   border-radius: 12px;
 }
 :root .sage-bg {
-  background: rgba(48, 209, 88, 0.18);
-  color: var(--ios-green);
+  background: rgba(92, 207, 164, 0.16);
+  color: var(--cat-sage);
 }
 :root .plum-bg {
-  background: rgba(191, 90, 242, 0.18);
-  color: var(--ios-purple);
+  background: rgba(208, 140, 255, 0.16);
+  color: var(--cat-plum);
 }
 :root .blue-bg {
   background: rgba(var(--accent-rgb), 0.18);
@@ -525,23 +535,23 @@
 :root .schedule-block .block-time {
   color: rgba(255, 255, 255, 0.75);
 }
-:root .schedule-block.sage { --tint: var(--ios-green); }
-:root .schedule-block.blue { --tint: var(--ios-blue); }
-:root .schedule-block.plum { --tint: var(--ios-purple); }
-:root .schedule-block.amber { --tint: var(--ios-orange); }
-:root .schedule-block.teal { --tint: var(--ios-teal); }
-:root .schedule-block.sky { --tint: var(--ios-cyan); }
-:root .schedule-block.rose { --tint: #ff6482; }
-:root .schedule-block.coral { --tint: #ff7a45; }
+:root .schedule-block.sage { --tint: var(--cat-sage); }
+:root .schedule-block.blue { --tint: var(--cat-blue); }
+:root .schedule-block.plum { --tint: var(--cat-plum); }
+:root .schedule-block.amber { --tint: var(--cat-amber); }
+:root .schedule-block.teal { --tint: var(--cat-teal); }
+:root .schedule-block.sky { --tint: var(--cat-sky); }
+:root .schedule-block.rose { --tint: var(--cat-rose); }
+:root .schedule-block.coral { --tint: var(--cat-coral); }
 
-:root .dot.sage { background: var(--ios-green); }
-:root .dot.blue { background: var(--ios-blue); }
-:root .dot.plum { background: var(--ios-purple); }
-:root .dot.amber { background: var(--ios-orange); }
-:root .dot.teal { background: var(--ios-teal); }
-:root .dot.sky { background: var(--ios-cyan); }
-:root .dot.rose { background: #ff6482; }
-:root .dot.coral { background: #ff7a45; }
+:root .dot.sage { background: var(--cat-sage); }
+:root .dot.blue { background: var(--cat-blue); }
+:root .dot.plum { background: var(--cat-plum); }
+:root .dot.amber { background: var(--cat-amber); }
+:root .dot.teal { background: var(--cat-teal); }
+:root .dot.sky { background: var(--cat-sky); }
+:root .dot.rose { background: var(--cat-rose); }
+:root .dot.coral { background: var(--cat-coral); }
 
 /* Current time */
 :root .now-line {
