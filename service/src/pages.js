@@ -28,7 +28,7 @@ export function codePage({ service, code, kinds }) {
 export function staffDonePage({ name }) {
   return page(
     'Signed in',
-    `<p class="eyebrow">WEEKLIGHT</p><h1>You’re signed in${name ? ', ' + esc(String(name).split(' ')[0]) : ''}</h1><p>Go back to Weeklight. It finishes on its own, and Messages and your Gmail requests are ready.</p><p><small>You can close this page.</small></p>`,
+    `<p class="eyebrow">WEEKLIGHT</p><h1>You’re signed in${name ? ', ' + esc(String(name).split(' ')[0]) : ''}</h1><p>Go back to Weeklight. It finishes on its own.</p><p><small>You can close this page.</small></p>`,
   );
 }
 

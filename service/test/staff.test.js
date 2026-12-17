@@ -8,7 +8,6 @@ import { createApp } from '../src/server.js';
 
 const realFetch = globalThis.fetch;
 let server, base, nextEmail;
-const gmailCalls = [];
 
 before(async () => {
   const config = readConfig({ PORT: '0', DATA_DIR: mkdtempSync(join(tmpdir(), 'wl-staff-')), OWNER_EMAIL: 'boss@church.org', STAFF_DOMAIN: 'church.org', GOOGLE_CLIENT_ID: 'g', GOOGLE_CLIENT_SECRET: 's' });
@@ -21,10 +20,7 @@ before(async () => {
     const json = (b) => Promise.resolve(new Response(JSON.stringify(b), { headers: { 'Content-Type': 'application/json' } }));
     if (url === 'https://oauth2.googleapis.com/token') return json({ access_token: 'at-' + nextEmail, refresh_token: 'rt-' + nextEmail, expires_in: 3600, scope: 'openid email profile https://www.googleapis.com/auth/gmail.readonly' });
     if (url.includes('userinfo')) return json({ email: nextEmail, email_verified: true, name: nextEmail.split('@')[0] });
-    if (url.startsWith('https://gmail.googleapis.com/gmail/v1/users/me/messages?')) {
-      gmailCalls.push(o.headers.Authorization);
-      return json({ messages: [] });
-    }
+
     return realFetch(url, o);
   };
 });
@@ -39,7 +35,7 @@ async function signIn(email) {
   assert.deepEqual(await (await call(`/api/staff/poll?poll=${poll}`)).json(), { done: false });
   const start = await call(new URL(url).pathname + new URL(url).search);
   const auth = new URL(start.headers.get('location'));
-  assert.match(auth.searchParams.get('scope'), /gmail\.readonly/);
+  assert.equal(auth.searchParams.get('scope'), 'openid email profile', 'sign-in never asks for Gmail');
   const page = await call(`/staff/oauth/callback?code=x&state=${auth.searchParams.get('state')}`);
   const html = await page.text();
   if (page.status !== 200) return { status: page.status, html };
@@ -118,13 +114,17 @@ test('admin can approve a personal Gmail address', async () => {
   assert.equal((await signIn('gina@gmail.com')).status, 403);
 });
 
-test('one sign-in also connects that person’s own Gmail', async () => {
-  const g = await signIn('gail@church.org');
-  assert.equal(g.user.gmail, true);
-  const result = await (await call('/api/me/email/suggestions', { token: g.token })).json();
-  assert.equal(result.accountEmail, 'gail@church.org');
-  assert.equal(gmailCalls.at(-1), 'Bearer at-gail@church.org');
-  assert.equal((await call('/api/me/email', { method: 'DELETE', token: g.token })).status, 200);
-  assert.equal((await call('/api/me/email/suggestions', { token: g.token })).status, 401);
-  assert.equal((await (await call('/api/me', { token: g.token })).json()).user.gmail, false);
+test('direct messages that ask for something show up as requests', async () => {
+  const h = await signIn('hal@church.org');
+  const i = await signIn('ivy@church.org');
+  const send = (text) => call(`/api/messages/${i.user.id}`, { method: 'POST', token: h.token, body: JSON.stringify({ text }) });
+  await send('Thanks!');
+  await send('Can you send me the Christmas Eve run sheet by Friday?');
+  const { suggestions } = await (await call('/api/me/requests', { token: i.token })).json();
+  assert.equal(suggestions.length, 1);
+  assert.equal(suggestions[0].source, 'messages');
+  assert.equal(suggestions[0].from, 'hal');
+  assert.equal(suggestions[0].fromId, h.user.id);
+  assert.ok(suggestions[0].request.date, 'by Friday becomes a date');
+  assert.equal((await (await call('/api/me/requests', { token: h.token })).json()).suggestions.length, 0, 'the sender gets nothing');
 });

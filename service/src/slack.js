@@ -85,7 +85,7 @@ const cleanText = (text, names) =>
     .replace(/&gt;/g, '>')
     .trim();
 
-const titleFrom = (text) => {
+export const titleFrom = (text) => {
   const first = text
     .split(/\n|(?<=[.?!])\s/)[0]
     .replace(/^@\S+\s*/, '')

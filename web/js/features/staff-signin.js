@@ -1,5 +1,5 @@
 // One sign-in for Weeklight. When the app opens, staff sign in once with their
-// church Google account; that connects Messages and their own Gmail requests.
+// church Google account; that connects Messages and requests from messages.
 // The browser handles Google, and the app checks back until it's finished.
 (() => {
   const SERVICE = window.WEEKLIGHT_CONFIG.serviceOrigin;
@@ -141,7 +141,7 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'modal staff-welcome';
     dialog.innerHTML =
-      '<div class="staff-welcome-inner"><img src="assets/icon.png" alt="" class="staff-welcome-icon"><p class="eyebrow">WELCOME TO WEEKLIGHT</p><h2>Sign in to get started</h2><p class="subheading">Use your Saving Grace Google account. One sign-in connects your staff messages and your Gmail requests.</p><div class="staff-welcome-slot"></div><button class="text-button" type="button" data-later>Not now</button><p class="msg-fine">Weeklight only reads your email to find requests for you. It never sends email.</p></div>';
+      '<div class="staff-welcome-inner"><img src="assets/icon.png" alt="" class="staff-welcome-icon"><p class="eyebrow">WELCOME TO WEEKLIGHT</p><h2>Sign in to get started</h2><p class="subheading">Use your Saving Grace Google account. One sign-in connects your staff messages, and requests people send you show up in your Request inbox.</p><div class="staff-welcome-slot"></div><button class="text-button" type="button" data-later>Not now</button><p class="msg-fine">Weeklight only gets your name and email address from Google.</p></div>';
     dialog.querySelector('.staff-welcome-slot').append(signInBlock());
     dialog.querySelector('[data-later]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => dialog.remove());
@@ -153,18 +153,21 @@
     dialog.showModal();
   }
 
-  // Slack was replaced by Weeklight Messages: disconnect it once and forget the pairing.
-  (() => {
-    const SLACK_KEY = 'weeklight-slack-device-token-v1';
-    const slackToken = read(SLACK_KEY);
-    if (!slackToken) return;
-    fetch(SERVICE + '/api/slack/disconnect', { method: 'DELETE', headers: { Authorization: 'Bearer ' + slackToken } })
+  // Slack and Gmail were replaced by Weeklight Messages: disconnect each once and
+  // forget the pairing on this device.
+  const retire = (key, path, extraKeys) => {
+    const token = read(key);
+    if (!token) return;
+    fetch(SERVICE + path, { method: 'DELETE', headers: { Authorization: 'Bearer ' + token } })
       .catch(() => {})
-      .finally(() => {
-        write(SLACK_KEY, '');
-        write('weeklight-slack-last-scan-v1', '');
-      });
-  })();
+      .finally(() => [key, ...extraKeys].forEach((k) => write(k, '')));
+  };
+  retire('weeklight-slack-device-token-v1', '/api/slack/disconnect', ['weeklight-slack-last-scan-v1']);
+  retire('weeklight-google-device-token-v1', '/api/email/disconnect', ['weeklight-gmail-last-scan-v1']);
+  if (me?.gmail && read(TOKEN_KEY))
+    fetch(SERVICE + '/api/me/email', { method: 'DELETE', headers: { Authorization: 'Bearer ' + read(TOKEN_KEY) } })
+      .then(() => refreshMe())
+      .catch(() => {});
 
   refreshMe();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showWelcome);
