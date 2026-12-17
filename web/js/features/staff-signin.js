@@ -153,6 +153,19 @@
     dialog.showModal();
   }
 
+  // Slack was replaced by Weeklight Messages: disconnect it once and forget the pairing.
+  (() => {
+    const SLACK_KEY = 'weeklight-slack-device-token-v1';
+    const slackToken = read(SLACK_KEY);
+    if (!slackToken) return;
+    fetch(SERVICE + '/api/slack/disconnect', { method: 'DELETE', headers: { Authorization: 'Bearer ' + slackToken } })
+      .catch(() => {})
+      .finally(() => {
+        write(SLACK_KEY, '');
+        write('weeklight-slack-last-scan-v1', '');
+      });
+  })();
+
   refreshMe();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showWelcome);
   else setTimeout(showWelcome, 0);
