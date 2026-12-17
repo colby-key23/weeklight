@@ -171,12 +171,21 @@
       threadHtml = '<div class="msg-empty">Choose someone on the left to send a message.</div>';
     } else {
       const lastMine = [...thread.messages].reverse().find((m) => m.from === me.id);
+      // Message rows like a team chat: everything on the left, a name and time over
+      // each group, so it never looks like a phone's text messages.
       const items = thread.messages
-        .map(
-          (m) =>
-            '<div class="msg-bubble ' + (m.from === me.id ? 'mine' : 'theirs') + '"><p>' + esc(m.text).replace(/\n/g, '<br>') + '</p><time>' + esc(timeLabel(m.at)) +
-            (lastMine && m.id === lastMine.id && thread.theirLastRead >= m.id ? ' · Seen' : '') + '</time></div>',
-        )
+        .map((m, i) => {
+          const prev = thread.messages[i - 1];
+          const sameGroup = prev && prev.from === m.from && Date.parse(m.at) - Date.parse(prev.at) < 5 * 60 * 1000;
+          const author = m.from === me.id ? me : person(m.from);
+          const seen = lastMine && m.id === lastMine.id && thread.theirLastRead >= m.id ? '<span class="msg-seen">Seen</span>' : '';
+          const body = '<p>' + esc(m.text).replace(/\n/g, '<br>') + '</p>';
+          if (sameGroup) return '<div class="msg-row msg-cont" title="' + esc(timeLabel(m.at)) + '"><span class="msg-gutter"></span><div class="msg-body">' + body + seen + '</div></div>';
+          return (
+            '<div class="msg-row' + (m.from === me.id ? ' msg-own' : '') + '">' + avatar(author) +
+            '<div class="msg-body"><div class="msg-meta"><b>' + esc(m.from === me.id ? 'You' : author.name) + '</b><time>' + esc(timeLabel(m.at)) + '</time></div>' + body + seen + '</div></div>'
+          );
+        })
         .join('');
       threadHtml =
         '<div class="msg-thread-head">' + avatar(other) + '<div><b>' + esc(other.name) + '</b><span>' + esc(other.email) + '</span></div></div>' +
