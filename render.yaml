@@ -20,6 +20,10 @@ services:
         value: America/Phoenix
       - key: OWNER_EMAIL
         sync: false
+      - key: STAFF_DOMAIN
+        sync: false
+      - key: ADMIN_EMAILS
+        sync: false
       - key: SLACK_CLIENT_ID
         sync: false
       - key: SLACK_CLIENT_SECRET
