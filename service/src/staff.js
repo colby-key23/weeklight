@@ -5,8 +5,9 @@ import { randomBytes } from 'node:crypto';
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { HttpError, bearer, readJson, sendHtml, sendJson } from './http.js';
-import { hash, newPairCode, newToken } from './store.js';
-import { errorPage, staffCodePage } from './pages.js';
+import { hash, newToken } from './store.js';
+import { errorPage, staffDonePage } from './pages.js';
+import { emailSuggestionsFor, revokeGoogle } from './google.js';
 
 const AUTH = 'https://accounts.google.com/o/oauth2/v2/auth';
 const TOKEN = 'https://oauth2.googleapis.com/token';
@@ -15,12 +16,14 @@ const MAX_PLANNER_BYTES = 5 * 1024 * 1024;
 const MAX_MESSAGE_CHARS = 4000;
 const PAGE = 100;
 const SESSION_DAYS = 180;
+const SIGNIN_MINUTES = 15;
+const GMAIL_SCOPE = 'https://www.googleapis.com/auth/gmail.readonly';
 
 const empty = () => ({
   users: [], // { id, email, name, picture, admin, active, createdAt, lastSeenAt }
   sessions: [], // { tokenHash, userId, createdAt, expiresAt }
-  codes: [], // { codeHash, userId, expiresAt }
-  states: [], // { state, expiresAt }
+  states: [], // { state, pollHash, expiresAt }: a sign-in waiting in the browser
+  finished: [], // { pollHash, token, userId, expiresAt }: picked up once by the app that started it
   planners: {}, // userId -> { revision, data, updatedAt }
   messages: [], // { id, from, to, text, at }
   reads: {}, // `${userId}:${otherId}` -> last read message id
@@ -41,7 +44,7 @@ export class StaffStore {
 
   save() {
     const now = Date.now();
-    this.state.codes = this.state.codes.filter((c) => c.expiresAt > now);
+    this.state.finished = (this.state.finished || []).filter((c) => c.expiresAt > now);
     this.state.states = this.state.states.filter((s) => s.expiresAt > now);
     this.state.sessions = this.state.sessions.filter((s) => s.expiresAt > now);
     const tmp = `${this.file}.tmp`;
@@ -55,6 +58,7 @@ export class StaffStore {
 }
 
 const publicUser = (u) => ({ id: u.id, name: u.name, email: u.email, picture: u.picture || '', admin: Boolean(u.admin), active: u.active !== false });
+const selfUser = (u) => ({ ...publicUser(u), gmail: Boolean(u.google?.refreshToken) });
 const pairKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 
 export function staffEnabled(config) {
@@ -135,46 +139,73 @@ export function createStaff(config, dataDir) {
     user.name = String(who.name || email.split('@')[0]).slice(0, 80);
     user.picture = String(who.picture || '').slice(0, 500);
     if (isAdminEmail(email)) user.admin = true;
-    const pairCode = newPairCode();
-    s.codes.push({ codeHash: hash(pairCode), userId: user.id, expiresAt: Date.now() + 15 * 60 * 1000 });
+    if (String(tokens.scope || '').split(' ').includes(GMAIL_SCOPE)) {
+      user.google = {
+        email,
+        accessToken: tokens.access_token,
+        expiresAt: Date.now() + Number(tokens.expires_in || 3600) * 1000,
+        refreshToken: tokens.refresh_token || user.google?.refreshToken || null,
+      };
+    }
     store.save();
-    return pairCode;
+    return user;
   }
 
+  const newSession = (userId) => {
+    const token = newToken();
+    s.sessions.push({ tokenHash: hash(token), userId, createdAt: new Date().toISOString(), expiresAt: Date.now() + SESSION_DAYS * 86400000 });
+    return token;
+  };
+
   const exact = {
-    'GET /staff/signin': (req, res) => {
+    // One sign-in for everything: the app asks for a sign-in link, opens it in the
+    // browser, and checks back until the person has finished with Google.
+    'POST /api/staff/start': (req, res) => {
       requireEnabled();
+      const poll = newToken();
       const state = randomBytes(16).toString('hex');
-      s.states.push({ state, expiresAt: Date.now() + 15 * 60 * 1000 });
+      s.states.push({ state, pollHash: hash(poll), expiresAt: Date.now() + SIGNIN_MINUTES * 60 * 1000 });
       store.save();
-      const url = new URL(AUTH);
-      url.searchParams.set('client_id', config.googleClientId);
-      url.searchParams.set('redirect_uri', `${config.publicUrl}/staff/oauth/callback`);
-      url.searchParams.set('response_type', 'code');
-      url.searchParams.set('scope', 'openid email profile');
-      url.searchParams.set('prompt', 'select_account');
-      url.searchParams.set('state', state);
-      res.writeHead(302, { Location: url.href, 'Cache-Control': 'no-store' });
+      sendJson(res, 200, { poll, url: `${config.publicUrl}/staff/signin?state=${state}` });
+    },
+    'GET /api/staff/poll': (req, res, url) => {
+      const pollHash = hash(url.searchParams.get('poll') || '');
+      const index = s.finished.findIndex((f) => f.pollHash === pollHash && f.expiresAt > Date.now());
+      if (index >= 0) {
+        const [done] = s.finished.splice(index, 1);
+        store.save();
+        return sendJson(res, 200, { done: true, token: done.token, user: selfUser(store.user(done.userId)) });
+      }
+      const waiting = s.states.some((x) => x.pollHash === pollHash && x.expiresAt > Date.now());
+      if (!waiting) throw new HttpError(410, 'This sign-in expired. Try signing in again.');
+      sendJson(res, 200, { done: false });
+    },
+    'GET /staff/signin': (req, res, url) => {
+      requireEnabled();
+      const entry = s.states.find((x) => x.state === url.searchParams.get('state') && x.expiresAt > Date.now());
+      if (!entry) return sendHtml(res, 400, errorPage('This sign-in link expired. Go back to Weeklight and click Sign in again.'));
+      const auth = new URL(AUTH);
+      auth.searchParams.set('client_id', config.googleClientId);
+      auth.searchParams.set('redirect_uri', `${config.publicUrl}/staff/oauth/callback`);
+      auth.searchParams.set('response_type', 'code');
+      auth.searchParams.set('scope', ['openid', 'email', 'profile', GMAIL_SCOPE].join(' '));
+      auth.searchParams.set('access_type', 'offline');
+      auth.searchParams.set('include_granted_scopes', 'true');
+      auth.searchParams.set('prompt', 'consent select_account');
+      if (config.staffDomain && !s.invites.length && !config.staffEmails.length) auth.searchParams.set('hd', config.staffDomain);
+      auth.searchParams.set('state', entry.state);
+      res.writeHead(302, { Location: auth.href, 'Cache-Control': 'no-store' });
       res.end();
     },
     'GET /staff/oauth/callback': async (req, res, url) => {
       if (url.searchParams.get('error')) return sendHtml(res, 400, errorPage('Google sign-in was cancelled.'));
       const index = s.states.findIndex((x) => x.state === url.searchParams.get('state') && x.expiresAt > Date.now());
       if (index < 0) return sendHtml(res, 400, errorPage('This sign-in link expired.'));
-      s.states.splice(index, 1);
-      const code = await finishSignIn(url.searchParams.get('code'));
-      sendHtml(res, 200, staffCodePage({ code }));
-    },
-    'POST /api/staff/session': async (req, res) => {
-      const { code } = await readJson(req);
-      const codeHash = hash(String(code || '').trim().toUpperCase());
-      const index = s.codes.findIndex((c) => c.codeHash === codeHash && c.expiresAt > Date.now());
-      if (index < 0) throw new HttpError(400, 'That code didn’t work. Sign in again for a new code.');
-      const [entry] = s.codes.splice(index, 1);
-      const token = newToken();
-      s.sessions.push({ tokenHash: hash(token), userId: entry.userId, createdAt: new Date().toISOString(), expiresAt: Date.now() + SESSION_DAYS * 86400000 });
+      const [entry] = s.states.splice(index, 1);
+      const user = await finishSignIn(url.searchParams.get('code'));
+      s.finished.push({ pollHash: entry.pollHash, token: newSession(user.id), userId: user.id, expiresAt: Date.now() + SIGNIN_MINUTES * 60 * 1000 });
       store.save();
-      sendJson(res, 200, { token, user: publicUser(store.user(entry.userId)) });
+      sendHtml(res, 200, staffDonePage({ name: user.name }));
     },
     'DELETE /api/staff/session': (req, res) => {
       currentUser(req);
@@ -183,7 +214,26 @@ export function createStaff(config, dataDir) {
       store.save();
       sendJson(res, 200, { ok: true });
     },
-    'GET /api/me': (req, res) => sendJson(res, 200, { user: publicUser(currentUser(req)) }),
+    'GET /api/me': (req, res) => sendJson(res, 200, { user: selfUser(currentUser(req)) }),
+
+    // This person's own Gmail, from the same sign-in.
+    'GET /api/me/email/suggestions': async (req, res) => {
+      const me = currentUser(req);
+      if (!me.google?.refreshToken) throw new HttpError(401, 'Gmail is no longer connected.');
+      const lost = () => {
+        me.google = null;
+        store.save();
+      };
+      sendJson(res, 200, await emailSuggestionsFor(config, me.google, () => store.save(), lost));
+    },
+    'DELETE /api/me/email': async (req, res) => {
+      const me = currentUser(req);
+      const refreshToken = me.google?.refreshToken;
+      me.google = null;
+      store.save();
+      await revokeGoogle(refreshToken);
+      sendJson(res, 200, { ok: true });
+    },
     'GET /api/staff': (req, res) => {
       const me = currentUser(req);
       const list = s.users.filter((u) => u.active !== false || me.admin).map(publicUser).sort((a, b) => a.name.localeCompare(b.name));

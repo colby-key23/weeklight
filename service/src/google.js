@@ -70,20 +70,20 @@ export async function googleFinishSignIn(config, store, code) {
   store.save();
 }
 
-async function accessToken(config, store) {
-  const google = store.state.google;
-  if (!google?.refreshToken) throw new HttpError(401, 'Gmail is no longer connected.');
-  if (google.expiresAt - 60_000 > Date.now()) return google.accessToken;
+// A Google account record: { email, accessToken, expiresAt, refreshToken }.
+// save() persists it; lost() runs when Google says the sign-in was revoked.
+async function accountAccessToken(config, account, save, lost) {
+  if (!account?.refreshToken) throw new HttpError(401, 'Gmail is no longer connected.');
+  if (account.expiresAt - 60_000 > Date.now()) return account.accessToken;
   try {
-    const data = await tokenRequest(config, { grant_type: 'refresh_token', refresh_token: google.refreshToken });
-    google.accessToken = data.access_token;
-    google.expiresAt = Date.now() + Number(data.expires_in || 3600) * 1000;
-    store.save();
-    return google.accessToken;
+    const data = await tokenRequest(config, { grant_type: 'refresh_token', refresh_token: account.refreshToken });
+    account.accessToken = data.access_token;
+    account.expiresAt = Date.now() + Number(data.expires_in || 3600) * 1000;
+    save();
+    return account.accessToken;
   } catch (error) {
     if (error.invalidGrant) {
-      store.state.google = null;
-      store.removeDevices('email');
+      lost();
       throw new HttpError(401, 'Gmail is no longer connected.');
     }
     throw error;
@@ -96,9 +96,17 @@ async function gmailGet(token, path) {
   return response.json();
 }
 
-export async function emailSuggestions(config, store) {
-  const token = await accessToken(config, store);
-  const account = store.state.google.email;
+export function emailSuggestions(config, store) {
+  return emailSuggestionsFor(config, store.state.google, () => store.save(), () => {
+    store.state.google = null;
+    store.removeDevices('email');
+    store.save();
+  }, config.ownerAliases);
+}
+
+export async function emailSuggestionsFor(config, google, save, lost, aliases = []) {
+  const token = await accountAccessToken(config, google, save, lost);
+  const account = google.email;
   const query = 'newer_than:28d -in:sent -in:chats -in:spam -in:trash';
   const ids = [];
   let pageToken = '';
@@ -118,7 +126,7 @@ export async function emailSuggestions(config, store) {
     );
     messages.push(...chunk.filter(Boolean));
   }
-  const addresses = [account, ...config.ownerAliases];
+  const addresses = [account, ...aliases];
   let filteredCount = 0;
   const suggestions = [];
   for (const message of messages) {
@@ -129,6 +137,11 @@ export async function emailSuggestions(config, store) {
   }
   suggestions.sort((a, b) => b.receivedAt - a.receivedAt);
   return { accountEmail: account, scannedCount: messages.length, filteredCount, suggestions };
+}
+
+export async function revokeGoogle(refreshToken) {
+  if (!refreshToken) return;
+  await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', body: new URLSearchParams({ token: refreshToken }) }).catch(() => {});
 }
 
 export async function googleDisconnect(store) {
