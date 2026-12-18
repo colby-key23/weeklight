@@ -50,7 +50,14 @@
     const data = {};
     for (const key of KEYS) {
       const value = localStorage.getItem(key);
-      if (value !== null) data[key] = JSON.parse(value);
+      if (value === null) continue;
+      try {
+        data[key] = JSON.parse(value);
+      } catch {
+        // A value that isn't valid JSON (for example the text "undefined" left by an
+        // older version) is dropped instead of stopping sync.
+        localStorage.removeItem(key);
+      }
     }
     return data;
   }
@@ -165,7 +172,7 @@
     applying = true;
     try {
       for (const key of KEYS) {
-        if (Object.hasOwn(data || {}, key)) localStorage.setItem(key, JSON.stringify(data[key]));
+        if (Object.hasOwn(data || {}, key) && data[key] !== undefined) localStorage.setItem(key, JSON.stringify(data[key]));
         else localStorage.removeItem(key);
       }
     } finally {
@@ -186,7 +193,10 @@
         const remote = await api();
         const local = cleanData(encodeSnapshot());
         const merged = {};
-        for (const key of KEYS) merged[key] = mergeValue(key, base[key], local[key], remote.data?.[key]);
+        for (const key of KEYS) {
+          const value = mergeValue(key, base[key], local[key], remote.data?.[key]);
+          if (value !== undefined) merged[key] = value;
+        }
         const sanitized = cleanData(merged);
         const changed = JSON.stringify(sanitized) !== JSON.stringify(local);
         applyData(sanitized);
@@ -222,7 +232,11 @@
         const local = cleanData(encodeSnapshot());
         const merged = {};
         if (!Object.keys(base).length) Object.assign(merged, remote.data);
-        else for (const key of KEYS) merged[key] = mergeValue(key, base[key], local[key], remote.data[key]);
+        else
+          for (const key of KEYS) {
+            const value = mergeValue(key, base[key], local[key], remote.data[key]);
+            if (value !== undefined) merged[key] = value;
+          }
         const sanitized = cleanData(merged);
         const changed = JSON.stringify(sanitized) !== JSON.stringify(local);
         if (changed) applyData(sanitized);
