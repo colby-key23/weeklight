@@ -15,7 +15,7 @@ BINS=()
 for arch in "${ARCHS[@]}"; do
   swiftc -O -parse-as-library -target "$arch-apple-macos13.0" \
     -framework AppKit -framework WebKit -framework CryptoKit \
-    WeeklightApp.swift Updater.swift -o "$ROOT/build/Weeklight-$arch"
+    WeeklightApp.swift Updater.swift DockIcon.swift -o "$ROOT/build/Weeklight-$arch"
   BINS+=("$ROOT/build/Weeklight-$arch")
 done
 lipo -create "${BINS[@]}" -output "$OUT/Contents/MacOS/Weeklight"
@@ -24,6 +24,7 @@ rm -f "${BINS[@]}"
 cp Info.plist "$OUT/Contents/Info.plist"
 printf 'APPL????' > "$OUT/Contents/PkgInfo"
 cp Weeklight.icns "$OUT/Contents/Resources/Weeklight.icns"
+cp logo-mark.png "$OUT/Contents/Resources/logo-mark.png"
 cp -R "$ROOT/web/." "$OUT/Contents/Resources/Planner/"
 
 echo "Signing (ad hoc, for this Mac)…"

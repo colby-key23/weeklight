@@ -25,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
         let configuration = WKWebViewConfiguration()
         configuration.websiteDataStore = .default() // Keeps planner data between launches.
+        configuration.userContentController.add(DockIcon.shared, name: "weeklightAccent")
+        DockIcon.shared.restore()
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
         webView.uiDelegate = self
