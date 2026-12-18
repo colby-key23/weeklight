@@ -1,0 +1,184 @@
+/* Month view, holiday labels, and clickable dates. */
+:root .grid-head-empty {
+  height: auto;
+  min-height: 58px;
+}
+:root .grid-day[data-open-day] {
+  cursor: pointer;
+  transition: background 0.15s;
+}
+:root .grid-day[data-open-day]:hover .day-date:not(.today-date) {
+  color: var(--accent-light);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root .grid-day[data-open-day]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ---- Holiday labels ---- */
+:root .holiday-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 5px;
+}
+:root .holiday-tag {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  padding: 1px 7px;
+  border-radius: 6px;
+  letter-spacing: 0;
+}
+:root .holiday-tag.church {
+  color: var(--accent-light);
+  background: rgba(var(--accent-rgb), 0.18);
+}
+:root .holiday-tag.us {
+  color: #9ecbff;
+  background: rgba(96, 165, 250, 0.15);
+}
+
+/* ---- Month controls ---- */
+:root .month-jump {
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid var(--hairline);
+  color: var(--label);
+  border-radius: 999px;
+  padding: 7px 28px 7px 14px;
+  font: 600 12px Montserrat, sans-serif;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 10px) 52%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+:root .month-jump option,
+:root .month-jump optgroup {
+  color: #111;
+}
+:root .arrow-button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---- Month grid ---- */
+:root .month-grid {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--hairline-soft);
+}
+:root .month-head,
+:root .month-body {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, 0.8fr));
+}
+:root .month-head span {
+  padding: 9px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  color: var(--label-3);
+  border-bottom: 1px solid var(--hairline-soft);
+}
+:root .month-day {
+  min-height: 104px;
+  padding: 7px 7px 8px;
+  border-right: 1px solid var(--hairline-soft);
+  border-bottom: 1px solid var(--hairline-soft);
+  background: rgba(255, 255, 255, 0.03);
+  cursor: pointer;
+  min-width: 0;
+  transition: background 0.15s;
+}
+:root .month-day:nth-child(7n) {
+  border-right: 0;
+}
+:root .month-day:hover {
+  background: rgba(var(--accent-rgb), 0.1);
+}
+:root .month-day:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+:root .month-day.weekend {
+  background: rgba(255, 255, 255, 0.015);
+}
+:root .month-day.other-month {
+  opacity: 0.4;
+}
+:root .month-day.today {
+  background: rgba(var(--accent-rgb), 0.08);
+}
+:root .month-date {
+  display: inline-block;
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 600 13px Montserrat, sans-serif;
+  color: var(--label);
+}
+:root .month-day.today .month-date {
+  background: var(--accent);
+  color: #fff;
+}
+:root .month-items {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+}
+:root .month-event {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: var(--label);
+  background: rgba(255, 255, 255, 0.1);
+}
+:root .month-event.vacation {
+  background: rgba(242, 196, 107, 0.18);
+  color: #f2c46b;
+}
+:root .month-blocks {
+  font-size: 10px;
+  color: var(--label-3);
+  padding-left: 7px;
+}
+
+/* Light white season */
+html[data-white-style='light'][data-liturgical-color='white'] .holiday-tag.church { color: #8a6114; background: rgba(184, 134, 43, 0.14); }
+html[data-white-style='light'][data-liturgical-color='white'] .holiday-tag.us { color: #1d4ed8; background: rgba(37, 99, 235, 0.1); }
+html[data-white-style='light'][data-liturgical-color='white'] .month-day { background: rgba(255, 255, 255, 0.5); }
+html[data-white-style='light'][data-liturgical-color='white'] .month-event { background: rgba(60, 48, 20, 0.07); }
+html[data-white-style='light'][data-liturgical-color='white'] .month-event.vacation { color: #8a6114; }
+html[data-white-style='light'][data-liturgical-color='white'] .month-jump { background-color: rgba(60, 48, 20, 0.06); }
+
+@media (max-width: 700px) {
+  :root .month-day {
+    min-height: 72px;
+    padding: 4px;
+  }
+  :root .holiday-tag,
+  :root .month-event {
+    font-size: 9px;
+    padding: 1px 4px;
+  }
+}
+:root .calendar-grid.one-day .holiday-tags { align-items: flex-start; }

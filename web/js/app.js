@@ -25,6 +25,13 @@ const emptyState = { blocks: [], goals: [], yearlyGoals: [], reminders: [] };
 let state = loadState();
 let anchorDate = new Date();
 let mode = 'week';
+// How far the calendar goes: three years back and five years forward, by whole years.
+const RANGE_START = new Date(new Date().getFullYear() - 3, 0, 1);
+const RANGE_END = new Date(new Date().getFullYear() + 5, 11, 31);
+function clampAnchor() {
+  if (anchorDate < RANGE_START) anchorDate = new Date(RANGE_START);
+  if (anchorDate > RANGE_END) anchorDate = new Date(RANGE_END);
+}
 let editingBlock = null;
 
 function loadState() {
@@ -111,13 +118,18 @@ function deadlineState(r) {
   return { days, alert: days <= lead, passed: days < 0 };
 }
 function render() {
+  clampAnchor();
   document.getElementById('today-label').textContent = todayString();
-  document.getElementById('week-title').textContent = rangeTitle();
+  document.getElementById('week-title').textContent =
+    mode === 'month' ? fmtDate(anchorDate, { month: 'long', year: 'numeric' }) : rangeTitle();
   document.getElementById('calendar-caption').textContent =
     mode === 'week'
       ? 'Week'
-      : `${fmtDate(dayDate(anchorDate.getDay() || 7), { weekday: 'long', month: 'long', day: 'numeric' })}`;
+      : mode === 'month'
+        ? 'Month'
+        : `${fmtDate(dayDate(anchorDate.getDay() || 7), { weekday: 'long', month: 'long', day: 'numeric' })}`;
   renderCalendar();
+  renderMonth();
   renderGoals();
   renderYearlyGoals();
   renderReminders();
@@ -132,7 +144,8 @@ function renderCalendar() {
     .map((n) => {
       const d = dayDate(n),
         isToday = dateKey(d) === todayKey();
-      return `<div class="grid-day ${isToday ? 'today' : ''} ${n > 5 ? 'weekend' : ''}"><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div></div>`;
+      const open = mode === 'week' ? ` data-open-day="${dateKey(d)}" role="button" tabindex="0" title="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' }))}"` : '';
+      return `<div class="grid-day ${isToday ? 'today' : ''} ${n > 5 ? 'weekend' : ''}"${open}><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div>${holidayTags(d)}</div>`;
     })
     .join('')}`;
   const labels = [];
@@ -168,6 +181,112 @@ function renderCalendar() {
   grid
     .querySelectorAll('[data-edit-block]')
     .forEach((el) => el.addEventListener('click', () => openBlock(el.dataset.editBlock)));
+}
+// ---- Holidays ----
+function holidayTags(d, max = 3) {
+  const list = window.WeeklightHolidays?.on(d) || [];
+  if (!list.length) return '';
+  return `<div class="holiday-tags">${list
+    .slice(0, max)
+    .map((h) => `<span class="holiday-tag ${h.type}" title="${esc(h.name)}">${h.type === 'church' ? '✝' : '★'} ${esc(h.name)}</span>`)
+    .join('')}</div>`;
+}
+// ---- Month view ----
+function readMultiDayEvents() {
+  try {
+    const list = JSON.parse(localStorage.getItem('weeklight-multi-day-events-v1') || '[]');
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+function openDay(key) {
+  const [y, m, d] = key.split('-').map(Number);
+  anchorDate = new Date(y, m - 1, d);
+  setMode('day');
+}
+function setMode(next) {
+  mode = next;
+  document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
+  const label = { day: 'day', week: 'week', month: 'month' }[mode];
+  document.getElementById('prev-week').setAttribute('aria-label', `Previous ${label}`);
+  document.getElementById('next-week').setAttribute('aria-label', `Next ${label}`);
+  render();
+  if (mode !== 'month') window.dispatchEvent(new Event('resize'));
+}
+function fillMonthJump() {
+  const select = document.getElementById('month-jump');
+  if (!select || select.options.length) return;
+  let html = '';
+  for (let y = RANGE_START.getFullYear(); y <= RANGE_END.getFullYear(); y++) {
+    html += `<optgroup label="${y}">`;
+    for (let m = 0; m < 12; m++)
+      html += `<option value="${y}-${m}">${fmtDate(new Date(y, m, 1), { month: 'long' })} ${y}</option>`;
+    html += '</optgroup>';
+  }
+  select.innerHTML = html;
+}
+function renderMonth() {
+  const isMonth = mode === 'month';
+  const target = document.getElementById('month-grid');
+  const card = target?.closest('.calendar-card');
+  card?.classList.toggle('month-mode', isMonth);
+  target?.classList.toggle('hidden', !isMonth);
+  document.querySelector('.calendar-scroll')?.classList.toggle('hidden', isMonth);
+  document.querySelector('.zoom-controls')?.classList.toggle('hidden', isMonth);
+  const help = document.getElementById('calendar-help');
+  if (help)
+    help.textContent = isMonth
+      ? 'Holidays, events and blocks for the month · click a day to open it'
+      : mode === 'week'
+        ? 'Every hour, Monday–Sunday · click a date to open that day'
+        : 'Every hour · scroll or zoom to see more';
+  const jump = document.getElementById('month-jump');
+  if (jump) {
+    jump.classList.toggle('hidden', !isMonth);
+    fillMonthJump();
+    jump.value = `${anchorDate.getFullYear()}-${anchorDate.getMonth()}`;
+  }
+  const prev = document.getElementById('prev-week'),
+    next = document.getElementById('next-week');
+  const step = (dir) => {
+    const d = new Date(anchorDate);
+    if (mode === 'month') d.setMonth(d.getMonth() + dir, 1);
+    else d.setDate(d.getDate() + dir * (mode === 'day' ? 1 : 7));
+    return d;
+  };
+  const atStart = mode === 'month' ? anchorDate.getFullYear() === RANGE_START.getFullYear() && anchorDate.getMonth() === 0 : mondayOf(step(-1)) < mondayOf(RANGE_START) || (mode === 'day' && step(-1) < RANGE_START);
+  const atEnd = mode === 'month' ? anchorDate.getFullYear() === RANGE_END.getFullYear() && anchorDate.getMonth() === 11 : step(1) > RANGE_END && mondayOf(step(1)) > RANGE_END;
+  if (prev) prev.disabled = atStart;
+  if (next) next.disabled = atEnd;
+  if (!isMonth || !target) return;
+
+  const year = anchorDate.getFullYear(),
+    month = anchorDate.getMonth();
+  const first = mondayOf(new Date(year, month, 1));
+  const last = new Date(year, month + 1, 0);
+  const events = readMultiDayEvents();
+  const cells = [];
+  for (let d = new Date(first); d <= last || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
+    const key = dateKey(d),
+      weekday = d.getDay() || 7,
+      inMonth = d.getMonth() === month,
+      isToday = key === todayKey();
+    const holidays = (window.WeeklightHolidays?.on(d) || [])
+      .map((h) => `<span class="month-item holiday-tag ${h.type}" title="${esc(h.name)}">${h.type === 'church' ? '✝' : '★'} ${esc(h.name)}</span>`)
+      .join('');
+    const dayEvents = events
+      .filter((ev) => ev && ev.start <= key && ev.end >= key)
+      .map((ev) => `<span class="month-item month-event ${ev.type === 'vacation' ? 'vacation' : ''}" title="${esc(ev.title)}">${esc(ev.title)}</span>`)
+      .join('');
+    const blocks = state.blocks.filter((b) =>
+      b.date ? b.date === key : Number(b.day) === weekday && (!b.seriesStartDate || b.seriesStartDate <= key),
+    ).length;
+    cells.push(
+      `<div class="month-day ${inMonth ? '' : 'other-month'} ${isToday ? 'today' : ''} ${weekday > 5 ? 'weekend' : ''}" data-open-day="${key}" role="button" tabindex="0" aria-label="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}"><span class="month-date">${d.getDate()}</span><div class="month-items">${holidays}${dayEvents}${blocks ? `<span class="month-blocks">${blocks} ${blocks === 1 ? 'block' : 'blocks'}</span>` : ''}</div></div>`,
+    );
+  }
+  target.innerHTML = `<div class="month-head">${DAYS.map((n, i) => `<span class="${i > 4 ? 'weekend' : ''}">${n.slice(0, 3)}</span>`).join('')}</div><div class="month-body">${cells.join('')}</div>`;
 }
 function listEmpty(title, detail) {
   return `<div class="empty-state"><div><b>${title}</b>${detail}</div></div>`;
@@ -474,21 +593,34 @@ document.getElementById('today-button').addEventListener('click', () => {
   anchorDate = new Date();
   render();
 });
-document.getElementById('prev-week').addEventListener('click', () => {
-  anchorDate.setDate(anchorDate.getDate() - 7);
+function stepCalendar(dir) {
+  anchorDate = new Date(anchorDate);
+  if (mode === 'month') anchorDate.setMonth(anchorDate.getMonth() + dir, 1);
+  else anchorDate.setDate(anchorDate.getDate() + dir * (mode === 'day' ? 1 : 7));
+  render();
+}
+document.getElementById('prev-week').addEventListener('click', () => stepCalendar(-1));
+document.getElementById('next-week').addEventListener('click', () => stepCalendar(1));
+document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
+document.getElementById('month-jump')?.addEventListener('change', (e) => {
+  const [y, m] = e.target.value.split('-').map(Number);
+  anchorDate = new Date(y, m, 1);
   render();
 });
-document.getElementById('next-week').addEventListener('click', () => {
-  anchorDate.setDate(anchorDate.getDate() + 7);
-  render();
+// Click a date (in Week or Month view) to open that day.
+document.addEventListener('click', (e) => {
+  const target = e.target.closest?.('[data-open-day]');
+  if (!target || e.target.closest('button:not([data-open-day]), a')) return;
+  openDay(target.dataset.openDay);
 });
-document.querySelectorAll('[data-mode]').forEach((b) =>
-  b.addEventListener('click', () => {
-    mode = b.dataset.mode;
-    document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x === b));
-    render();
-  }),
-);
+document.addEventListener('keydown', (e) => {
+  const target = e.target.closest?.('[data-open-day]');
+  if (target && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    openDay(target.dataset.openDay);
+  }
+});
+window.addEventListener('weeklight-vacation-updated', () => mode === 'month' && renderMonth());
 document
   .querySelectorAll('.nav-item')
   .forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
