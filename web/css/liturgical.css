@@ -81,4 +81,6 @@ html[data-liturgical-color='black'] .brand-season { color: #d4d4d8; }
 .white-style-options { grid-template-columns: 1fr 1fr; }
 /* The logo stays Weeklight purple all year (Colby, 2026-12-18); only the app's colors follow the season. */
 html .brand-logo { background: linear-gradient(135deg, #b79cff, #7c3aed 45%, #5b21b6) !important; box-shadow: none !important; }
-html .brand-logo::after { background: #fff !important; }
+/* Draw the white wave as an image, not a CSS mask: the Mac app loads pages from
+   file:// and WebKit refuses mask images there, which left an empty tile. */
+html .brand-logo::after { background: url(../assets/logo-mark.png) center / contain no-repeat !important; -webkit-mask: none !important; mask: none !important; }
