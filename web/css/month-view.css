@@ -182,3 +182,34 @@ html[data-white-style='light'][data-liturgical-color='white'] .month-jump { back
   }
 }
 :root .calendar-grid.one-day .holiday-tags { align-items: flex-start; }
+
+/* ---- Calendar-only opening page ---- */
+#calendar-view.calendar-only > .page-heading,
+#calendar-view.calendar-only > .summary-row,
+#calendar-view.calendar-only > .bottom-grid,
+#calendar-view.calendar-only > .privacy-note {
+  display: none;
+}
+:root .calendar-head {
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+:root .calendar-head > div:first-child {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+:root .calendar-head #calendar-caption {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+:root .calendar-head .view-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+:root .moved-panel-host > .panel {
+  max-width: 960px;
+}
+#calendar-view.calendar-only .calendar-scroll {
+  max-height: calc(100vh - 230px);
+}

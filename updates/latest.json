@@ -1,10 +1,10 @@
 {
-  "version": "1.14.0",
+  "version": "1.15.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.14.0.zip",
-  "size": 1063794,
-  "sha256": "40658a80586b41311ef70bdaf5c53e3b582848e940ab2a2f629e031c035c0ee1",
-  "signature": "pAeqemGSxA8zVh6eOMSQOOCxEwt1l7qRXR9yKPEylNtRbr//OrjN6oGfLXfxKXZlIlkloeaU36zO6VpR6MP5Aw==",
-  "notes": "Month view with American and church holidays; click a date to open that day",
-  "publishedAt": "2026-12-18T15:56:28.085Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.15.0.zip",
+  "size": 1064752,
+  "sha256": "5d5a3c3a5135976f80e0093f22df2bed49ba98162b87ea4dbdae40b227b04f84",
+  "signature": "kMGv6gJLvqhMjyqcipQuSKaINdflLgu3QLy5kzHF13JRdYdpc1xq2eUb05M+OYMFTBOpSgqIOqO93sBqhe4ZCg==",
+  "notes": "Calendar is the only thing on the Calendar page; its heading shows the dates you're looking at",
+  "publishedAt": "2026-12-18T17:58:52.228Z"
 }

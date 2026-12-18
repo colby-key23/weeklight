@@ -86,6 +86,15 @@ function rangeTitle() {
     ? `${fmtDate(m)}–${fmtDate(f, { day: 'numeric' })}, ${f.getFullYear()}`
     : `${fmtDate(m)} – ${fmtDate(f)}, ${f.getFullYear()}`;
 }
+// Like rangeTitle, but names both years when a week crosses New Year.
+function weekCaption() {
+  const m = mondayOf(anchorDate),
+    f = new Date(m);
+  f.setDate(f.getDate() + 6);
+  return m.getFullYear() === f.getFullYear()
+    ? rangeTitle()
+    : `${fmtDate(m)}, ${m.getFullYear()} – ${fmtDate(f)}, ${f.getFullYear()}`;
+}
 function timeLabel(t) {
   if (!t) return '';
   const [h, m] = t.split(':').map(Number);
@@ -122,12 +131,13 @@ function render() {
   document.getElementById('today-label').textContent = todayString();
   document.getElementById('week-title').textContent =
     mode === 'month' ? fmtDate(anchorDate, { month: 'long', year: 'numeric' }) : rangeTitle();
+  // The calendar's heading names the range on screen.
   document.getElementById('calendar-caption').textContent =
     mode === 'week'
-      ? 'Week'
+      ? weekCaption()
       : mode === 'month'
-        ? 'Month'
-        : `${fmtDate(dayDate(anchorDate.getDay() || 7), { weekday: 'long', month: 'long', day: 'numeric' })}`;
+        ? fmtDate(anchorDate, { month: 'long', year: 'numeric' })
+        : fmtDate(anchorDate, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
   renderCalendar();
   renderMonth();
   renderGoals();
@@ -237,10 +247,10 @@ function renderMonth() {
   const help = document.getElementById('calendar-help');
   if (help)
     help.textContent = isMonth
-      ? 'Holidays, events and blocks for the month · click a day to open it'
+      ? 'Month · click a day to open it'
       : mode === 'week'
-        ? 'Every hour, Monday–Sunday · click a date to open that day'
-        : 'Every hour · scroll or zoom to see more';
+        ? 'Week, Monday–Sunday · click a date to open that day'
+        : 'Day · scroll or zoom to see every hour';
   const jump = document.getElementById('month-jump');
   if (jump) {
     jump.classList.toggle('hidden', !isMonth);
@@ -631,7 +641,14 @@ function setView(view) {
     .querySelectorAll('.nav-item')
     .forEach((b) => b.classList.toggle('selected', b.dataset.view === view));
   document.getElementById('crumb-view').textContent =
-    { calendar: 'Calendar', goals: 'To-do list', yearly: '2027 goals', reminders: 'Send-by reminders' }[
+    {
+      calendar: 'Calendar',
+      goals: 'To-do list',
+      yearly: '2027 goals',
+      reminders: 'Send-by reminders',
+      weekly: 'Weekly tasks',
+      pco: 'Planning Center',
+    }[
       view
     ] || 'Calendar';
   document.getElementById('sidebar').classList.remove('open');
