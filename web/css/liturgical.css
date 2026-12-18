@@ -77,3 +77,5 @@ html[data-liturgical-color='black'] .nav-item.selected { background: rgba(255, 2
 .brand > span:not(.brand-logo) { display: flex; flex-direction: column; line-height: 1.1; }
 .brand-season { margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--accent-light); text-transform: none; }
 html[data-liturgical-color='black'] .brand-season { color: #d4d4d8; }
+.white-style-title { margin: 18px 0 8px; }
+.white-style-options { grid-template-columns: 1fr 1fr; }
