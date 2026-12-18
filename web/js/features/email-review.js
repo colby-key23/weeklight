@@ -476,6 +476,8 @@
     if (!planner || !grid) return;
     const byId = new Map((planner.blocks || []).map((block) => [String(block.id), block]));
     grid.querySelectorAll('.schedule-block').forEach((element) => {
+      // The block being dragged follows the mouse; don't snap it back to its saved time.
+      if (element.classList.contains('is-dragging')) return;
       const block = byId.get(String(element.dataset.editBlock));
       if (!block) return;
       const start = Number(block.start.slice(0, 2)) * 60 + Number(block.start.slice(3, 5));
