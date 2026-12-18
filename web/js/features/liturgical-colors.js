@@ -10,7 +10,7 @@
   const COLORS = {
     purple: { name: 'Purple', accent: '#7c3aed', rgb: '124, 58, 237', light: '#b79cff', deep: '#5b21b6', glow2: '168, 85, 247', glow3: '192, 132, 252', glow4: '91, 33, 182', bgA: '#0a0710', bgB: '#100b1a', bgC: '#08060d' },
     blue: { name: 'Blue', accent: '#2563eb', rgb: '37, 99, 235', light: '#9dbbff', deep: '#1e40af', glow2: '59, 130, 246', glow3: '147, 180, 255', glow4: '30, 58, 138', bgA: '#06080f', bgB: '#0a1020', bgC: '#05070c' },
-    white: { name: 'White', accent: '#ece6d6', rgb: '236, 230, 214', light: '#fffdf7', deep: '#b9ad8d', glow2: '255, 246, 220', glow3: '255, 255, 255', glow4: '150, 138, 105', bgA: '#0c0b09', bgB: '#17150f', bgC: '#0a0907' },
+    white: { name: 'White', accent: '#ffffff', rgb: '255, 255, 255', light: '#ffffff', deep: '#d6d6dc', glow2: '255, 255, 255', glow3: '245, 245, 250', glow4: '255, 255, 255', bgA: '#55565c', bgB: '#64656b', bgC: '#4a4b51' },
     red: { name: 'Red', accent: '#dc2626', rgb: '220, 38, 38', light: '#fca5a5', deep: '#991b1b', glow2: '239, 68, 68', glow3: '252, 165, 165', glow4: '127, 29, 29', bgA: '#100606', bgB: '#1a0a0a', bgC: '#0c0505' },
     green: { name: 'Green', accent: '#15803d', rgb: '21, 128, 61', light: '#86e0a8', deep: '#166534', glow2: '34, 197, 94', glow3: '134, 224, 168', glow4: '20, 83, 45', bgA: '#060d09', bgB: '#0a1710', bgC: '#050a07' },
     scarlet: { name: 'Scarlet', accent: '#c8102e', rgb: '200, 16, 46', light: '#ff9aa8', deep: '#8b0a20', glow2: '225, 29, 72', glow3: '255, 154, 168', glow4: '127, 10, 30', bgA: '#100507', bgB: '#1a080c', bgC: '#0c0405' },

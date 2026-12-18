@@ -77,3 +77,12 @@ html[data-liturgical-color='black'] .nav-item.selected { background: rgba(255, 2
 .brand > span:not(.brand-logo) { display: flex; flex-direction: column; line-height: 1.1; }
 .brand-season { margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--accent-light); text-transform: none; }
 html[data-liturgical-color='black'] .brand-season { color: #d4d4d8; }
+/* White seasons: a bright, light-filled look rather than a dark one. */
+html[data-liturgical-color='white'] body::before { filter: brightness(1.15); }
+html[data-liturgical-color='white'] .sidebar { background: rgba(255, 255, 255, 0.09) !important; }
+html[data-liturgical-color='white'] .topbar,
+html[data-liturgical-color='white'] .week-panel,
+html[data-liturgical-color='white'] .summary-card { background-color: rgba(255, 255, 255, 0.07) !important; }
+html[data-liturgical-color='white'] .grid-day,
+html[data-liturgical-color='white'] .grid-head-empty { background: #66676d !important; }
+html[data-liturgical-color='white'] .time-column { background: #606167 !important; }
