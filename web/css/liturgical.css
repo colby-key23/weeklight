@@ -73,3 +73,7 @@ html[data-liturgical-color='white'] .pco-next-badge { color: #1c1810; }
 html[data-liturgical-color='white'] .brand-logo::after { background: #2b2516; }
 html[data-liturgical-color='white'][data-logo='b'] .brand-logo::after { background: linear-gradient(135deg, #fffdf7, #d8ccab); }
 html[data-liturgical-color='white'][data-logo='c'] .brand-logo::after { background: #6b5c35; }
+html[data-liturgical-color='black'] .nav-item.selected { background: rgba(255, 255, 255, 0.1); }
+.brand > span:not(.brand-logo) { display: flex; flex-direction: column; line-height: 1.1; }
+.brand-season { margin-top: 3px; font-size: 11px; font-weight: 600; letter-spacing: 0.02em; color: var(--accent-light); text-transform: none; }
+html[data-liturgical-color='black'] .brand-season { color: #d4d4d8; }

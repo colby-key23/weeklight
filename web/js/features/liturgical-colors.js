@@ -1,7 +1,5 @@
 // Weeklight colors follow the church year: the app's accent color and logo change
-// with the liturgical season. Advent blue, Lent purple, Christmas, Epiphany and
-// Easter white, Pentecost and Reformation red, ordinary time green. A new color
-// starts on the Monday before the Sunday it belongs to. Anyone can instead keep one
+// with the LCMS church year, starting on the day each season or feast begins. Anyone can instead keep one
 // liturgical color all year. The choice is saved on this computer for this person.
 // Loaded right after config.js so the right color shows before the page paints.
 (() => {
@@ -15,6 +13,9 @@
     white: { name: 'White', accent: '#ece6d6', rgb: '236, 230, 214', light: '#fffdf7', deep: '#b9ad8d', glow2: '255, 246, 220', glow3: '255, 255, 255', glow4: '150, 138, 105', bgA: '#0c0b09', bgB: '#17150f', bgC: '#0a0907' },
     red: { name: 'Red', accent: '#dc2626', rgb: '220, 38, 38', light: '#fca5a5', deep: '#991b1b', glow2: '239, 68, 68', glow3: '252, 165, 165', glow4: '127, 29, 29', bgA: '#100606', bgB: '#1a0a0a', bgC: '#0c0505' },
     green: { name: 'Green', accent: '#15803d', rgb: '21, 128, 61', light: '#86e0a8', deep: '#166534', glow2: '34, 197, 94', glow3: '134, 224, 168', glow4: '20, 83, 45', bgA: '#060d09', bgB: '#0a1710', bgC: '#050a07' },
+    scarlet: { name: 'Scarlet', accent: '#e04a1f', rgb: '224, 74, 31', light: '#ffb199', deep: '#a3300f', glow2: '249, 115, 22', glow3: '255, 177, 153', glow4: '154, 52, 18', bgA: '#100805', bgB: '#1a0d08', bgC: '#0c0604' },
+    gold: { name: 'Gold', accent: '#b8891c', rgb: '184, 137, 28', light: '#f3d68a', deep: '#8a6510', glow2: '234, 190, 90', glow3: '255, 236, 180', glow4: '138, 101, 16', bgA: '#0d0b07', bgB: '#17130b', bgC: '#0a0906' },
+    black: { name: 'Black', accent: '#3f3f46', rgb: '113, 113, 122', light: '#d4d4d8', deep: '#18181b', glow2: '82, 82, 91', glow3: '161, 161, 170', glow4: '39, 39, 42', bgA: '#060606', bgB: '#0c0c0d', bgC: '#040404' },
   };
 
   // ---- The church year ----
@@ -31,29 +32,40 @@
   }
   const advent1 = (y) => addDays(sundayOnOrBefore(day(y, 12, 24)), -21);
 
-  /** The season and color of a Sunday. */
-  function sundaySeason(S) {
-    const y = S.getFullYear();
+  // Follows the LCMS church year ("The Colors of the Liturgical Seasons", LCMS Worship),
+  // with Colby's choice of blue for Advent. A color starts on the day itself: a season
+  // on its first Sunday (or Christmas, Epiphany, Ash Wednesday), and a feast Sunday
+  // keeps its color through that week so the office sees it.
+
+  /** The season name and color for one day. */
+  function seasonOn(today) {
+    const y = today.getFullYear();
     const e = easter(y);
-    const lent1 = addDays(e, -42), palm = addDays(e, -7), pentecost = addDays(e, 49);
-    const adv = advent1(y);
+    const ash = addDays(e, -46), palm = addDays(e, -7), goodFriday = addDays(e, -2), pentecost = addDays(e, 49), trinity = addDays(e, 56);
+    const transfiguration = addDays(ash, -3);
+    const baptism = addDays(sundayOnOrBefore(day(y, 1, 6)), 7); // first Sunday after Jan 6
     const reformation = sundayOnOrBefore(day(y, 10, 31));
-    const same = (a, b) => a.getTime() === b.getTime();
-    if (S >= day(y, 12, 25) || S <= day(y, 1, 5)) return { name: 'Christmas', color: 'white' };
-    if (S >= adv) return { name: 'Advent', color: 'blue' };
-    if (S >= day(y, 1, 6) && S <= day(y, 1, 12)) return { name: 'Epiphany', color: 'white' };
-    if (S >= lent1 && S <= palm) return { name: 'Lent', color: 'purple' };
-    if (S >= e && S < pentecost) return { name: 'Easter', color: 'white' };
-    if (same(S, pentecost)) return { name: 'Pentecost', color: 'red' };
-    if (same(S, reformation)) return { name: 'Reformation', color: 'red' };
-    return { name: 'Ordinary time', color: 'green' };
+    const sameWeek = (sunday) => today >= sunday && today < addDays(sunday, 7);
+    const same = (a) => today.getTime() === a.getTime();
+    if (today >= day(y, 12, 25) || today <= day(y, 1, 5)) return { name: 'Christmas', color: 'white' };
+    if (today >= advent1(y)) return { name: 'Advent', color: 'blue' };
+    if (today < baptism) return { name: 'Epiphany', color: 'white' };
+    if (sameWeek(baptism)) return { name: 'Baptism of Our Lord', color: 'white' };
+    if (today < transfiguration) return { name: 'Epiphany season', color: 'green' };
+    if (today < ash) return { name: 'Transfiguration', color: 'white' };
+    if (same(ash)) return { name: 'Ash Wednesday', color: 'black' };
+    if (today < palm) return { name: 'Lent', color: 'purple' };
+    if (today < goodFriday) return { name: same(palm) ? 'Palm Sunday' : 'Holy Week', color: 'scarlet' };
+    if (today < e) return { name: same(goodFriday) ? 'Good Friday' : 'Holy Saturday', color: 'black' };
+    if (today < pentecost) return { name: 'Easter', color: 'white' };
+    if (sameWeek(pentecost)) return { name: 'Pentecost', color: 'red' };
+    if (sameWeek(trinity)) return { name: 'Holy Trinity', color: 'white' };
+    if (sameWeek(reformation)) return { name: 'Reformation', color: 'red' };
+    return { name: 'Time after Pentecost', color: 'green' };
   }
 
-  /** Colors change on Monday: each Monday–Sunday week takes the color of the Sunday it leads up to. */
   function seasonFor(date) {
-    const today = new Date(date.getFullYear(), date.getMonth(), date.getDate());
-    const sunday = addDays(today, (7 - today.getDay()) % 7);
-    return { ...sundaySeason(sunday), sunday };
+    return seasonOn(new Date(date.getFullYear(), date.getMonth(), date.getDate()));
   }
 
   const readChoice = () => {
@@ -129,13 +141,22 @@
     button.type = 'button';
     button.className = 'color-choice-button';
     bottom.prepend(button);
+    // Everyone sees the season's name, even with a color of their own.
+    const brandText = document.querySelector('.brand > span:not(.brand-logo)');
+    let seasonTag = null;
+    if (brandText) {
+      seasonTag = document.createElement('small');
+      seasonTag.className = 'brand-season';
+      brandText.append(seasonTag);
+    }
     const label = () => {
       const { choice, season, color } = current();
+      if (seasonTag) seasonTag.textContent = season.name;
       button.innerHTML =
         '<span class="color-dot"></span><span><b>' +
-        (choice === 'season' ? season.name : color.name) +
+        season.name +
         '</b><small>' +
-        (choice === 'season' ? color.name + ' · follows the church year' : 'Your color all year') +
+        (choice === 'season' ? COLORS[season.color].name + ' · church year' : 'Your color: ' + color.name) +
         '</small></span>';
     };
     label();
