@@ -1,10 +1,10 @@
 {
-  "version": "1.12.3",
+  "version": "1.13.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.12.3.zip",
-  "size": 1054042,
-  "sha256": "10c50c3a62c409418424a658522c4aa2618b5f81f6e3c070f973889d54e832bd",
-  "signature": "2g2j/PeyGMkDmL3gXWNicyiSPvG87rQ4sYJ+2ycWj1+u6wJicunFanj5JlisrcdLxgBcwDyYUuOa2MRbw0ucDg==",
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.13.0.zip",
+  "size": 1057854,
+  "sha256": "461f8493f1144793dd08c4ae02a9d4c6196c728d561a9a10e9d7eb9596714df8",
+  "signature": "SMbWRgYOOP1AhniBAVZbPTKfnOQQOUZSVS7v5T2d+zjiVOokUGP+NpfDr64w84u967aJqflTV01rcfjhYdISDw==",
   "notes": "",
-  "publishedAt": "2026-12-18T15:18:33.262Z"
+  "publishedAt": "2026-12-18T15:25:50.096Z"
 }
