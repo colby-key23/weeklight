@@ -13,7 +13,7 @@
     white: { name: 'White', accent: '#ece6d6', rgb: '236, 230, 214', light: '#fffdf7', deep: '#b9ad8d', glow2: '255, 246, 220', glow3: '255, 255, 255', glow4: '150, 138, 105', bgA: '#0c0b09', bgB: '#17150f', bgC: '#0a0907' },
     red: { name: 'Red', accent: '#dc2626', rgb: '220, 38, 38', light: '#fca5a5', deep: '#991b1b', glow2: '239, 68, 68', glow3: '252, 165, 165', glow4: '127, 29, 29', bgA: '#100606', bgB: '#1a0a0a', bgC: '#0c0505' },
     green: { name: 'Green', accent: '#15803d', rgb: '21, 128, 61', light: '#86e0a8', deep: '#166534', glow2: '34, 197, 94', glow3: '134, 224, 168', glow4: '20, 83, 45', bgA: '#060d09', bgB: '#0a1710', bgC: '#050a07' },
-    scarlet: { name: 'Scarlet', accent: '#e04a1f', rgb: '224, 74, 31', light: '#ffb199', deep: '#a3300f', glow2: '249, 115, 22', glow3: '255, 177, 153', glow4: '154, 52, 18', bgA: '#100805', bgB: '#1a0d08', bgC: '#0c0604' },
+    scarlet: { name: 'Scarlet', accent: '#c8102e', rgb: '200, 16, 46', light: '#ff9aa8', deep: '#8b0a20', glow2: '225, 29, 72', glow3: '255, 154, 168', glow4: '127, 10, 30', bgA: '#100507', bgB: '#1a080c', bgC: '#0c0405' },
     gold: { name: 'Gold', accent: '#b8891c', rgb: '184, 137, 28', light: '#f3d68a', deep: '#8a6510', glow2: '234, 190, 90', glow3: '255, 236, 180', glow4: '138, 101, 16', bgA: '#0d0b07', bgB: '#17130b', bgC: '#0a0906' },
     black: { name: 'Black', accent: '#3f3f46', rgb: '113, 113, 122', light: '#d4d4d8', deep: '#18181b', glow2: '82, 82, 91', glow3: '161, 161, 170', glow4: '39, 39, 42', bgA: '#060606', bgB: '#0c0c0d', bgC: '#040404' },
   };
