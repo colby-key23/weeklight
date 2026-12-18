@@ -118,16 +118,10 @@
     s.setProperty('--bg-c', color.bgC);
     document.documentElement.dataset.liturgicalColor = colorId;
     document.documentElement.dataset.whiteStyle = whiteStyle();
-    // The Mac app (1.3.0 and later) redraws its Dock icon in these colors.
+    // The Mac app (1.3.0 and later) draws its Dock icon from these colors.
     try {
-      const logo =
-        colorId === 'white'
-          ? whiteStyle() === 'light'
-            ? { light: '#d9b36a', accent: '#b8862b', deep: '#8a6114', mark: '#ffffff' }
-            : { light: '#ffffff', accent: '#ffffff', deep: '#d8c08a', mark: '#8a6510' }
-          : colorId === 'black'
-            ? { light: '#71717a', accent: '#3f3f46', deep: '#18181b', mark: '#ffffff' }
-            : { light: color.light, accent: color.accent, deep: color.deep, mark: '#ffffff' };
+      // The logo stays purple all year, so the Dock icon does too.
+      const logo = { light: '#b79cff', accent: '#7c3aed', deep: '#5b21b6', mark: '#ffffff' };
       window.webkit?.messageHandlers?.weeklightAccent?.postMessage(logo);
     } catch {}
     window.dispatchEvent(new Event('weeklight-color-changed'));
