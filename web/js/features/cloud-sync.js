@@ -170,6 +170,7 @@
   }
   function applyData(data) {
     applying = true;
+    window.WeeklightSyncApplying = true; // tells undo history these changes came from another device
     try {
       for (const key of KEYS) {
         if (Object.hasOwn(data || {}, key) && data[key] !== undefined) localStorage.setItem(key, JSON.stringify(data[key]));
@@ -177,6 +178,7 @@
       }
     } finally {
       applying = false;
+      window.WeeklightSyncApplying = false;
     }
   }
   async function push() {

@@ -1,6 +1,7 @@
 // Calendar interactions:
 // - Click an empty spot in a day to add a block starting at that time (same editor as "Add block").
-// - Drag a block to move it to another time or day. Locked meetings stay put.
+// - Drag a block to move it to another time or day, in 15-minute steps. Locked meetings stay put.
+// - Drag a block's top or bottom edge to stretch or shrink it, also in 15-minute steps.
 (() => {
   const PLANNER_KEY = 'weeklight-planner-v1';
   // The grid runs from midnight; its height per hour changes with zoom.
@@ -92,8 +93,19 @@
     }, 30);
   });
 
-  // ---- Drag blocks to move them ----
+  // ---- Drag blocks to move them, or drag their top/bottom edge to stretch them ----
+  // The block follows the mouse and snaps to 15-minute steps as it goes.
   let drag = null;
+  const scroller = () => grid.closest('.calendar-scroll');
+  const snap = (minute) => Math.round(minute / SNAP) * SNAP;
+  const minuteFromY = (column, y) => DAY_START + ((y - column.getBoundingClientRect().top) / hourPx()) * 60;
+  const place = (element, start, end) => {
+    // Same sizing as the calendar uses when it draws blocks.
+    element.style.top = `${Math.max(1, ((start - DAY_START) / 60) * hourPx() + 2)}px`;
+    element.style.height = `${Math.max(14, ((end - start) / 60) * hourPx() - 4)}px`;
+    const label = element.querySelector('.block-time');
+    if (label) label.textContent = `${clock(start)} – ${clock(end)}`;
+  };
 
   grid.addEventListener('pointerdown', (event) => {
     if (event.button !== 0) return;
@@ -103,22 +115,69 @@
     if (!column) return;
     drag = {
       element,
+      mode: event.target.closest('[data-resize]')?.dataset.resize || 'move',
       id: element.dataset.editBlock,
       startX: event.clientX,
       startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      grabOffset: event.clientY - element.getBoundingClientRect().top,
       originColumn: column,
-      originTop: element.offsetTop,
       active: false,
       pointerId: event.pointerId,
     };
+    // Stretching starts right away; moving waits for a small drag so a click still opens the block.
+    if (drag.mode !== 'move') event.preventDefault();
   });
+
+  function update() {
+    if (!drag?.active) return;
+    const { lastX: x, lastY: y } = drag;
+    if (drag.mode === 'move') {
+      const target = document.elementsFromPoint(x, y).find((el) => el.classList?.contains('day-column'));
+      const column = target || drag.column || drag.originColumn;
+      if (column !== drag.element.parentElement) column.append(drag.element);
+      drag.column = column;
+      const start = Math.max(0, Math.min(24 * 60 - drag.duration, snap(minuteFromY(column, y - drag.grabOffset - 2))));
+      drag.start = start;
+      drag.end = start + drag.duration;
+    } else {
+      const column = drag.originColumn;
+      drag.column = column;
+      const minute = snap(minuteFromY(column, y));
+      if (drag.mode === 'end') drag.end = Math.max(drag.start + SNAP, Math.min(24 * 60, minute));
+      else drag.start = Math.min(drag.end - SNAP, Math.max(0, minute));
+    }
+    place(drag.element, drag.start, drag.end);
+  }
+
+  // Scroll the calendar when the mouse is held near its top or bottom edge.
+  function autoScroll() {
+    if (!drag?.active) return;
+    const box = scroller();
+    if (box) {
+      const rect = box.getBoundingClientRect();
+      const edge = 48;
+      let speed = 0;
+      if (drag.lastY < rect.top + edge) speed = -Math.ceil((rect.top + edge - drag.lastY) / 4);
+      else if (drag.lastY > rect.bottom - edge) speed = Math.ceil((drag.lastY - (rect.bottom - edge)) / 4);
+      if (speed) {
+        const before = box.scrollTop;
+        box.scrollTop += Math.max(-24, Math.min(24, speed));
+        if (box.scrollTop !== before) update();
+      }
+    }
+    requestAnimationFrame(autoScroll);
+  }
 
   window.addEventListener('pointermove', (event) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
-    const dx = event.clientX - drag.startX,
-      dy = event.clientY - drag.startY;
+    drag.lastX = event.clientX;
+    drag.lastY = event.clientY;
     if (!drag.active) {
-      if (Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+      const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+      if (drag.mode === 'move' && moved < DRAG_THRESHOLD) return;
+      if (drag.mode !== 'move' && moved < 2) return;
       const block = blockById(read(), drag.id);
       if (!block) return (drag = null);
       if (isLocked(block)) {
@@ -128,26 +187,15 @@
       }
       drag.active = true;
       drag.block = block;
-      drag.duration = Math.max(SNAP, toMinutes(block.end) - toMinutes(block.start));
-      drag.element.classList.add('is-dragging');
-      document.body.classList.add('weeklight-dragging');
+      drag.start = toMinutes(block.start);
+      drag.end = Math.max(drag.start + SNAP, toMinutes(block.end));
+      drag.duration = drag.end - drag.start;
+      drag.element.classList.add('is-dragging', drag.mode === 'move' ? 'is-moving' : 'is-resizing');
+      document.body.classList.add('weeklight-dragging', drag.mode === 'move' ? 'is-moving' : 'is-resizing');
+      requestAnimationFrame(autoScroll);
     }
     event.preventDefault();
-    // Find the day column under the pointer, if any.
-    const target = document
-      .elementsFromPoint(event.clientX, event.clientY)
-      .find((el) => el.classList?.contains('day-column'));
-    const column = target || drag.column || drag.originColumn;
-    if (column !== drag.element.parentElement) column.append(drag.element);
-    drag.column = column;
-    // Follow the pointer: the block's top moves by the same distance, snapped to 15 minutes.
-    const top = drag.originTop + (event.clientY - drag.startY);
-    const raw = DAY_START + (top / hourPx()) * 60;
-    const startMinute = Math.max(0, Math.min(24 * 60 - drag.duration, Math.round(raw / SNAP) * SNAP));
-    drag.startMinute = startMinute;
-    drag.element.style.top = `${Math.max(3, ((startMinute - DAY_START) / 60) * hourPx() + 2)}px`;
-    const label = drag.element.querySelector('.block-time');
-    if (label) label.textContent = `${clock(startMinute)} – ${clock(startMinute + drag.duration)}`;
+    update();
   });
 
   const finish = (event) => {
@@ -163,14 +211,14 @@
     };
     window.addEventListener('click', swallow, { capture: true, once: true });
     setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 400);
-    document.body.classList.remove('weeklight-dragging');
-    current.element.classList.remove('is-dragging');
+    document.body.classList.remove('weeklight-dragging', 'is-moving', 'is-resizing');
+    current.element.classList.remove('is-dragging', 'is-moving', 'is-resizing');
     const date = columnDate(current.column || current.originColumn);
-    if (event.type === 'pointercancel' || !date || current.startMinute == null) {
+    if (event.type === 'pointercancel' || !date || current.start == null) {
       window.WeeklightPlanner?.refresh();
       return;
     }
-    moveBlock(current.id, date, current.startMinute, current.duration);
+    setTime(current.id, date, current.start, current.end, current.mode);
   };
   window.addEventListener('pointerup', finish);
   window.addEventListener('pointercancel', finish);
@@ -181,13 +229,13 @@
     return !block.seriesStartDate || block.seriesStartDate <= date;
   }
 
-  function moveBlock(id, date, startMinute, duration) {
+  function setTime(id, date, startMinute, endMinute, mode) {
     const state = read();
     const block = blockById(state, id);
     if (!block) return window.WeeklightPlanner?.refresh();
-    const endMinute = startMinute + duration;
     const unchanged =
       toMinutes(block.start) === startMinute &&
+      toMinutes(block.end) === endMinute &&
       (block.date ? block.date === date : Number(block.day) === weekDay(date));
     if (unchanged) return window.WeeklightPlanner?.refresh();
     // Locked meetings can't be overlapped.
@@ -205,7 +253,7 @@
     }
     const oldDay = Number(block.day) || weekDay(block.date || date);
     block.start = toTime(startMinute);
-    block.end = toTime(endMinute);
+    block.end = endMinute >= 24 * 60 ? '23:59' : toTime(endMinute);
     block.day = weekDay(date);
     if (block.date) {
       block.date = date;
@@ -224,10 +272,15 @@
         endMinute > toMinutes(other.start),
     );
     const repeat = !block.date ? ' every week' : '';
+    const undoHint = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘Z' : 'Ctrl+Z';
+    const what =
+      mode === 'move'
+        ? `Moved to ${clock(startMinute)}${repeat}`
+        : `Now ${clock(startMinute)} – ${clock(endMinute)}${repeat}`;
     toast(
       overlap
-        ? `Moved to ${clock(startMinute)}${repeat}. It overlaps “${overlap.title}”.`
-        : `Moved to ${clock(startMinute)}${repeat}`,
+        ? `${what}. It overlaps “${overlap.title}”. (${undoHint} to undo)`
+        : `${what} (${undoHint} to undo)`,
     );
   }
 
@@ -235,7 +288,13 @@
   style.textContent =
     '.day-column{cursor:copy}.day-column .schedule-block{cursor:grab;touch-action:none}' +
     '.schedule-block.is-dragging{cursor:grabbing;z-index:30;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.45);transition:none!important}' +
+    '.schedule-block.is-dragging{transition:top .07s ease-out,height .07s ease-out!important;filter:none!important;transform:none!important}' +
     'body.weeklight-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}' +
+    'body.weeklight-dragging.is-resizing,body.weeklight-dragging.is-resizing .schedule-block{cursor:ns-resize}' +
+    '.schedule-block .block-resize{position:absolute;left:0;right:0;height:7px;z-index:2;cursor:ns-resize}' +
+    '.schedule-block .block-resize-top{top:0}.schedule-block .block-resize-bottom{bottom:0}' +
+    '.schedule-block .block-resize-bottom::after{content:"";position:absolute;left:50%;bottom:2px;width:18px;height:3px;margin-left:-9px;border-radius:2px;background:currentColor;opacity:0;transition:opacity .15s}' +
+    '.schedule-block:hover .block-resize-bottom::after,.schedule-block.is-resizing .block-resize-bottom::after{opacity:.55}' +
     '.day-column .empty-day{pointer-events:none}';
   document.head.append(style);
 })();
