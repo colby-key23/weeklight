@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="css/messages.css" />
     <link rel="stylesheet" href="css/liturgical.css" />
     <link rel="stylesheet" href="css/light-white.css" />
+    <link rel="stylesheet" href="css/month-view.css" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <title>Weeklight — Work planner</title>
   </head>
@@ -62,10 +63,11 @@
               <p class="subheading">Build a steady rhythm around the work that matters.</p>
             </div>
             <div class="view-controls">
+              <select id="month-jump" class="month-jump hidden" aria-label="Jump to a month"></select>
               <button class="arrow-button" id="prev-week" aria-label="Previous week">‹</button
               ><button class="arrow-button" id="next-week" aria-label="Next week">›</button>
               <div class="segmented">
-                <button class="active" data-mode="week">Week</button><button data-mode="day">Day</button>
+                <button data-mode="day">Day</button><button class="active" data-mode="week">Week</button><button data-mode="month">Month</button>
               </div>
             </div>
           </div>
@@ -98,7 +100,7 @@
             <div class="calendar-head">
               <div>
                 <h2 id="calendar-caption">Week</h2>
-                <p>Every hour, Monday–Sunday · scroll or zoom to see more</p>
+                <p id="calendar-help">Every hour, Monday–Sunday · scroll or zoom to see more</p>
               </div>
               <div class="zoom-controls" role="group" aria-label="Calendar zoom">
                 <button class="zoom-button" id="zoom-out" type="button" aria-label="Zoom out">−</button>
@@ -108,6 +110,7 @@
               <button class="text-button" id="week-template">＋ Add a weekly goal</button>
             </div>
             <div class="calendar-scroll"><div id="calendar-grid" class="calendar-grid"></div></div>
+            <div id="month-grid" class="month-grid hidden" aria-label="Month"></div>
           </section>
           <div class="bottom-grid">
             <section class="panel">
@@ -353,6 +356,7 @@
     </dialog>
     <script src="js/config.js"></script>
     <script src="js/features/liturgical-colors.js"></script>
+    <script src="js/features/holidays.js"></script>
     <script src="js/app.js"></script>
     <script src="js/features/features.js"></script>
     <script src="js/features/planner-customization.js"></script>

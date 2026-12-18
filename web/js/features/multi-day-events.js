@@ -138,7 +138,7 @@
     if (changed) setTimeout(() => window.location.reload(), 250);
   }
   function visibleDate(header) {
-    const label = header.querySelector('.day-date')?.textContent?.trim() || '',
+    const label = header?.querySelector('.day-date')?.textContent?.trim() || '',
       year =
         (document.getElementById('week-title')?.textContent.match(/(20\d{2})\s*$/) || [])[1] ||
         String(new Date().getFullYear()),
@@ -178,7 +178,7 @@
   function applyVacationBlockVisibility() {
     const headers = [...grid.querySelectorAll('.grid-day')];
     for (const column of grid.querySelectorAll('.day-column')) {
-      const index = Number(column.dataset.day || 0) - 1,
+      const index = headers.length === 1 ? 0 : Number(column.dataset.day || 0) - 1,
         date = visibleDate(headers[index]),
         onVacation = events.some(
           (item) => item.type === 'vacation' && date && item.start <= date && item.end >= date,

@@ -1,10 +1,10 @@
 {
-  "version": "1.13.1",
+  "version": "1.14.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.13.1.zip",
-  "size": 1058525,
-  "sha256": "808a11e44c1695983b5c8ccfde05731c25084994457567aaf200178a6eb4a938",
-  "signature": "sFRUcWVF9fFPtCYbdJt4K6755Kn4BpThDIbEc73qWoKe7Grz4B1EFXH+PSKH9Kbj4Bv2f83PkrghcBSC8B/QAQ==",
-  "notes": "",
-  "publishedAt": "2026-12-18T15:42:42.542Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.14.0.zip",
+  "size": 1063794,
+  "sha256": "40658a80586b41311ef70bdaf5c53e3b582848e940ab2a2f629e031c035c0ee1",
+  "signature": "pAeqemGSxA8zVh6eOMSQOOCxEwt1l7qRXR9yKPEylNtRbr//OrjN6oGfLXfxKXZlIlkloeaU36zO6VpR6MP5Aw==",
+  "notes": "Month view with American and church holidays; click a date to open that day",
+  "publishedAt": "2026-12-18T15:56:28.085Z"
 }
