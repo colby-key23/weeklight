@@ -29,7 +29,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>WeeklightWebVersion</key>
-	<string>1.2.0</string>
+	<string>1.12.1</string>
 	<key>WeeklightUpdateManifestURL</key>
 	<string>https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/latest.json</string>
 	<key>WeeklightUpdatePublicKey</key>
