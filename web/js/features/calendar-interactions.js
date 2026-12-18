@@ -149,6 +149,45 @@
       else drag.start = Math.min(drag.end - SNAP, Math.max(0, minute));
     }
     place(drag.element, drag.start, drag.end);
+    showTag();
+  }
+
+  // A small time tag beside the block while it's being dragged. It disappears when the block is let go.
+  let tag = null;
+  function showTag() {
+    if (!drag?.active) return;
+    if (!tag) {
+      tag = document.createElement('div');
+      tag.className = 'drag-time-tag';
+      tag.setAttribute('role', 'status');
+      document.body.append(tag);
+    }
+    // Use where the block is heading, not where its short slide animation is right now.
+    const column = (drag.column || drag.originColumn).getBoundingClientRect();
+    const yOf = (minute) => column.top + ((minute - DAY_START) / 60) * hourPx();
+    const rect = { left: column.left + 5, right: column.right - 5 };
+    let y;
+    if (drag.mode === 'end') {
+      tag.textContent = `Ends ${clock(drag.end)}`;
+      y = yOf(drag.end);
+    } else if (drag.mode === 'start') {
+      tag.textContent = `Starts ${clock(drag.start)}`;
+      y = yOf(drag.start);
+    } else {
+      tag.textContent = `${clock(drag.start)} – ${clock(drag.end)}`;
+      y = (yOf(drag.start) + yOf(drag.end)) / 2;
+    }
+    tag.dataset.mode = drag.mode;
+    // Sit to the right of the block, or to the left if there's no room.
+    const width = tag.offsetWidth;
+    const right = rect.right + 8 + width < window.innerWidth - 4;
+    tag.style.left = `${right ? rect.right + 8 : Math.max(4, rect.left - 8 - width)}px`;
+    tag.style.top = `${Math.max(4, Math.min(window.innerHeight - tag.offsetHeight - 4, y - tag.offsetHeight / 2))}px`;
+    tag.classList.toggle('on-left', !right);
+  }
+  function hideTag() {
+    tag?.remove();
+    tag = null;
   }
 
   // Scroll the calendar when the mouse is held near its top or bottom edge.
@@ -213,6 +252,7 @@
     setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 400);
     document.body.classList.remove('weeklight-dragging', 'is-moving', 'is-resizing');
     current.element.classList.remove('is-dragging', 'is-moving', 'is-resizing');
+    hideTag();
     const date = columnDate(current.column || current.originColumn);
     if (event.type === 'pointercancel' || !date || current.start == null) {
       window.WeeklightPlanner?.refresh();
@@ -295,6 +335,9 @@
     '.schedule-block .block-resize-top{top:0}.schedule-block .block-resize-bottom{bottom:0}' +
     '.schedule-block .block-resize-bottom::after{content:"";position:absolute;left:50%;bottom:2px;width:18px;height:3px;margin-left:-9px;border-radius:2px;background:currentColor;opacity:0;transition:opacity .15s}' +
     '.schedule-block:hover .block-resize-bottom::after,.schedule-block.is-resizing .block-resize-bottom::after{opacity:.55}' +
+    '.drag-time-tag{position:fixed;z-index:1000;pointer-events:none;padding:5px 9px;border-radius:7px;background:var(--accent,#7c3aed);color:#fff;font-size:12px;font-weight:600;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.4);font-variant-numeric:tabular-nums}' +
+    '.drag-time-tag::before{content:"";position:absolute;top:50%;left:-4px;width:8px;height:8px;margin-top:-4px;background:inherit;transform:rotate(45deg)}' +
+    '.drag-time-tag.on-left::before{left:auto;right:-4px}' +
     '.day-column .empty-day{pointer-events:none}';
   document.head.append(style);
 })();
