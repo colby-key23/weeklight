@@ -32,6 +32,8 @@
           <span class="nav-icon">◷</span> Send-by reminders
           <span class="nav-count" id="reminder-count">0</span>
         </button>
+        <button class="nav-item" data-view="weekly"><span class="nav-icon">↻</span> Weekly tasks</button>
+        <button class="nav-item hidden" data-view="pco" id="pco-nav"><span class="nav-icon">♪</span> Planning Center</button>
         <div class="side-divider"></div>
         <div class="side-label">SCHEDULE COLORS</div>
         <div class="legend"><span class="dot sage"></span> Worship planning</div>
@@ -55,20 +57,12 @@
           </div>
         </header>
 
-        <section class="content" id="calendar-view">
+        <section class="content calendar-only" id="calendar-view">
           <div class="page-heading">
             <div>
               <p class="eyebrow">YOUR WEEK, WITH ROOM TO BREATHE</p>
               <h1 id="week-title">This week</h1>
               <p class="subheading">Build a steady rhythm around the work that matters.</p>
-            </div>
-            <div class="view-controls">
-              <select id="month-jump" class="month-jump hidden" aria-label="Jump to a month"></select>
-              <button class="arrow-button" id="prev-week" aria-label="Previous week">‹</button
-              ><button class="arrow-button" id="next-week" aria-label="Next week">›</button>
-              <div class="segmented">
-                <button data-mode="day">Day</button><button class="active" data-mode="week">Week</button><button data-mode="month">Month</button>
-              </div>
             </div>
           </div>
 
@@ -101,6 +95,14 @@
               <div>
                 <h2 id="calendar-caption">Week</h2>
                 <p id="calendar-help">Every hour, Monday–Sunday · scroll or zoom to see more</p>
+              </div>
+              <div class="view-controls">
+                <select id="month-jump" class="month-jump hidden" aria-label="Jump to a month"></select>
+                <button class="arrow-button" id="prev-week" aria-label="Previous week">‹</button
+                ><button class="arrow-button" id="next-week" aria-label="Next week">›</button>
+                <div class="segmented">
+                  <button data-mode="day">Day</button><button class="active" data-mode="week">Week</button><button data-mode="month">Month</button>
+                </div>
               </div>
               <div class="zoom-controls" role="group" aria-label="Calendar zoom">
                 <button class="zoom-button" id="zoom-out" type="button" aria-label="Zoom out">−</button>
@@ -150,6 +152,26 @@
           </p>
         </section>
 
+        <section class="content alternate-view hidden" id="weekly-view">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">REPEAT EACH WEEK</p>
+              <h1>Weekly tasks</h1>
+              <p class="subheading">Tasks that come back every week, checked off one week at a time.</p>
+            </div>
+          </div>
+          <div class="moved-panel-host" id="weekly-host"></div>
+        </section>
+        <section class="content alternate-view hidden" id="pco-view">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">WORSHIP PLANNING</p>
+              <h1>Planning Center</h1>
+              <p class="subheading">Your upcoming service plans.</p>
+            </div>
+          </div>
+          <div class="moved-panel-host" id="pco-host"></div>
+        </section>
         <section class="content alternate-view hidden" id="goals-view">
           <div class="page-heading">
             <div>
@@ -373,5 +395,6 @@
     <script src="js/features/multi-day-events.js"></script>
     <script src="js/features/block-customization.js"></script>
     <script src="js/features/calendar-interactions.js"></script>
+    <script src="js/features/calendar-only.js"></script>
   </body>
 </html>
