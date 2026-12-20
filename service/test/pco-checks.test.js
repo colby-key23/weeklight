@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { wednesdayBefore, elementName, mondayBefore, twoWeeksBefore, localDate, nameKey, ruleSetFor, tasksForPlan } from '../src/pco-checks.js';
+import { thursdayBefore, thursdayTwoWeeksBefore, wednesdayBefore, elementName, mondayBefore, twoWeeksBefore, localDate, nameKey, ruleSetFor, tasksForPlan } from '../src/pco-checks.js';
 
 const it = (title, itemType = 'item', description = '', extra = {}) => ({ id: title, title, itemType, description, ...extra });
 const byKey = (elements) => Object.fromEntries(elements.map((e) => [e.key, e]));
@@ -10,6 +10,10 @@ test('due dates and service kinds', () => {
   assert.equal(mondayBefore('2027-01-03'), '2026-12-28');
   assert.equal(mondayBefore('2026-12-23'), '2026-12-21');
   assert.equal(wednesdayBefore('2027-01-03'), '2026-12-30');
+  assert.equal(thursdayBefore('2027-01-10'), '2027-01-07');
+  assert.equal(thursdayTwoWeeksBefore('2027-01-10'), '2026-12-31');
+  assert.equal(thursdayBefore('2027-01-13'), '2027-01-07');
+  assert.equal(thursdayTwoWeeksBefore('2027-01-13'), '2026-12-31');
   assert.equal(wednesdayBefore('2026-12-23'), '2026-12-16');
   assert.equal(localDate('2026-12-20T15:30:00Z', 'America/Phoenix'), '2026-12-20');
   assert.equal(ruleSetFor('Contemporary Service'), 'contemporary');
@@ -52,7 +56,10 @@ test('traditional groups and rules', () => {
   assert.equal(by.creed.manual, true);
   assert.equal(by.confession.done, true, 'dash and number in the title');
   assert.equal(by.greeting.done, false, 'Greeting still needs its number');
-  assert.equal(by.readings.due, '2026-12-20');
+  assert.equal(by.readings.due, '2026-12-24');
+  assert.equal(by.confession.due, '2026-12-28');
+  assert.equal(by.creed.due, '2026-12-28');
+  assert.equal(by.sermon.due, '2026-12-30');
 });
 
 test('contemporary: creed, confession text, welcome against the template, Monday dues', () => {
@@ -121,4 +128,5 @@ test('teams show counts only', () => {
   assert.equal(by.Band.confirmed, undefined, 'no names');
   assert.equal(by['Audio/Visual'].done, true);
   assert.equal(by.Ushers.detail, 'Nobody scheduled yet');
+  assert.equal(by.Ushers.due, '2027-01-07');
 });
