@@ -400,3 +400,58 @@
   height: 17px;
   border-radius: 4px;
 }
+.pco-picker-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.07));
+  color: var(--label-3, #888);
+  font-size: 11px;
+}
+.pco-picker-foot .pco-disconnect {
+  margin-left: auto;
+  padding: 0;
+  font-size: 11px;
+  color: var(--label-3, #888);
+}
+.pco-picker-foot .pco-disconnect:hover {
+  color: var(--ios-red, #ff453a);
+}
+.pco-minimal .pco-view-controls {
+  justify-content: flex-end;
+}
+.pco-minimal .pco-foot {
+  margin: 0;
+}
+.pco-minimal .pco-foot:has(.pco-message:empty) {
+  display: none;
+}
+.pco-fold {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin: 2px -4px 0 -6px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--label-2, #aaa);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+.pco-fold span {
+  display: inline-block;
+  transition: transform 0.15s ease;
+}
+.pco-board-card.is-open .pco-fold span {
+  transform: rotate(90deg);
+}
+.pco-fold:hover {
+  background: var(--glass-hover, rgba(255, 255, 255, 0.1));
+  color: var(--label, #fff);
+}
+.pco-board-title[data-pco-fold] {
+  cursor: pointer;
+}

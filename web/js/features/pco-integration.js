@@ -51,26 +51,24 @@
   const panel = document.createElement('section');
   panel.id = 'pco-services-panel';
   panel.className = 'panel pco-services-panel';
-  panel.innerHTML = `<div class="pco-toolbar"><div class="pco-actions"><a class="secondary-button pco-connect" href="${SERVICE_ORIGIN}/oauth/start">Connect Planning Center</a></div><div class="pco-view-controls hidden" id="pco-view-controls"><div class="pco-filters" id="pco-filters" role="group" aria-label="Filter services by date"><button type="button" data-pco-range="7">7 days</button><button type="button" data-pco-range="30" class="active">30 days</button><button type="button" data-pco-range="all">All</button></div><button class="pco-icon-button" id="pco-refresh" type="button" title="Refresh" aria-label="Refresh">↻</button><button class="secondary-button pco-choose" id="pco-choose" type="button">Filter</button></div></div>
+  panel.innerHTML = `<div class="pco-toolbar"><div class="pco-actions"><a class="secondary-button pco-connect" href="${SERVICE_ORIGIN}/oauth/start">Connect Planning Center</a></div><div class="pco-view-controls hidden" id="pco-view-controls"><button class="pco-icon-button" id="pco-refresh" type="button" title="Refresh" aria-label="Refresh">↻</button><button class="secondary-button pco-choose" id="pco-choose" type="button">Filter</button></div></div>
     <form id="pco-pair-form" class="pco-pair-form hidden"><label for="pco-pair-code">One-time code from Planning Center</label><div class="pco-pair-row"><input id="pco-pair-code" maxlength="8" autocomplete="one-time-code" placeholder="Enter code"><button class="small-add" type="submit">Pair device</button></div></form>
-    <div class="pco-service-content" id="pco-service-content"><div class="pco-state"><b>Connect to see your services</b><span>Your upcoming plans will appear here.</span></div></div>
-    <p class="pco-foot"><span class="pco-status" id="pco-status">Not connected</span><span class="pco-message" id="pco-message" role="status" aria-live="polite"></span><button class="text-button pco-disconnect hidden" id="pco-disconnect" type="button">Disconnect</button></p>`;
+    <p class="pco-foot"><span class="pco-message" id="pco-message" role="status" aria-live="polite"></span></p><div class="pco-service-content" id="pco-service-content"><div class="pco-state"><b>Connect to see your services</b><span>Your upcoming plans will appear here.</span></div></div>`;
   panel.classList.add('pco-minimal');
   panelHost.append(panel);
 
   const connectLink = panel.querySelector('.pco-connect');
   const pairForm = panel.querySelector('#pco-pair-form');
-  const status = panel.querySelector('#pco-status');
   const message = panel.querySelector('#pco-message');
   const content = panel.querySelector('#pco-service-content');
   const refreshButton = panel.querySelector('#pco-refresh');
-  const disconnectButton = panel.querySelector('#pco-disconnect');
-  const filters = panel.querySelector('#pco-filters');
   const viewControls = panel.querySelector('#pco-view-controls');
   const chooseButton = panel.querySelector('#pco-choose');
   let allPlans = [];
-  let range = '30';
+  // The page shows services up to six months out.
+  const LOOKAHEAD_DAYS = 183;
   let accountName = '';
+  let updatedAt = '';
   const setMessage = (value) => {
     message.textContent = value || '';
   };
@@ -111,6 +109,9 @@
   filter.picks ||= {};
   const saveFilter = () => writeJson(FILTER_KEY, filter);
   let pickerOpen = false;
+  // While Filter is open, changes go to a draft; the page updates when you press Done.
+  let draft = null;
+  const copyFilter = (f) => ({ types: { ...f.types }, picks: { ...f.picks }, hideDone: Boolean(f.hideDone) });
 
   const localKey = (date) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -179,25 +180,22 @@
       return `<div class="pco-picker-group"><div class="pco-picker-group-head"><span>${label}</span><button type="button" class="text-button" data-pco-all="${esc(type.id)}" data-pco-kind="${kind}">All</button><button type="button" class="text-button" data-pco-none="${esc(type.id)}" data-pco-kind="${kind}">None</button></div><div class="pco-pick-grid">${entries
         .map(
           ([key, name]) =>
-            `<label class="pco-pick"><input type="checkbox" data-pco-pick="${esc(pickKey(type.id, key))}"${filter.picks[pickKey(type.id, key)] ? ' checked' : ''}><span>${esc(name)}</span></label>`,
+            `<label class="pco-pick"><input type="checkbox" data-pco-pick="${esc(pickKey(type.id, key))}"${draft.picks[pickKey(type.id, key)] ? ' checked' : ''}><span>${esc(name)}</span></label>`,
         )
         .join('')}</div></div>`;
     };
     const typeBlock = (type) => {
-      const on = Boolean(filter.types[type.id]);
-      let inner = '';
-      if (on) {
-        const { elements, teams } = catalog(type.id);
-        const songs = elements.filter(([key]) => key === 'songs');
-        const rest = elements.filter(([key]) => key !== 'songs');
-        inner =
-          elements.length || teams.length
-            ? `<div class="pco-picker-groups">${group(type, 'Order of service', 'el', [...songs, ...rest])}${group(type, 'Servants', 'team', teams)}</div>`
-            : '<p class="pco-picker-empty">Nothing to choose yet. The order of service and teams show up once a service is within six weeks.</p>';
-      }
+      const on = Boolean(draft.types[type.id]);
+      const { elements, teams } = catalog(type.id);
+      const songs = elements.filter(([key]) => key === 'songs');
+      const rest = elements.filter(([key]) => key !== 'songs');
+      const inner =
+        elements.length || teams.length
+          ? `<div class="pco-picker-groups">${group(type, 'Order of service', 'el', [...songs, ...rest])}${group(type, 'Servants', 'team', teams)}</div>`
+          : '<p class="pco-picker-empty">Planning Center hasn’t sent this service’s order of service or teams yet.</p>';
       return `<div class="pco-picker-type${on ? ' is-on' : ''}"><label class="pco-pick pco-pick-type"><input type="checkbox" data-pco-type="${esc(type.id)}"${on ? ' checked' : ''}><span>${esc(type.name)}</span><small>${type.count} upcoming</small></label>${inner}</div>`;
     };
-    return `<div class="pco-picker"><div class="pco-picker-head"><div><b>Choose what you see</b><span>Only you see your choices.</span></div><label class="pco-hide-done"><input type="checkbox" data-pco-hide-done${filter.hideDone ? ' checked' : ''}> Hide finished</label><button type="button" class="secondary-button" data-pco-picker-close>Done</button></div>${types.map(typeBlock).join('')}</div>`;
+    return `<div class="pco-picker"><div class="pco-picker-head"><div><b>Choose what you see</b><span>Only you see your choices.</span></div><label class="pco-hide-done"><input type="checkbox" data-pco-hide-done${draft.hideDone ? ' checked' : ''}> Hide finished</label><button type="button" class="secondary-button" data-pco-picker-close>Done</button></div>${types.map(typeBlock).join('')}<div class="pco-picker-foot"><span>${esc(accountName ? `Planning Center: ${accountName}` : 'Planning Center connected')}${updatedAt ? ` · Updated ${esc(updatedAt)}` : ''}</span><button type="button" class="text-button pco-disconnect" data-pco-disconnect>Disconnect</button></div></div>`;
   }
 
   function lineMarkup(row) {
@@ -218,6 +216,11 @@
     return `<li class="pco-task ${tone}"><label class="pco-task-box">${box}<span></span></label><div class="pco-task-text"><b>${esc(line.title)}</b>${sub.length ? `<small>${esc(sub.join(' · '))}</small>` : ''}${names}</div><span class="pco-task-due">${done ? 'Done' : esc(dueLabel(line.due))}</span></li>`;
   }
 
+  // Services in the next two weeks start open; later ones start folded. A click on the arrow
+  // opens or folds one, and Weeklight keeps that until it closes.
+  const folded = new Map();
+  const isOpen = (plan) =>
+    folded.has(plan.id) ? !folded.get(plan.id) : daysUntil(plan.serviceDate || localKey(dateValue(plan.date) || new Date())) <= 14;
   function serviceCard(plan) {
     const time = timeLabel(plan.date);
     const rows = lines(plan);
@@ -230,7 +233,7 @@
       return list.length ? `<div class="pco-board-section"><h4>${label}</h4><ul>${list.map(lineMarkup).join('')}</ul></div>` : '';
     };
     let body;
-    if (!plan.detailed) body = '<p class="pco-board-note">The to-do list shows up six weeks before the service.</p>';
+    if (!plan.detailed) body = '<p class="pco-board-note">Planning Center didn’t send this service’s details. Try Refresh.</p>';
     else if (!rows.length)
       body = '<p class="pco-board-note">Nothing picked for this service yet. Use “Choose what you see” to pick what to track.</p>';
     else if (!shown.length) body = '<p class="pco-board-note pco-all-done">Everything you track here is done.</p>';
@@ -238,26 +241,23 @@
     const progress = rows.length
       ? `<div class="pco-board-progress${doneCount === rows.length ? ' is-complete' : ''}"><b>${doneCount}/${rows.length}</b><span>done</span>${overdue ? `<i>${overdue} overdue</i>` : ''}</div>`
       : '';
-    return `<article class="pco-board-card${overdue ? ' has-overdue' : ''}"><header class="pco-board-head"><div class="pco-board-title"><span class="pco-type">${esc(plan.serviceType || 'Service')}</span><h3>${esc(title)}</h3><p class="pco-date"><span aria-hidden="true">◷</span> ${esc(dateLabel(plan.serviceDate || plan.date))}${time ? ` · ${esc(time)}` : ''}</p></div>${progress}<a class="pco-open-plan" href="${esc(safePlanURL(plan.url))}" target="_blank" rel="noopener noreferrer">Open <span aria-hidden="true">↗</span></a></header>${body}</article>`;
+    const open = isOpen(plan);
+    return `<article class="pco-board-card${overdue ? ' has-overdue' : ''}${open ? ' is-open' : ''}"><header class="pco-board-head"><button type="button" class="pco-fold" data-pco-fold="${esc(plan.id)}" aria-expanded="${open}" aria-label="${open ? 'Fold' : 'Open'} this service"><span aria-hidden="true">›</span></button><div class="pco-board-title" data-pco-fold="${esc(plan.id)}"><span class="pco-type">${esc(plan.serviceType || 'Service')}</span><h3>${esc(title)}</h3><p class="pco-date"><span aria-hidden="true">◷</span> ${esc(dateLabel(plan.serviceDate || plan.date))}${time ? ` · ${esc(time)}` : ''}</p></div>${progress}<a class="pco-open-plan" href="${esc(safePlanURL(plan.url))}" target="_blank" rel="noopener noreferrer">Open <span aria-hidden="true">↗</span></a></header>${open ? body : ''}</article>`;
   }
 
   function renderPlans() {
     const now = new Date();
     now.setHours(0, 0, 0, 0);
-    const max = range === 'all' ? Infinity : new Date(now.getTime() + Number(range) * 86400000).getTime();
-    filters.querySelectorAll('[data-pco-range]').forEach((button) => {
-      const active = button.dataset.pcoRange === range;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
+    const max = now.getTime() + LOOKAHEAD_DAYS * 86400000;
     const chosen = anyPicked();
-    const picker = pickerOpen || !chosen ? pickerMarkup() : '';
+    const picker = pickerOpen && draft ? pickerMarkup() : '';
     if (!allPlans.length) {
       content.innerHTML =
         '<div class="pco-state"><span class="pco-state-icon">◷</span><b>No upcoming services</b><span>No upcoming plans came back from Planning Center.</span></div>';
       return;
     }
     if (!chosen) {
+      // Nothing shows until the person chooses what to see with Filter.
       content.innerHTML = picker;
       return;
     }
@@ -277,59 +277,82 @@
     const summary = parts.length ? `<p class="pco-summary${overdue ? ' has-overdue' : ''}">${parts.join(' · ')}</p>` : '';
     const list = visible.length
       ? `<div class="pco-board">${visible.map(serviceCard).join('')}</div>`
-      : `<div class="pco-state"><b>No services in this view</b><span>Try a wider date range or turn on more services.</span></div>`;
+      : `<div class="pco-state"><b>No services to show</b><span>Nothing you picked has a service in the next six months.</span></div>`;
     content.innerHTML = `${picker}${summary}${list}`;
   }
 
   content.addEventListener('change', (event) => {
     const box = event.target;
-    if ('pcoHideDone' in box.dataset) {
-      filter.hideDone = box.checked;
-      saveFilter();
-      renderPlans();
-    } else if (box.dataset.pcoTick) {
+    if (box.dataset.pcoTick) {
       const ticks = readTicks();
       if (box.checked) ticks[box.dataset.pcoTick] = Date.now();
       else delete ticks[box.dataset.pcoTick];
       writeJson(CHECKS_KEY, ticks);
       if (box.checked) window.WeeklightPlanner?.toast('Nice, checked off');
       renderPlans();
-    } else if (box.dataset.pcoType) {
-      const id = box.dataset.pcoType;
-      if (box.checked) filter.types[id] = true;
-      else {
-        // Turning a service off turns off everything under it.
-        delete filter.types[id];
-        for (const key of Object.keys(filter.picks)) if (key.startsWith(`${id}|`)) delete filter.picks[key];
-      }
-      pickerOpen = true;
-      saveFilter();
-      renderPlans();
-    } else if (box.dataset.pcoPick) {
-      if (box.checked) filter.picks[box.dataset.pcoPick] = true;
-      else delete filter.picks[box.dataset.pcoPick];
-      saveFilter();
-      renderPlans();
+      return;
     }
+    if (!draft) return;
+    if ('pcoHideDone' in box.dataset) draft.hideDone = box.checked;
+    else if (box.dataset.pcoType) {
+      // A service and everything under it are checked or cleared together.
+      const id = box.dataset.pcoType;
+      const { elements, teams } = catalog(id);
+      if (box.checked) draft.types[id] = true;
+      else delete draft.types[id];
+      for (const [key] of [...elements, ...teams]) {
+        if (box.checked) draft.picks[pickKey(id, key)] = true;
+        else delete draft.picks[pickKey(id, key)];
+      }
+    } else if (box.dataset.pcoPick) {
+      const key = box.dataset.pcoPick;
+      if (box.checked) {
+        draft.picks[key] = true;
+        draft.types[key.split('|')[0]] = true;
+      } else delete draft.picks[key];
+    } else return;
+    renderPicker();
   });
+  // Redraw only the Filter panel, so the page underneath stays put until Done.
+  function renderPicker() {
+    const old = content.querySelector('.pco-picker');
+    if (!old) return renderPlans();
+    const scroll = old.scrollTop;
+    old.outerHTML = pickerMarkup();
+    content.querySelector('.pco-picker').scrollTop = scroll;
+  }
+  function closePicker() {
+    if (draft) {
+      filter = draft;
+      saveFilter();
+    }
+    draft = null;
+    pickerOpen = false;
+    renderPlans();
+  }
   content.addEventListener('click', (event) => {
     const all = event.target.closest('[data-pco-all],[data-pco-none]');
-    if (all) {
+    if (all && draft) {
       const id = all.dataset.pcoAll || all.dataset.pcoNone;
       const on = Boolean(all.dataset.pcoAll);
       const { elements, teams } = catalog(id);
       for (const [key] of all.dataset.pcoKind === 'team' ? teams : elements) {
-        if (on) filter.picks[pickKey(id, key)] = true;
-        else delete filter.picks[pickKey(id, key)];
+        if (on) draft.picks[pickKey(id, key)] = true;
+        else delete draft.picks[pickKey(id, key)];
       }
-      saveFilter();
+      if (on) draft.types[id] = true;
+      renderPicker();
+      return;
+    }
+    const fold = event.target.closest('[data-pco-fold]');
+    if (fold) {
+      const plan = allPlans.find((p) => p.id === fold.dataset.pcoFold);
+      if (plan) folded.set(plan.id, isOpen(plan));
       renderPlans();
       return;
     }
-    if (event.target.closest('[data-pco-picker-close]')) {
-      pickerOpen = false;
-      renderPlans();
-    }
+    if (event.target.closest('[data-pco-picker-close]')) closePicker();
+    if (event.target.closest('[data-pco-disconnect]')) disconnect();
   });
   function nagIfOverdue() {
     const open = allOpenLines();
@@ -350,12 +373,9 @@
       );
   }
   function showConnected(connected) {
-    status.textContent = connected ? (accountName ? `Connected as ${accountName}` : 'Connected') : 'Not connected';
-    status.classList.toggle('is-connected', connected);
     connectLink.classList.toggle('hidden', connected);
     pairForm.classList.toggle('hidden', connected);
     refreshButton.classList.toggle('hidden', !connected);
-    disconnectButton.classList.toggle('hidden', !connected);
     viewControls.classList.toggle('hidden', !connected || !allPlans.length);
   }
   async function api(path, options = {}) {
@@ -371,8 +391,10 @@
   async function syncPlans(fresh = false) {
     setMessage('');
     refreshButton.disabled = true;
-    content.innerHTML =
-      '<div class="pco-state pco-loading"><span class="pco-spinner"></span><b>Loading services</b><span>Checking Planning Center for upcoming plans…</span></div>';
+    // Before anything is chosen the page stays empty, even while loading.
+    if (Object.keys(filter.types).length)
+      content.innerHTML =
+        '<div class="pco-state pco-loading"><span class="pco-spinner"></span><b>Loading services</b><span>Checking Planning Center for upcoming plans…</span></div>';
     try {
       const result = await api(`/api/services/upcoming${fresh === true ? '?fresh=1' : ''}`);
       allPlans = Array.isArray(result.plans) ? result.plans : [];
@@ -380,9 +402,8 @@
       showConnected(true);
       renderPlans();
       nagIfOverdue();
-      setMessage(
-        `Updated ${new Date(result.syncedAt || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`,
-      );
+      updatedAt = new Date(result.syncedAt || Date.now()).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      refreshButton.title = `Refresh (updated ${updatedAt})`;
     } catch (error) {
       const detail = error.message || 'Couldn’t load services. Try again.';
       if (/isn’t paired|isn't paired|no longer connected/i.test(detail)) {
@@ -415,20 +436,15 @@
       setMessage(error.message || 'Couldn’t pair this device. Check the code and try again.');
     }
   });
-  filters.addEventListener('click', (event) => {
-    const button = event.target.closest('[data-pco-range]');
-    if (!button) return;
-    range = button.dataset.pcoRange;
-    renderPlans();
-  });
   refreshButton.addEventListener('click', () => syncPlans(true));
   chooseButton.addEventListener('click', () => {
-    pickerOpen = !pickerOpen;
+    if (pickerOpen) return closePicker();
+    draft = copyFilter(filter);
+    pickerOpen = true;
     renderPlans();
-    if (pickerOpen) content.querySelector('.pco-picker')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
 
-  disconnectButton.addEventListener('click', async () => {
+  async function disconnect() {
     if (!confirm('Disconnect your Planning Center from Weeklight? Other staff stay connected.')) return;
     try {
       await api('/api/disconnect', { method: 'DELETE' });
@@ -436,11 +452,13 @@
     removeToken();
     allPlans = [];
     accountName = '';
+    draft = null;
+    pickerOpen = false;
     showConnected(false);
     content.innerHTML =
       '<div class="pco-state"><span class="pco-state-icon">▦</span><b>Connect to see your services</b><span>Your upcoming plans will appear here.</span></div>';
     setMessage('Planning Center disconnected.');
-  });
+  }
   const token = readToken();
   showConnected(Boolean(token));
   if (token) syncPlans();

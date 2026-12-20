@@ -4,9 +4,9 @@ import { HttpError } from './http.js';
 import { localDate, tasksForPlan } from './pco-checks.js';
 
 const API = 'https://api.planningcenteronline.com';
-const LOOKAHEAD_DAYS = 120;
-const MAX_PLANS = 40;
-const CHECK_DAYS = 42; // Full to-do lists for services in the next six weeks.
+const LOOKAHEAD_DAYS = 183; // Six months of services.
+const MAX_PLANS = 150;
+const CHECK_DAYS = 183; // Full to-do lists for every service in those six months.
 
 export function pcoAuthorizeUrl(config, state) {
   const url = new URL(`${API}/oauth/authorize`);
@@ -81,9 +81,34 @@ async function accessToken(config, store, account) {
   }
 }
 
+// Planning Center allows about 100 requests per 20 seconds for each person. Stay under it,
+// and if it still says "slow down" (429), wait as long as it asks and try again.
+const WINDOW_MS = 20_000;
+const WINDOW_MAX = 90;
+const recent = new Map(); // account -> request times
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function slot(account) {
+  for (;;) {
+    const now = Date.now();
+    const times = (recent.get(account) || []).filter((t) => now - t < WINDOW_MS);
+    recent.set(account, times);
+    if (times.length < WINDOW_MAX) {
+      times.push(now);
+      return;
+    }
+    await sleep(WINDOW_MS - (now - times[0]) + 50);
+  }
+}
+
 async function pcoGet(config, store, account, path) {
   const token = await accessToken(config, store, account);
-  const response = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  let response;
+  for (let attempt = 0; ; attempt++) {
+    await slot(account);
+    response = await fetch(`${API}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+    if (response.status !== 429 || attempt >= 3) break;
+    await sleep(Math.min(20, Number(response.headers.get('retry-after')) || 5) * 1000);
+  }
   if (response.status === 401) {
     dropAccount(store, account);
     throw new HttpError(401, 'Planning Center is no longer connected.');
@@ -98,7 +123,7 @@ async function inBatches(list, size, job) {
 }
 
 const cache = new Map(); // account -> { at, result }
-const CACHE_MS = 60_000;
+const CACHE_MS = 5 * 60_000; // Refresh skips this.
 
 export async function upcomingPlans(config, store, account, { fresh = false } = {}) {
   const hit = cache.get(account);
@@ -110,7 +135,7 @@ export async function upcomingPlans(config, store, account, { fresh = false } = 
   const teamNames = {};
   await inBatches(types.data || [], 4, async (type) => {
     const [result, teams] = await Promise.all([
-      get(`/services/v2/service_types/${type.id}/plans?filter=future&order=sort_date&per_page=25`),
+      get(`/services/v2/service_types/${type.id}/plans?filter=future&order=sort_date&per_page=60`),
       get(`/services/v2/service_types/${type.id}/teams?per_page=100`).catch(() => ({ data: [] })),
     ]);
     teamNames[type.id] = (teams.data || [])
