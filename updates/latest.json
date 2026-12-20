@@ -1,10 +1,10 @@
 {
-  "version": "1.19.0",
+  "version": "1.19.1",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.19.0.zip",
-  "size": 1075010,
-  "sha256": "a458a6534b2400f38d8852ef13882a9fe347f80ce236c991b074b0c7a9eec0a3",
-  "signature": "KaZFAza85oaBYvDS9QCNwWT4by1ZkTY7aIh3xMA4rGKMDI8ixPkWMT0ExWxT1dnKj55FtGFdsWbcJHNgbSjfAg==",
-  "notes": "Shorter sidebar: Messages, Calendar, Tasks, Planning Center. Weekly tasks, send-by reminders and 2027 goals are now on the Tasks page; requests show at the top of Messages; schedule colors show only on the Calendar.",
-  "publishedAt": "2026-12-20T03:49:13.950Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.19.1.zip",
+  "size": 1075651,
+  "sha256": "c9da257fb504bc4c8cec4f6d3e30487e8f7ca4cb5ba24c82f1556c71cd309463",
+  "signature": "NieKWh4plTsxJGWYe7MB3WwCxKcHeoNrkhZoA03v97WEv0+FZbDuT/Wr3iu7OnEiUpvnbuWLoGAVq8imZ9gwDg==",
+  "notes": "Glass icon tiles in the sidebar: Messages green, Calendar red, Tasks gold, Planning Center blue.",
+  "publishedAt": "2026-12-20T04:35:41.578Z"
 }

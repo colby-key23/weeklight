@@ -88,14 +88,23 @@
     anchor.after(item);
     anchor = item;
   }
-  // Messages gets a brighter icon so it stands out.
-  if (messagesNav) {
-    messagesNav.classList.add('nav-messages');
-    const icon = messagesNav.querySelector('.nav-icon');
-    if (icon)
-      icon.innerHTML =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="m3.6 7.4 8.4 6.1 8.4-6.1" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>';
+  // ---- Glass icon tiles for the four tabs ----
+  const ICONS = {
+    messages:
+      '<path d="M4 6.5h16a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1Z"/><path d="m3.6 7.4 8.4 6.1 8.4-6.1"/>',
+    calendar:
+      '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><path d="M8 14h2M14 14h2M8 17h2" stroke-width="2.2"/>',
+    goals: '<circle cx="12" cy="12" r="8.5"/><path d="m8 12.3 2.7 2.7L16.2 9.4"/>',
+    pco: '<path d="M7 20V4.5h9.2a1 1 0 0 1 .8 1.6L14.8 9l2.2 2.9a1 1 0 0 1-.8 1.6H7"/>',
+  };
+  for (const [view, paths] of Object.entries(ICONS)) {
+    const item = nav(view);
+    const icon = item?.querySelector('.nav-icon');
+    if (!icon) continue;
+    item.classList.add('nav-tile', `nav-tile-${view}`);
+    icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${paths}</svg>`;
   }
+  if (messagesNav) messagesNav.classList.add('nav-messages');
 
   // ---- Schedule colors only on the Calendar ----
   const divider = sidebar.querySelector('.side-divider');
