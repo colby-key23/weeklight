@@ -1,0 +1,300 @@
+/* Planning Center: one box per service with its to-do list, and each person's "Choose what you see" picker.
+   Colors come from the theme variables, so it follows the church-year colors and the light white style. */
+.pco-view-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pco-view-controls.hidden {
+  display: none;
+}
+.pco-choose {
+  height: 36px;
+}
+.pco-hide-done {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--label-2, #aaa);
+  font-size: 12px;
+  cursor: pointer;
+}
+.pco-hide-done input,
+.pco-pick input {
+  accent-color: var(--accent, #7c3aed);
+}
+
+/* Picker */
+.pco-picker {
+  margin: 0 0 14px;
+  padding: 14px;
+  border: 1px solid rgba(var(--accent-rgb, 124, 58, 237), 0.35);
+  border-radius: var(--r-md, 14px);
+  background: var(--glass-row, rgba(255, 255, 255, 0.05));
+}
+.pco-picker-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.pco-picker-head b {
+  display: block;
+  color: var(--label, #fff);
+  font: 600 14px Montserrat, sans-serif;
+}
+.pco-picker-head span {
+  display: block;
+  margin-top: 3px;
+  color: var(--label-2, #aaa);
+  font-size: 12px;
+}
+.pco-picker-type {
+  padding: 8px 0;
+  border-top: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.07));
+}
+.pco-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--label, #fff);
+  font-size: 13px;
+  cursor: pointer;
+}
+.pco-pick-type span {
+  font-weight: 650;
+  font-size: 14px;
+}
+.pco-pick-type small {
+  margin-left: auto;
+  color: var(--label-3, #888);
+  font-size: 11px;
+}
+.pco-picker-groups {
+  display: grid;
+  gap: 10px;
+  margin: 10px 0 4px 26px;
+}
+.pco-picker-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.pco-picker-group-head span {
+  color: var(--label-2, #aaa);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.pco-picker-group-head .text-button {
+  padding: 0;
+  font-size: 11px;
+  color: var(--accent-light, #b79cff);
+}
+.pco-pick-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 6px 14px;
+}
+.pco-pick-grid .pco-pick span {
+  font-size: 12.5px;
+}
+.pco-picker-empty {
+  margin: 8px 0 2px 26px;
+  color: var(--label-3, #888);
+  font-size: 12px;
+}
+
+/* Summary line */
+.pco-summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 0 0 12px;
+  padding: 10px 13px;
+  border-radius: var(--r-sm, 10px);
+  background: var(--glass-row, rgba(255, 255, 255, 0.05));
+  border: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.07));
+}
+.pco-summary b {
+  color: var(--label, #fff);
+  font: 600 13px Montserrat, sans-serif;
+}
+.pco-summary span {
+  color: var(--label-2, #aaa);
+  font-size: 12px;
+}
+.pco-summary.has-overdue {
+  border-color: rgba(255, 69, 58, 0.45);
+}
+.pco-summary.has-overdue b {
+  color: var(--ios-red, #ff453a);
+}
+
+/* Service boxes */
+.pco-board {
+  display: grid;
+  gap: 12px;
+}
+.pco-board-card {
+  padding: 14px 16px;
+  border: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.07));
+  border-radius: var(--r-md, 14px);
+  background: var(--glass-row, rgba(255, 255, 255, 0.05));
+}
+.pco-board-card.has-overdue {
+  border-color: rgba(255, 69, 58, 0.4);
+}
+.pco-board-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.pco-board-title {
+  flex: 1;
+  min-width: 0;
+}
+.pco-board-title h3 {
+  margin: 3px 0 0;
+  color: var(--label, #fff);
+  font: 650 16px/1.3 Montserrat, sans-serif;
+}
+.pco-board-title .pco-date {
+  margin: 5px 0 0;
+}
+.pco-board-card .pco-type {
+  color: var(--accent-light, #b79cff);
+}
+.pco-board-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--label-2, #aaa);
+  font-size: 11px;
+}
+.pco-board-progress b {
+  color: var(--label, #fff);
+  font: 650 16px Montserrat, sans-serif;
+}
+.pco-board-progress.is-complete b {
+  color: var(--ios-green, #30d158);
+}
+.pco-board-progress i {
+  font-style: normal;
+  color: var(--ios-red, #ff453a);
+  font-weight: 600;
+}
+.pco-board-note {
+  margin: 12px 0 0;
+  color: var(--label-3, #888);
+  font-size: 12px;
+}
+.pco-board-note.pco-all-done {
+  color: var(--ios-green, #30d158);
+}
+.pco-board-section {
+  margin-top: 12px;
+}
+.pco-board-section h4 {
+  margin: 0 0 4px;
+  color: var(--label-2, #aaa);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+.pco-board-section ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pco-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 7px 0;
+  border-top: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.07));
+}
+.pco-task:first-child {
+  border-top: 0;
+}
+.pco-task-box {
+  flex: none;
+  padding-top: 1px;
+}
+.pco-task-box input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent, #7c3aed);
+  cursor: pointer;
+}
+.pco-task-box input:disabled {
+  cursor: default;
+  accent-color: var(--ios-green, #30d158);
+}
+.pco-task-text {
+  flex: 1;
+  min-width: 0;
+}
+.pco-task-text b {
+  display: block;
+  color: var(--label, #fff);
+  font-size: 13px;
+  font-weight: 600;
+}
+.pco-task-text small {
+  display: block;
+  margin-top: 2px;
+  color: var(--label-2, #aaa);
+  font-size: 11.5px;
+}
+.pco-task-names {
+  display: grid;
+  gap: 1px;
+  margin-top: 3px;
+  color: var(--label-2, #aaa);
+  font-size: 11.5px;
+}
+.pco-task-names em {
+  font-style: normal;
+  color: var(--label-3, #888);
+}
+.pco-task-due {
+  flex: none;
+  color: var(--label-2, #aaa);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.pco-task.is-done .pco-task-text b,
+.pco-task.is-done .pco-task-text small,
+.pco-task.is-done .pco-task-names {
+  color: var(--label-3, #888);
+}
+.pco-task.is-done .pco-task-due {
+  color: var(--ios-green, #30d158);
+}
+.pco-task.is-soon .pco-task-due {
+  color: var(--ios-orange, #ff9f0a);
+  font-weight: 600;
+}
+.pco-task.is-overdue .pco-task-due {
+  color: var(--ios-red, #ff453a);
+  font-weight: 600;
+}
+.pco-start {
+  margin-bottom: 12px;
+}
+@media (max-width: 620px) {
+  .pco-board-head {
+    flex-wrap: wrap;
+  }
+  .pco-picker-groups {
+    margin-left: 0;
+  }
+}

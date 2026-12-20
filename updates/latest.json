@@ -1,10 +1,10 @@
 {
-  "version": "1.15.0",
+  "version": "1.16.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.15.0.zip",
-  "size": 1064752,
-  "sha256": "5d5a3c3a5135976f80e0093f22df2bed49ba98162b87ea4dbdae40b227b04f84",
-  "signature": "kMGv6gJLvqhMjyqcipQuSKaINdflLgu3QLy5kzHF13JRdYdpc1xq2eUb05M+OYMFTBOpSgqIOqO93sBqhe4ZCg==",
-  "notes": "Calendar is the only thing on the Calendar page; its heading shows the dates you're looking at",
-  "publishedAt": "2026-12-18T17:58:52.228Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.16.0.zip",
+  "size": 1068122,
+  "sha256": "d96a413c8546042e84d978f0a236964fa955a6b34f19067a0cf6ea32a1e97a03",
+  "signature": "KACgOd2FEhNR/oBLeht382BHHCZdCbAdn85OATDBKIs19gudGeDEm2gfnmAsWbyZAUThQ16EVLSt2GOl680gDw==",
+  "notes": "Planning Center shows one box per service with its to-do list, and each person chooses what they see.",
+  "publishedAt": "2026-12-20T01:59:22.655Z"
 }

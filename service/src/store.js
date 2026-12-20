@@ -5,11 +5,12 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const empty = () => ({
-  pco: null, // { accessToken, refreshToken, expiresAt, personId, organizationId, organizationName, name }
+  pco: null, // legacy single connection; moved into pcoAccounts on load
+  pcoAccounts: {}, // personId -> { accessToken, refreshToken, expiresAt, personId, organizationId, organizationName, name }
   google: null, // { refreshToken, accessToken, expiresAt, email }
   slack: null, // { token, userId, teamId, teamName }
-  pairCodes: [], // { codeHash, kinds: ['pco'] | ['email','planner'], expiresAt }
-  devices: [], // { tokenHash, kind: 'pco'|'email'|'planner'|'slack', createdAt }
+  pairCodes: [], // { codeHash, kinds: ['pco'] | ['email','planner'], account?, expiresAt }
+  devices: [], // { tokenHash, kind: 'pco'|'email'|'planner'|'slack', account?, createdAt }
   planner: { revision: 0, data: null, updatedAt: null },
   oauthStates: [], // { state, provider, expiresAt }
 });
@@ -28,6 +29,15 @@ export class Store {
       this.state = { ...empty(), ...JSON.parse(readFileSync(this.file, 'utf8')) };
     } catch {
       this.state = empty();
+    }
+    this.state.pcoAccounts ||= {};
+    // Before each person had their own Planning Center, one connection was shared by every device.
+    const legacy = this.state.pco;
+    if (legacy) {
+      const id = String(legacy.personId || 'owner');
+      this.state.pcoAccounts[id] = { ...legacy, personId: id };
+      for (const d of this.state.devices) if (d.kind === 'pco' && !d.account) d.account = id;
+      this.state.pco = null;
     }
   }
 
@@ -59,9 +69,14 @@ export class Store {
   }
 
   // A one-time code shown after sign-in. Each kind it covers can be redeemed once.
-  createPairCode(kinds) {
+  createPairCode(kinds, account = null) {
     const code = newPairCode();
-    this.state.pairCodes.push({ codeHash: hash(code), kinds: [...kinds], expiresAt: Date.now() + 15 * 60 * 1000 });
+    this.state.pairCodes.push({
+      codeHash: hash(code),
+      kinds: [...kinds],
+      ...(account ? { account } : {}),
+      expiresAt: Date.now() + 15 * 60 * 1000,
+    });
     this.save();
     return code;
   }
@@ -72,7 +87,12 @@ export class Store {
     if (!entry || !entry.kinds.includes(kind)) return null;
     entry.kinds = entry.kinds.filter((k) => k !== kind);
     const token = newToken();
-    this.state.devices.push({ tokenHash: hash(token), kind, createdAt: new Date().toISOString() });
+    this.state.devices.push({
+      tokenHash: hash(token),
+      kind,
+      ...(entry.account ? { account: entry.account } : {}),
+      createdAt: new Date().toISOString(),
+    });
     this.save();
     return token;
   }
@@ -83,8 +103,8 @@ export class Store {
     return this.state.devices.find((d) => d.tokenHash === tokenHash && d.kind === kind) || null;
   }
 
-  removeDevices(kind) {
-    this.state.devices = this.state.devices.filter((d) => d.kind !== kind);
+  removeDevices(kind, account = null) {
+    this.state.devices = this.state.devices.filter((d) => d.kind !== kind || (account && d.account !== account));
     this.save();
   }
 }
