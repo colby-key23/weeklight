@@ -1,10 +1,10 @@
 {
-  "version": "1.19.2",
+  "version": "1.20.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.19.2.zip",
-  "size": 1075756,
-  "sha256": "4014a633b5df9841a8259ad803a9e1157a353a5c4f9914d365a5f298853ea71e",
-  "signature": "42NhHcJNmqn2XJt6Ulme+RfZk+b+t6+xijyBs5JrDFzWhqApqKevy/xFhL8lSo/xUGrRcUSLbf7FsCK4eMdWCA==",
-  "notes": "The Weeklight logo gets the same glass shine as the sidebar tabs.",
-  "publishedAt": "2026-12-20T04:42:28.017Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.20.0.zip",
+  "size": 1076546,
+  "sha256": "8e2a1b4788c3b38bda49d343231f161ea088cff9a7557434eb4ce9370da64f81",
+  "signature": "jaI/+b2ah/pTYdQw4PWFE3JzwqDkYURfpGkpxIoCUIKoN7EexKsV0hAhtBFFvkom2F/DoWaYmXzPgJafv0VJDw==",
+  "notes": "Your calendar, tasks and color choice now sync through your Weeklight sign-in, so every device you sign in on shows the same thing.",
+  "publishedAt": "2026-12-20T05:02:44.857Z"
 }

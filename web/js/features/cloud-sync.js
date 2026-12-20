@@ -1,9 +1,13 @@
+// Keeps each person's calendar, tasks and settings the same on all their devices.
+// Data is saved in the Weeklight service under the person's staff sign-in
+// (their church Google account), so signing in on a new phone brings it all along.
 (() => {
   const SERVICE = window.WEEKLIGHT_CONFIG.serviceOrigin;
   if (!SERVICE) return;
-  const TOKEN_KEY = 'weeklight-planner-device-token-v1';
-  const BASE_KEY = 'weeklight-cloud-sync-base-v1';
-  const REVISION_KEY = 'weeklight-cloud-sync-revision-v1';
+  const BASE_KEY = 'weeklight-cloud-sync-base-v2';
+  const REVISION_KEY = 'weeklight-cloud-sync-revision-v2';
+  const OWNER_KEY = 'weeklight-cloud-sync-owner-v2'; // staff id whose data is on this device
+  const POLL_MS = 15000;
   const KEYS = [
     'weeklight-planner-v1',
     'weeklight-weekly-tasks-v1',
@@ -14,7 +18,15 @@
     'weeklight-email-trash-v1',
     'weeklight-multi-day-events-v1',
     'weeklight-new-songs-v1',
+    'weeklight-pco-checks-done-v1',
+    'weeklight-color-v1',
+    'weeklight-white-style-v1',
   ];
+  // Settings saved as plain text rather than JSON.
+  const RAW_KEYS = new Set(['weeklight-color-v1', 'weeklight-white-style-v1']);
+  // The single-owner sync this replaced. Its pairing is forgotten on this device.
+  for (const key of ['weeklight-planner-device-token-v1', 'weeklight-cloud-sync-base-v1', 'weeklight-cloud-sync-revision-v1'])
+    localStorage.removeItem(key);
   const schoolIds = new Set([
     'seed-mon-paper',
     'seed-mon-discussion',
@@ -29,7 +41,6 @@
   let applying = false;
   let busy = false;
   let queued = false;
-  let poll = null;
 
   function readJson(key, fallback) {
     try {
@@ -38,19 +49,15 @@
       return fallback;
     }
   }
-  function snapshot() {
-    const data = {};
-    for (const key of KEYS) {
-      const value = localStorage.getItem(key);
-      if (value !== null) data[key] = value;
-    }
-    return data;
-  }
   function encodeSnapshot() {
     const data = {};
     for (const key of KEYS) {
       const value = localStorage.getItem(key);
       if (value === null) continue;
+      if (RAW_KEYS.has(key)) {
+        data[key] = value;
+        continue;
+      }
       try {
         data[key] = JSON.parse(value);
       } catch {
@@ -98,13 +105,15 @@
       localStorage.setItem(REVISION_KEY, String(revision));
     } catch {}
   }
+  const staffToken = () => window.WeeklightStaff?.token() || '';
+  const myId = () => window.WeeklightStaff?.me()?.id || '';
   function hasToken() {
-    return Boolean(localStorage.getItem(TOKEN_KEY));
+    return Boolean(staffToken() && myId());
   }
   async function api(method = 'GET', body) {
-    const headers = new Headers({ Authorization: 'Bearer ' + localStorage.getItem(TOKEN_KEY) });
+    const headers = new Headers({ Authorization: 'Bearer ' + staffToken() });
     if (body) headers.set('Content-Type', 'application/json');
-    const response = await fetch(SERVICE + '/api/planner/state', {
+    const response = await fetch(SERVICE + '/api/me/planner', {
       method,
       headers,
       body: body ? JSON.stringify(body) : undefined,
@@ -173,7 +182,8 @@
     window.WeeklightSyncApplying = true; // tells undo history these changes came from another device
     try {
       for (const key of KEYS) {
-        if (Object.hasOwn(data || {}, key) && data[key] !== undefined) localStorage.setItem(key, JSON.stringify(data[key]));
+        if (Object.hasOwn(data || {}, key) && data[key] !== undefined)
+          localStorage.setItem(key, RAW_KEYS.has(key) ? String(data[key]) : JSON.stringify(data[key]));
         else localStorage.removeItem(key);
       }
     } finally {
@@ -225,6 +235,7 @@
       push();
     }, 700);
   }
+  let reloadAfterSync = false; // set after clearing another person's data off this device
   async function syncFromCloud() {
     if (!hasToken() || busy) return;
     busy = true;
@@ -246,14 +257,14 @@
           const result = await api('PUT', { revision: remote.revision, data: sanitized });
           persistMeta(sanitized, result.revision);
         } else persistMeta(remote.data, remote.revision);
-        if (changed) window.location.reload();
+        if (changed || reloadAfterSync) window.location.reload();
       } else {
         const data = cleanData(encodeSnapshot());
         const changed = JSON.stringify(data) !== JSON.stringify(encodeSnapshot());
         if (changed) applyData(data);
         const result = await api('PUT', { revision: 0, data });
         persistMeta(data, result.revision);
-        if (changed) window.location.reload();
+        if (changed || reloadAfterSync) window.location.reload();
       }
     } catch (error) {
       window.WeeklightPlanner?.toast(error.message || 'Couldn’t sync Weeklight');
@@ -266,33 +277,67 @@
     originalSet.call(this, key, value);
     if (this === localStorage && KEYS.includes(String(key))) schedulePush();
   };
-  window.addEventListener('weeklight-planner-paired', () => {
-    revision = 0;
-    syncFromCloud();
-    startPolling();
-  });
+
+  // A reload to show another device's changes waits while someone is typing in a
+  // window or dragging a block.
+  const midEdit = () => Boolean(document.querySelector('dialog[open], .is-dragging'));
+
+  async function checkForChanges() {
+    if (document.visibilityState !== 'visible' || busy || !hasToken() || midEdit()) return;
+    try {
+      const remote = await api();
+      if (Number(remote.revision) > revision) await syncFromCloud();
+    } catch (error) {
+      if (error.status === 401) window.WeeklightStaff?.refreshMe();
+    }
+  }
+  let poll = null;
   function startPolling() {
     if (poll) return;
-    poll = setInterval(async () => {
-      if (document.visibilityState === 'visible' && !busy && hasToken()) {
-        try {
-          const remote = await api();
-          if (Number(remote.revision) > revision) {
-            persistMeta(base, revision);
-            await syncFromCloud();
-          }
-        } catch {}
-      }
-    }, 30000);
+    poll = setInterval(checkForChanges, POLL_MS);
   }
-  const token = hasToken();
-  const syncDot = document.querySelector('.sync-mark');
-  if (syncDot && token) {
-    const textNode = [...syncDot.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
-    if (textNode) textNode.nodeValue = ' Synced across your devices';
+  function stopPolling() {
+    clearInterval(poll);
+    poll = null;
   }
-  if (token) {
+  document.addEventListener('visibilitychange', checkForChanges);
+  window.addEventListener('online', checkForChanges);
+  window.addEventListener('focus', checkForChanges);
+
+  function showSynced(on) {
+    const syncDot = document.querySelector('.sync-mark');
+    const textNode = syncDot && [...syncDot.childNodes].find((node) => node.nodeType === Node.TEXT_NODE);
+    if (!textNode) return;
+    if (!syncDot.dataset.offlineText) syncDot.dataset.offlineText = textNode.nodeValue;
+    textNode.nodeValue = on ? ' Synced across your devices' : syncDot.dataset.offlineText;
+  }
+
+  // Starts syncing for whoever is signed in. When a different person signs in on
+  // this device, the last person's data is cleared first so it never mixes into theirs.
+  function start() {
+    if (!hasToken()) {
+      stopPolling();
+      showSynced(false);
+      return;
+    }
+    const owner = localStorage.getItem(OWNER_KEY);
+    if (owner && owner !== myId()) {
+      applyData({});
+      persistMeta({}, 0);
+      reloadAfterSync = true;
+    }
+    if (owner !== myId()) originalSet.call(localStorage, OWNER_KEY, myId());
+    showSynced(true);
     syncFromCloud();
     startPolling();
   }
+  let startedFor = null;
+  window.addEventListener('weeklight-staff-changed', () => {
+    const id = hasToken() ? myId() : null;
+    if (id === startedFor) return;
+    startedFor = id;
+    start();
+  });
+  startedFor = hasToken() ? myId() : null;
+  start();
 })();
