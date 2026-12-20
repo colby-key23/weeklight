@@ -16,7 +16,10 @@
 //   ("Confession and Absolution - 2"); elsewhere when text is filled in (different from the template's).
 // Welcome (Welcome or Stationary Slides): done when its text differs from the template's starting text.
 // Teams: done when nobody is still needed, nobody is waiting to accept, and someone accepted.
-// Due: two weeks before. Contemporary readings: the Monday before. Sermon slides: the Wednesday before.
+// Due (Colby, 2026-12-20), counted back from the service day, Mid-Week included:
+//   Servants: the Thursday before. Confession and Creed: the Monday before.
+//   Sermon slides: the Wednesday before. Contemporary readings: the Monday before.
+//   Everything else: the Thursday two weeks before (Thursday, Dec 31 for Sunday, Jan 10).
 
 const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -41,6 +44,14 @@ export function mondayBefore(serviceDate) {
   const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 Sunday … 6 Saturday
   return shift(serviceDate, -((dow - 1 + 7) % 7 || 7));
 }
+
+// The Thursday before the service, and the Thursday a week before that.
+export function thursdayBefore(serviceDate) {
+  const [y, m, d] = serviceDate.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return shift(serviceDate, -((dow - 4 + 7) % 7 || 7));
+}
+export const thursdayTwoWeeksBefore = (serviceDate) => shift(thursdayBefore(serviceDate), -7);
 
 // The Wednesday before the service (a week earlier when the service itself is on a Wednesday).
 export function wednesdayBefore(serviceDate) {
@@ -160,7 +171,7 @@ const countDetail = (done, total, word) => (total === 1 ? null : `${done} of ${t
 export function tasksForPlan({ serviceType, serviceDate, items, people, needed, teamNames = [], starters = new Map() }) {
   if (!serviceDate) return { elements: [], teams: [] };
   const kind = ruleSetFor(serviceType);
-  const early = twoWeeksBefore(serviceDate);
+  const early = thursdayTwoWeeksBefore(serviceDate);
   const monday = mondayBefore(serviceDate);
   const lateKind = kind === 'contemporary';
   const byGroup = new Map();
@@ -195,10 +206,10 @@ export function tasksForPlan({ serviceType, serviceDate, items, people, needed, 
       }));
     } else if (key === 'creed') {
       if (kind === 'traditional' || kind === 'midweek') {
-        elements.push(line(key, serviceType, early, { done: false, manual: true, detail: '' }));
+        elements.push(line(key, serviceType, monday, { done: false, manual: true, detail: '' }));
       } else {
         const placeholder = list.some((i) => /^creed$/i.test(text(i.title)));
-        elements.push(line(key, serviceType, early, {
+        elements.push(line(key, serviceType, monday, {
           done: !placeholder,
           detail: placeholder ? '“Creed” is still the placeholder' : 'Chosen',
         }));
@@ -206,7 +217,7 @@ export function tasksForPlan({ serviceType, serviceDate, items, people, needed, 
     } else if (key === 'confession' || key === 'greeting') {
       const byTitle = kind === 'traditional';
       const done = list.filter((i) => (byTitle ? dashNumber(i.title) : hasOwnText(i, starters))).length;
-      elements.push(line(key, serviceType, early, {
+      elements.push(line(key, serviceType, key === 'confession' ? monday : early, {
         done: done === list.length,
         detail:
           done === list.length
@@ -220,10 +231,10 @@ export function tasksForPlan({ serviceType, serviceDate, items, people, needed, 
       elements.push(line(key, serviceType, early, { done, detail: done ? 'Ready' : 'Text not filled in yet' }));
     }
   }
-  return { elements, teams: teamsFor(teamNames, people, needed, early) };
+  return { elements, teams: teamsFor(teamNames, people, needed, thursdayBefore(serviceDate)) };
 }
 
-function teamsFor(teamNames, people, needed, early) {
+function teamsFor(teamNames, people, needed, due) {
   const names = [];
   const add = (name) => {
     const clean = text(name) || 'Other';
@@ -251,7 +262,7 @@ function teamsFor(teamNames, people, needed, early) {
       key: `team:${name.toLowerCase()}`,
       group: name,
       title: name,
-      due: early,
+      due,
       done: accepted > 0 && waiting === 0 && open === 0,
       detail: parts.join(' · ') || 'Nobody scheduled yet',
     };
