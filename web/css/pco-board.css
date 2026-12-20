@@ -298,3 +298,105 @@
     margin-left: 0;
   }
 }
+
+/* Minimal layout: no card around the page, one quiet toolbar, status and disconnect in a footer line. */
+:root .pco-services-panel.pco-minimal {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.pco-minimal .pco-toolbar {
+  margin: 0 0 14px;
+}
+.pco-minimal .pco-view-controls {
+  width: 100%;
+  gap: 8px;
+}
+.pco-minimal .pco-filters {
+  margin-right: auto;
+}
+.pco-icon-button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--hairline-soft, rgba(255, 255, 255, 0.07));
+  border-radius: 50%;
+  background: var(--glass-row, rgba(255, 255, 255, 0.05));
+  color: var(--label-2, #aaa);
+  font-size: 15px;
+  cursor: pointer;
+}
+.pco-icon-button:hover {
+  background: var(--glass-hover, rgba(255, 255, 255, 0.1));
+  color: var(--label, #fff);
+}
+.pco-icon-button:disabled {
+  opacity: 0.5;
+}
+.pco-minimal .pco-choose {
+  height: 34px;
+}
+.pco-minimal .pco-summary {
+  display: block;
+  margin: 0 0 10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--label-2, #aaa);
+  font-size: 12px;
+}
+.pco-minimal .pco-summary b {
+  font: inherit;
+  font-weight: 650;
+}
+.pco-minimal .pco-state {
+  min-height: 0;
+  padding: 28px 16px;
+}
+.pco-picker-head .pco-hide-done {
+  margin-left: auto;
+  align-self: center;
+}
+.pco-picker-head > div {
+  flex: 1;
+}
+.pco-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 0;
+  color: var(--label-3, #888);
+  font-size: 11px;
+}
+.pco-foot .pco-status,
+:root .pco-foot .pco-status,
+:root .pco-foot .pco-status.is-connected {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: inherit;
+}
+.pco-foot .pco-message {
+  min-height: 0;
+  margin: 0;
+  color: inherit;
+  font-size: inherit;
+}
+.pco-foot .pco-disconnect {
+  margin-left: auto;
+  padding: 0;
+  font-size: 11px;
+  color: var(--label-3, #888);
+}
+.pco-foot .pco-disconnect:hover {
+  color: var(--ios-red, #ff453a);
+}
+.nav-logo {
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 4px;
+}
