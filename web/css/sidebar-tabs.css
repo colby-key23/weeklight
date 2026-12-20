@@ -1,0 +1,105 @@
+/* Shorter sidebar (sidebar-tabs.js) */
+
+/* Schedule colors only while the Calendar is open */
+.sidebar:not(.on-calendar) .schedule-colors-part,
+.sidebar:not(.on-calendar) .legend {
+  display: none;
+}
+
+/* Messages tab stands out */
+.nav-item.nav-messages {
+  font-weight: 700;
+  color: #fff;
+}
+.nav-item.nav-messages .nav-icon {
+  width: 26px;
+  height: 26px;
+  margin-left: -4px;
+  margin-right: -4px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  background: linear-gradient(145deg, var(--accent-light, #a78bfa), var(--accent, #7c3aed));
+  color: #fff;
+  box-shadow: 0 3px 10px rgba(var(--accent-rgb, 124, 58, 237), 0.45);
+}
+.nav-item.nav-messages .nav-icon svg {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+.nav-item.nav-messages.selected .nav-icon {
+  color: #fff;
+}
+.nav-item .request-count-pill {
+  margin-left: 6px;
+  background: var(--accent, #7c3aed);
+}
+.nav-item .nav-count[hidden],
+.nav-item .nav-count.hidden + .request-count-pill {
+  margin-left: auto;
+}
+.nav-item .nav-count[hidden] {
+  display: none;
+}
+
+/* Tasks page: merged sections */
+.tasks-merged #overall-task-list > .task-section:nth-of-type(2) {
+  display: none; /* repeating tasks now show once, in the Weekly tasks section */
+}
+.tasks-merged-section {
+  margin-top: 34px;
+}
+.tasks-merged-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.tasks-merged-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+.tasks-merged-section .weekly-tasks-panel {
+  margin: 0;
+}
+.tasks-merged-section .weekly-tasks-panel .panel-head {
+  display: none;
+}
+
+/* Requests box at the top of Messages: compact, and empty parts hide */
+#requests-view.requests-in-messages {
+  min-height: 0;
+  padding-bottom: 0;
+}
+#requests-view.requests-in-messages .page-heading {
+  align-items: center;
+  margin-bottom: 12px;
+}
+#requests-view.requests-in-messages .page-heading .eyebrow,
+#requests-view.requests-in-messages .subheading,
+#requests-view.requests-in-messages .dm-requests-panel .panel-head,
+#requests-view.requests-in-messages .dm-requests-panel .pco-intro,
+#requests-view.requests-in-messages .dm-req-signin,
+#requests-view.requests-in-messages .pco-message:empty,
+#requests-view.requests-in-messages .pco-empty,
+#requests-view.requests-in-messages .empty-state {
+  display: none;
+}
+#requests-view.requests-in-messages .page-heading h1 {
+  font-size: 22px;
+}
+#requests-view.requests-in-messages .dm-requests-panel:not(:has(.gmail-candidate)),
+#requests-view.requests-in-messages .request-list:not(:has(.request-card)) {
+  display: none;
+}
+#requests-view.requests-in-messages + #messages-view {
+  padding-top: 8px;
+}
+#requests-view.requests-in-messages:not(:has(.request-card, .gmail-candidate)) .page-heading h1::after {
+  content: '  ·  none waiting';
+  font-size: 14px;
+  font-weight: 500;
+  opacity: 0.55;
+}

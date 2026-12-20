@@ -149,6 +149,7 @@
   }
 
   window.addEventListener('weeklight-staff-changed', check);
+  window.addEventListener('weeklight-requests-check', check);
   window.addEventListener('weeklight-email-trash-changed', render);
   document.querySelector('.nav-item[data-view="requests"]')?.addEventListener('click', () => setTimeout(check, 0));
   setInterval(() => {

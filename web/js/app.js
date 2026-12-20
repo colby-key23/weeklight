@@ -635,6 +635,8 @@ document
   .querySelectorAll('.nav-item')
   .forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
 function setView(view) {
+  // Weekly tasks, send-by reminders and yearly goals now live on the Tasks page.
+  view = { weekly: 'goals', reminders: 'goals', yearly: 'goals' }[view] || view;
   document.querySelectorAll('.content').forEach((c) => c.classList.add('hidden'));
   document.getElementById(view === 'calendar' ? 'calendar-view' : `${view}-view`).classList.remove('hidden');
   document
@@ -643,7 +645,7 @@ function setView(view) {
   document.getElementById('crumb-view').textContent =
     {
       calendar: 'Calendar',
-      goals: 'To-do list',
+      goals: 'Tasks',
       yearly: '2027 goals',
       reminders: 'Send-by reminders',
       weekly: 'Weekly tasks',

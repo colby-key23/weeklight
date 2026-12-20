@@ -343,7 +343,15 @@
     localStorage.setItem(NOTICE_KEY, notice);
     window.location.reload();
   });
-  window.WeeklightRequests = Object.freeze({ approve: approveRequest });
+  window.WeeklightRequests = Object.freeze({
+    approve: approveRequest,
+    // Show the requests box without switching pages (used inside Messages).
+    showInline: () => {
+      showingTrash = false;
+      view.classList.remove('hidden');
+      render();
+    },
+  });
 
   function render() {
     const queue = readRequests();
