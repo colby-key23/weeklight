@@ -56,7 +56,7 @@ test('traditional groups and rules', () => {
   assert.equal(by.creed.manual, true);
   assert.equal(by.confession.done, true, 'dash and number in the title');
   assert.equal(by.greeting.done, false, 'Greeting still needs its number');
-  assert.equal(by.readings.due, '2026-12-17');
+  assert.equal(by.readings.due, '2026-12-24');
   assert.equal(by.confession.due, '2026-12-28');
   assert.equal(by.creed.due, '2026-12-28');
   assert.equal(by.sermon.due, '2026-12-30');
