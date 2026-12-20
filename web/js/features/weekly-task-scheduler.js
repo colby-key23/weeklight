@@ -89,7 +89,8 @@
     }
     return null;
   };
-  const categoryFor = (title) =>
+  const categoryFor = (title) => (window.WeeklightLabels?.pick || ((v) => v))(guessFor(title));
+  const guessFor = (title) =>
     /worship|sermon|service|liturgy|song|music/i.test(title)
       ? 'sage'
       : /send|email|servant|schedule|call|follow.?up/i.test(title)

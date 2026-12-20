@@ -125,10 +125,10 @@
     lockedScheduleSnapshot = lockInput.checked ? dateAndDuration.map((input) => input.value) : null;
     applyLockState();
   });
-  // Choosing "Meetings & admin" locks the block automatically. Switching away undoes an automatic lock.
+  // Choosing the Meetings label locks the block automatically. Switching away undoes an automatic lock.
   let autoLocked = false;
   form.elements.category.addEventListener('change', () => {
-    if (form.elements.category.value === 'blue') {
+    if ((window.WeeklightLabels ? window.WeeklightLabels.isLock(form.elements.category.value) : form.elements.category.value === 'blue')) {
       if (!lockInput.checked) {
         lockInput.checked = true;
         autoLocked = true;
@@ -197,7 +197,7 @@
       dateInput.value = clickedDate || today();
       form.elements.repeat.value = 'none';
       form.elements.duration.value = '60';
-      lockInput.checked = form.elements.category.value === 'blue';
+      lockInput.checked = (window.WeeklightLabels ? window.WeeklightLabels.isLock(form.elements.category.value) : form.elements.category.value === 'blue');
       autoLocked = lockInput.checked;
     }
     applyLockState();

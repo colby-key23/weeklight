@@ -71,48 +71,7 @@
     }
   } catch {}
 
-  const palette = [
-    { value: 'sage', label: 'Worship planning' },
-    { value: 'blue', label: 'Meetings & admin' },
-    { value: 'plum', label: 'Focus work' },
-    { value: 'amber', label: 'Personal / buffer' },
-    { value: 'teal', label: 'Music & creative' },
-    { value: 'sky', label: 'Media & tech' },
-    { value: 'rose', label: 'Communication & follow-up' },
-    { value: 'coral', label: 'Planning & preparation' },
-  ];
-
-  const colorSelect = document.querySelector('#block-form select[name="category"]');
-  if (colorSelect) {
-    for (const item of palette) {
-      if (![...colorSelect.options].some((option) => option.value === item.value)) {
-        colorSelect.add(new Option(item.label, item.value));
-      }
-    }
-  }
-
-  const sidebar = document.getElementById('sidebar');
-  const colorHeading = [...(sidebar?.querySelectorAll('.side-label') || [])].find(
-    (el) => el.textContent.trim() === 'SCHEDULE COLORS',
-  );
-  if (colorHeading) {
-    let sibling = colorHeading.nextElementSibling;
-    while (sibling?.classList.contains('legend')) {
-      const next = sibling.nextElementSibling;
-      sibling.remove();
-      sibling = next;
-    }
-    const fragment = document.createDocumentFragment();
-    for (const item of palette) {
-      const row = document.createElement('div');
-      row.className = 'legend';
-      const dot = document.createElement('span');
-      dot.className = `dot ${item.value}`;
-      row.append(dot, document.createTextNode(item.label));
-      fragment.append(row);
-    }
-    colorHeading.after(fragment);
-  }
+  // Schedule labels (sidebar list and the Color dropdown) are built by schedule-labels.js.
 
   // Use the visible Cancel control to dismiss dialogs, and remove the redundant X.
   document.querySelectorAll('.modal .close-button').forEach((button) => button.remove());

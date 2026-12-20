@@ -21,6 +21,7 @@
     'weeklight-pco-checks-done-v1',
     'weeklight-color-v1',
     'weeklight-white-style-v1',
+    'weeklight-schedule-labels-v1',
   ];
   // Settings saved as plain text rather than JSON.
   const RAW_KEYS = new Set(['weeklight-color-v1', 'weeklight-white-style-v1']);
