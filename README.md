@@ -102,7 +102,7 @@ Then rebuild the Mac app (`mac/build.sh`).
 
 ### Connect
 
-- **Planning Center:** on the calendar page, click *Connect Planning Center*, sign in, copy the 8-letter code and paste it into the app.
+- **Planning Center:** each staff member opens the Planning Center page, clicks *Connect Planning Center*, signs in with their own Planning Center account, and pastes the 8-letter code into the app.
 - **Gmail and sync:** in *Request inbox*, click *Connect Gmail*, sign in, and paste the code. The same code also turns on planner sync for that device. Repeat on each device you use.
 
 ## Service API (for reference)
@@ -112,7 +112,7 @@ Then rebuild the Mac app (`mac/build.sh`).
 | `GET /oauth/start`, `GET /oauth/callback` | Planning Center sign-in, shows a one-time code |
 | `POST /api/pair` | Trade a Planning Center code for a device token |
 | `GET /api/services/upcoming` | Upcoming plans across your service types (next 120 days) |
-| `DELETE /api/disconnect` | Disconnect Planning Center on all devices |
+| `DELETE /api/disconnect` | Disconnect this person's Planning Center (other staff stay connected) |
 | `GET /google/oauth/start`, `GET /google/oauth/callback` | Google sign-in, shows a one-time code |
 | `POST /api/email/pair`, `POST /api/planner/pair` | Trade the Google code for Gmail and sync device tokens |
 | `GET /api/email/suggestions` | Direct requests and invitations from the last 4 weeks |
