@@ -16,7 +16,7 @@
 //   ("Confession and Absolution - 2"); elsewhere when text is filled in (different from the template's).
 // Welcome (Welcome or Stationary Slides): done when its text differs from the template's starting text.
 // Teams: done when nobody is still needed, nobody is waiting to accept, and someone accepted.
-// Due: two weeks before. Contemporary readings and the sermon slides: the Monday before.
+// Due: two weeks before. Contemporary readings: the Monday before. Sermon slides: the Wednesday before.
 
 const DAY = 86400000;
 const pad = (n) => String(n).padStart(2, '0');
@@ -40,6 +40,13 @@ export function mondayBefore(serviceDate) {
   const [y, m, d] = serviceDate.split('-').map(Number);
   const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0 Sunday … 6 Saturday
   return shift(serviceDate, -((dow - 1 + 7) % 7 || 7));
+}
+
+// The Wednesday before the service (a week earlier when the service itself is on a Wednesday).
+export function wednesdayBefore(serviceDate) {
+  const [y, m, d] = serviceDate.split('-').map(Number);
+  const dow = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+  return shift(serviceDate, -((dow - 3 + 7) % 7 || 7));
 }
 
 export function ruleSetFor(serviceTypeName) {
@@ -182,7 +189,7 @@ export function tasksForPlan({ serviceType, serviceDate, items, people, needed, 
       }));
     } else if (key === 'sermon') {
       const done = list.every((i) => i.hasSlides);
-      elements.push(line(key, serviceType, lateKind ? monday : early, {
+      elements.push(line(key, serviceType, wednesdayBefore(serviceDate), {
         done,
         detail: done ? 'Slides attached' : 'No .pptx slides on the Sermon yet',
       }));

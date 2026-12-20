@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { elementName, mondayBefore, twoWeeksBefore, localDate, nameKey, ruleSetFor, tasksForPlan } from '../src/pco-checks.js';
+import { wednesdayBefore, elementName, mondayBefore, twoWeeksBefore, localDate, nameKey, ruleSetFor, tasksForPlan } from '../src/pco-checks.js';
 
 const it = (title, itemType = 'item', description = '', extra = {}) => ({ id: title, title, itemType, description, ...extra });
 const byKey = (elements) => Object.fromEntries(elements.map((e) => [e.key, e]));
@@ -9,6 +9,8 @@ test('due dates and service kinds', () => {
   assert.equal(twoWeeksBefore('2027-01-03'), '2026-12-20');
   assert.equal(mondayBefore('2027-01-03'), '2026-12-28');
   assert.equal(mondayBefore('2026-12-23'), '2026-12-21');
+  assert.equal(wednesdayBefore('2027-01-03'), '2026-12-30');
+  assert.equal(wednesdayBefore('2026-12-23'), '2026-12-16');
   assert.equal(localDate('2026-12-20T15:30:00Z', 'America/Phoenix'), '2026-12-20');
   assert.equal(ruleSetFor('Contemporary Service'), 'contemporary');
   assert.equal(ruleSetFor('Blended Worship'), 'blended');
@@ -84,7 +86,7 @@ test('contemporary: creed, confession text, welcome against the template, Monday
   assert.equal(before.readings.done, true, 'text in the details box counts');
   assert.equal(before.readings.due, '2026-12-28');
   assert.equal(before.sermon.done, false);
-  assert.equal(before.sermon.due, '2026-12-28');
+  assert.equal(before.sermon.due, '2026-12-30');
   assert.equal(before.greeting, undefined);
   const after = plan('Greet: Pastor Dan. Announce: Christmas brunch', 'Written responsive confession');
   assert.equal(after.welcome.done, true);
