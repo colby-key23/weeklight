@@ -51,10 +51,11 @@
   const panel = document.createElement('section');
   panel.id = 'pco-services-panel';
   panel.className = 'panel pco-services-panel';
-  panel.innerHTML = `<div class="pco-topline"><div><p class="eyebrow">WORSHIP PLANNING</p><h2>Planning Center Services</h2><p class="pco-intro">Each upcoming service with what still needs to be done. Make changes in Planning Center.</p></div><span class="pco-status" id="pco-status"><i></i> Not connected</span></div>
-    <div class="pco-toolbar"><div class="pco-actions"><a class="secondary-button pco-connect" href="${SERVICE_ORIGIN}/oauth/start">Connect Planning Center</a><button class="secondary-button pco-refresh hidden" id="pco-refresh" type="button">↻ <span>Refresh</span></button><button class="text-button pco-disconnect hidden" id="pco-disconnect" type="button">Disconnect</button></div><div class="pco-view-controls hidden" id="pco-view-controls"><button class="secondary-button pco-choose" id="pco-choose" type="button">☰ <span>Choose what you see</span></button><label class="pco-hide-done"><input type="checkbox" id="pco-hide-done"> Hide finished</label><div class="pco-filters" id="pco-filters" role="group" aria-label="Filter services by date"><button type="button" data-pco-range="7">7 days</button><button type="button" data-pco-range="30" class="active">30 days</button><button type="button" data-pco-range="all">All upcoming</button></div></div></div>
+  panel.innerHTML = `<div class="pco-toolbar"><div class="pco-actions"><a class="secondary-button pco-connect" href="${SERVICE_ORIGIN}/oauth/start">Connect Planning Center</a></div><div class="pco-view-controls hidden" id="pco-view-controls"><div class="pco-filters" id="pco-filters" role="group" aria-label="Filter services by date"><button type="button" data-pco-range="7">7 days</button><button type="button" data-pco-range="30" class="active">30 days</button><button type="button" data-pco-range="all">All</button></div><button class="pco-icon-button" id="pco-refresh" type="button" title="Refresh" aria-label="Refresh">↻</button><button class="secondary-button pco-choose" id="pco-choose" type="button">Filter</button></div></div>
     <form id="pco-pair-form" class="pco-pair-form hidden"><label for="pco-pair-code">One-time code from Planning Center</label><div class="pco-pair-row"><input id="pco-pair-code" maxlength="8" autocomplete="one-time-code" placeholder="Enter code"><button class="small-add" type="submit">Pair device</button></div></form>
-    <p class="pco-message" id="pco-message" role="status" aria-live="polite"></p><div class="pco-service-content" id="pco-service-content"><div class="pco-state"><span class="pco-state-icon">▦</span><b>Connect to see your services</b><span>Your upcoming plans will appear here.</span></div></div>`;
+    <div class="pco-service-content" id="pco-service-content"><div class="pco-state"><b>Connect to see your services</b><span>Your upcoming plans will appear here.</span></div></div>
+    <p class="pco-foot"><span class="pco-status" id="pco-status">Not connected</span><span class="pco-message" id="pco-message" role="status" aria-live="polite"></span><button class="text-button pco-disconnect hidden" id="pco-disconnect" type="button">Disconnect</button></p>`;
+  panel.classList.add('pco-minimal');
   panelHost.append(panel);
 
   const connectLink = panel.querySelector('.pco-connect');
@@ -67,7 +68,6 @@
   const filters = panel.querySelector('#pco-filters');
   const viewControls = panel.querySelector('#pco-view-controls');
   const chooseButton = panel.querySelector('#pco-choose');
-  const hideDoneBox = panel.querySelector('#pco-hide-done');
   let allPlans = [];
   let range = '30';
   let accountName = '';
@@ -197,7 +197,7 @@
       }
       return `<div class="pco-picker-type${on ? ' is-on' : ''}"><label class="pco-pick pco-pick-type"><input type="checkbox" data-pco-type="${esc(type.id)}"${on ? ' checked' : ''}><span>${esc(type.name)}</span><small>${type.count} upcoming</small></label>${inner}</div>`;
     };
-    return `<div class="pco-picker"><div class="pco-picker-head"><div><b>Choose what you see</b><span>Pick a service, then the parts of it you want to keep track of. Only you see your choices.</span></div><button type="button" class="secondary-button" data-pco-picker-close>Done</button></div>${types.map(typeBlock).join('')}</div>`;
+    return `<div class="pco-picker"><div class="pco-picker-head"><div><b>Choose what you see</b><span>Only you see your choices.</span></div><label class="pco-hide-done"><input type="checkbox" data-pco-hide-done${filter.hideDone ? ' checked' : ''}> Hide finished</label><button type="button" class="secondary-button" data-pco-picker-close>Done</button></div>${types.map(typeBlock).join('')}</div>`;
   }
 
   function lineMarkup(row) {
@@ -206,7 +206,7 @@
     const tone = done ? 'is-done' : days < 0 ? 'is-overdue' : days <= 3 ? 'is-soon' : '';
     const sub = [];
     if (kind === 'element' && line.group && line.group.toLowerCase() !== String(line.title).trim().toLowerCase()) sub.push(line.group);
-    if (line.detail) sub.push(line.detail);
+    if (line.detail && !/^Check it off when/.test(line.detail)) sub.push(line.detail);
     let names = '';
     if (kind === 'team') {
       const list = (label, people) => (people && people.length ? `<span><em>${label}:</em> ${esc(people.join(', '))}</span>` : '');
@@ -250,7 +250,6 @@
       button.classList.toggle('active', active);
       button.setAttribute('aria-pressed', String(active));
     });
-    hideDoneBox.checked = Boolean(filter.hideDone);
     const chosen = anyPicked();
     const picker = pickerOpen || !chosen ? pickerMarkup() : '';
     if (!allPlans.length) {
@@ -259,7 +258,7 @@
       return;
     }
     if (!chosen) {
-      content.innerHTML = `<div class="pco-state pco-start"><span class="pco-state-icon">☰</span><b>Choose what you want to see</b><span>Nothing is turned on yet. Pick the services you care about below.</span></div>${picker}`;
+      content.innerHTML = picker;
       return;
     }
     const visible = allPlans
@@ -272,19 +271,23 @@
     const open = allOpenLines();
     const overdue = open.filter((r) => daysUntil(r.line.due) < 0).length;
     const thisWeek = open.filter((r) => daysUntil(r.line.due) >= 0 && daysUntil(r.line.due) <= 7).length;
-    const summary = `<div class="pco-summary${overdue ? ' has-overdue' : ''}">${
-      overdue ? `<b>${overdue} overdue</b>` : '<b>Nothing overdue</b>'
-    }<span>${thisWeek} due in the next 7 days · ${open.length} open in all</span></div>`;
-    const rangeText = range === '7' ? 'Next 7 days' : range === '30' ? 'Next 30 days' : 'All upcoming';
+    const parts = [];
+    if (overdue) parts.push(`<b>${overdue} overdue</b>`);
+    if (thisWeek) parts.push(`${thisWeek} due this week`);
+    const summary = parts.length ? `<p class="pco-summary${overdue ? ' has-overdue' : ''}">${parts.join(' · ')}</p>` : '';
     const list = visible.length
       ? `<div class="pco-board">${visible.map(serviceCard).join('')}</div>`
-      : `<div class="pco-state"><span class="pco-state-icon">◷</span><b>No services in this view</b><span>Try a wider date range or turn on more services.</span></div>`;
-    content.innerHTML = `${picker}${summary}<div class="pco-results-head"><div><b>${visible.length} ${visible.length === 1 ? 'service' : 'services'}</b><span>${rangeText}</span></div></div>${list}`;
+      : `<div class="pco-state"><b>No services in this view</b><span>Try a wider date range or turn on more services.</span></div>`;
+    content.innerHTML = `${picker}${summary}${list}`;
   }
 
   content.addEventListener('change', (event) => {
     const box = event.target;
-    if (box.dataset.pcoTick) {
+    if ('pcoHideDone' in box.dataset) {
+      filter.hideDone = box.checked;
+      saveFilter();
+      renderPlans();
+    } else if (box.dataset.pcoTick) {
       const ticks = readTicks();
       if (box.checked) ticks[box.dataset.pcoTick] = Date.now();
       else delete ticks[box.dataset.pcoTick];
@@ -347,7 +350,7 @@
       );
   }
   function showConnected(connected) {
-    status.innerHTML = `<i></i>${connected ? (accountName ? `Connected as ${esc(accountName)}` : 'Connected') : 'Not connected'}`;
+    status.textContent = connected ? (accountName ? `Connected as ${accountName}` : 'Connected') : 'Not connected';
     status.classList.toggle('is-connected', connected);
     connectLink.classList.toggle('hidden', connected);
     pairForm.classList.toggle('hidden', connected);
@@ -424,11 +427,7 @@
     renderPlans();
     if (pickerOpen) content.querySelector('.pco-picker')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   });
-  hideDoneBox.addEventListener('change', () => {
-    filter.hideDone = hideDoneBox.checked;
-    saveFilter();
-    renderPlans();
-  });
+
   disconnectButton.addEventListener('click', async () => {
     if (!confirm('Disconnect your Planning Center from Weeklight? Other staff stay connected.')) return;
     try {

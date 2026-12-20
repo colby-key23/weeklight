@@ -132,7 +132,7 @@ function elementFor(item, ruleSet, early, monday) {
     due: lateDue,
     done: false,
     manual: true,
-    detail: firstLine(item.description) || 'Check it off when it’s ready',
+    detail: firstLine(item.description),
   };
 }
 
