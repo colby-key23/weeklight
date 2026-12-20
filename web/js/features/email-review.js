@@ -184,7 +184,8 @@
   const niceDate = (key) =>
     new Date(`${key}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
   const guessCategory = (text) =>
-    /worship|service|rehearsal|church|liturg|song|band|choir/i.test(text) ? 'sage' : 'rose';
+    labelFor(/worship|service|rehearsal|church|liturg|song|band|choir/i.test(text) ? 'sage' : 'rose');
+  const labelFor = (guess) => (window.WeeklightLabels?.pick || ((v) => v))(guess);
   const readTaskState = () => {
     try {
       const v = JSON.parse(localStorage.getItem(TASK_KEY) || 'null') || {};
@@ -284,7 +285,7 @@
         day,
         start: request.start,
         end: request.end,
-        category: /meeting|call|zoom|interview|1:1/i.test(title) ? 'blue' : guessCategory(`${title} ${notes}`),
+        category: /meeting|call|zoom|interview|1:1/i.test(title) ? labelFor('blue') : guessCategory(`${title} ${notes}`),
         notes,
       });
       writePlanner(planner);
@@ -454,9 +455,11 @@
             date: parsed.date || new Date().toLocaleDateString('en-CA'),
             start: parsed.start || '',
             end: parsed.end || '',
-            category: /worship|service|rehearsal|church/i.test((parsed.title || '') + ' ' + (parsed.notes || ''))
-              ? 'sage'
-              : 'blue',
+            category: labelFor(
+              /worship|service|rehearsal|church/i.test((parsed.title || '') + ' ' + (parsed.notes || ''))
+                ? 'sage'
+                : 'blue',
+            ),
             notes: parsed.notes || suggestion.body || suggestion.snippet || '',
             emailUrl: suggestion.url || item.emailUrl || '',
             createdAt: new Date().toISOString(),

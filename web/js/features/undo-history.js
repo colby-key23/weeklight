@@ -4,7 +4,7 @@
 // It works by remembering what the planner looked like just before each change the person makes,
 // so it covers every feature that saves blocks, including ones that reload the page afterwards.
 (() => {
-  const TRACKED = ['weeklight-planner-v1', 'weeklight-weekly-tasks-v1', 'weeklight-multi-day-events-v1'];
+  const TRACKED = ['weeklight-planner-v1', 'weeklight-weekly-tasks-v1', 'weeklight-multi-day-events-v1', 'weeklight-schedule-labels-v1'];
   const PLANNER_KEY = 'weeklight-planner-v1';
   const STACK_KEY = 'weeklight-undo-history-v1';
   const LIMIT = 30;

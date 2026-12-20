@@ -123,7 +123,7 @@
         date: null,
         start: '10:00',
         end: '11:00',
-        category: 'sage',
+        category: window.WeeklightLabels?.pick('sage') || 'sage',
         notes: 'Weekly focus block: upload sermons, send out servants, and check MP3 + sheet music.',
         repeat: 'weekly',
         seriesStartDate: startDate,
