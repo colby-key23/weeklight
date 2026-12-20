@@ -89,12 +89,19 @@
   const addDialog = document.createElement('dialog');
   addDialog.className = 'modal';
   addDialog.id = 'overall-task-dialog';
-  addDialog.innerHTML = `<form id="overall-task-form"><div class="modal-top"><div><p class="eyebrow">DUE DATES, WITH ROOM TO WORK</p><h2>Add task</h2></div><button class="close-button" type="button" data-task-add-cancel aria-label="Close">×</button></div><label>Task<input id="overall-task-title" name="title" maxlength="120" required placeholder="What do you need to do?"></label><div class="form-row"><label>Due date<input name="due" type="date" required></label><label>Work time<select name="duration">${DURATIONS}</select></label></div><div class="modal-actions"><button class="secondary-button" type="button" data-task-add-cancel>Cancel</button><button class="primary-button" type="submit">＋ Add task</button></div></form>`;
+  addDialog.innerHTML = `<form id="overall-task-form"><div class="modal-top"><div><p class="eyebrow">DUE DATES, WITH ROOM TO WORK</p><h2>Add task</h2><p class="goal-task-for" hidden></p></div><button class="close-button" type="button" data-task-add-cancel aria-label="Close">×</button></div><input type="hidden" name="goalId"><label>Task<input id="overall-task-title" name="title" maxlength="120" required placeholder="What do you need to do?"></label><div class="form-row"><label>Due date<input name="due" type="date" required></label><label>Work time<select name="duration">${DURATIONS}</select></label></div><div class="modal-actions"><button class="secondary-button" type="button" data-task-add-cancel>Cancel</button><button class="primary-button" type="submit">＋ Add task</button></div></form>`;
   document.body.append(addDialog);
   addDialog.querySelectorAll('[data-task-add-cancel]').forEach((b) => b.addEventListener('click', () => addDialog.close('cancel')));
-  function openAddTask() {
+  // Opened from a Yearly Goals box: the task is attached to that goal.
+  window.addEventListener('weeklight-add-goal-task', (e) => openAddTask(e.detail));
+  function openAddTask(goal) {
     const form = addDialog.querySelector('form');
     form.reset();
+    form.elements.goalId.value = goal?.goalId || '';
+    const forGoal = addDialog.querySelector('.goal-task-for');
+    forGoal.hidden = !goal;
+    forGoal.textContent = goal ? `For yearly goal: ${goal.title}` : '';
+    addDialog.querySelector('h2').textContent = goal ? 'Add task to goal' : 'Add task';
     form.elements.duration.value = '60';
     const t = new Date();
     form.elements.due.value = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
@@ -142,6 +149,12 @@
         String(block.id) === String(task.blockId) &&
         String(block.notes || '').includes(`Weeklight task schedule:${task.id}`),
     );
+  // Small tag naming the yearly goal a task belongs to.
+  const goalTag = (task) => {
+    if (!task.goalId) return '';
+    const goal = (read(PLANNER_KEY, {}).yearlyGoals || []).find((g) => String(g.id) === String(task.goalId));
+    return goal ? `<span class="task-goal-tag" title="Part of a yearly goal">◎ ${esc(goal.title)}</span>` : '';
+  };
   const render = () => {
     const currentWeek = weekKey(),
       completedWeekly = new Set(tasksState.completedByWeek[currentWeek] || []);
@@ -170,7 +183,7 @@
                     : block
                       ? `${dateLabel(block.date)} · ${clock(block.start)}–${clock(block.end)}`
                       : 'Finding a work block…';
-          return `<article class="overall-task-row ${task.scheduleStatus === 'overdue' ? 'task-overdue' : ''}"><label class="overall-task-check"><input type="checkbox" data-task-done="${esc(task.id)}"><span></span></label><div class="overall-task-main"><b>${esc(task.title)}</b><small>${esc(status)}${task.due ? ` · Due ${esc(dateLabel(task.due))}` : ''}</small></div><button type="button" class="task-edit-button" data-task-edit="${esc(task.id)}">Adjust</button><button type="button" class="delete-item" data-task-delete="${esc(task.id)}" aria-label="Delete task">×</button></article>`;
+          return `<article class="overall-task-row ${task.scheduleStatus === 'overdue' ? 'task-overdue' : ''}"><label class="overall-task-check"><input type="checkbox" data-task-done="${esc(task.id)}"><span></span></label><div class="overall-task-main"><b>${esc(task.title)}</b>${goalTag(task)}<small>${esc(status)}${task.due ? ` · Due ${esc(dateLabel(task.due))}` : ''}</small></div><button type="button" class="task-edit-button" data-task-edit="${esc(task.id)}">Adjust</button><button type="button" class="delete-item" data-task-delete="${esc(task.id)}" aria-label="Delete task">×</button></article>`;
         })
         .join('') || '<div class="task-empty">No due-date tasks yet. Press ＋ Add task to schedule one.</div>';
     const weeklyGroups = new Map();
@@ -203,7 +216,7 @@
       const dueCompleted = dueDone
         .map(
           (task) =>
-            `<article class="overall-task-row task-complete"><label class="overall-task-check"><input type="checkbox" data-task-done="${esc(task.id)}" checked><span></span></label><div class="overall-task-main"><b>${esc(task.title)}</b><small>Completed${task.due ? ` · Due ${esc(dateLabel(task.due))}` : ''}</small></div><button type="button" class="delete-item" data-task-delete="${esc(task.id)}" aria-label="Delete task">×</button></article>`,
+            `<article class="overall-task-row task-complete"><label class="overall-task-check"><input type="checkbox" data-task-done="${esc(task.id)}" checked><span></span></label><div class="overall-task-main"><b>${esc(task.title)}</b>${goalTag(task)}<small>Completed${task.due ? ` · Due ${esc(dateLabel(task.due))}` : ''}</small></div><button type="button" class="delete-item" data-task-delete="${esc(task.id)}" aria-label="Delete task">×</button></article>`,
         )
         .join('');
       const weeklyCompleted = [
@@ -273,6 +286,7 @@
       frequency: 'once',
       done: false,
       scheduleStatus: 'pending',
+      ...(form.elements.goalId.value ? { goalId: form.elements.goalId.value } : {}),
     });
     persist();
     form.reset();

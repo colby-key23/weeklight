@@ -53,9 +53,80 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-.yearly-box.done .yearly-box-title {
-  text-decoration: line-through;
-  opacity: 0.55;
+/* Done goals: a filled green check and a soft green box, no line through the text. */
+.yearly-box.done {
+  border-color: rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.14);
+}
+.yearly-box .goal-check {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.6px solid rgba(255, 255, 255, 0.45);
+  background: transparent;
+  display: grid;
+  place-content: center;
+  cursor: pointer;
+}
+.yearly-box .goal-check:checked {
+  border-color: #34d399;
+  background: #34d399;
+}
+.yearly-box .goal-check:checked::after {
+  content: '';
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid #0b1a12;
+  border-width: 0 2.2px 2.2px 0;
+  transform: rotate(45deg);
+}
+.yearly-box[data-yearly-open] {
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+.yearly-box[data-yearly-open]:hover {
+  border-color: rgba(var(--accent-rgb, 124, 58, 237), 0.6);
+}
+.yearly-box[data-yearly-open]:focus-visible {
+  outline: 2px solid var(--accent, #7c3aed);
+  outline-offset: 2px;
+}
+.yearly-box-bar {
+  display: block;
+  width: 100%;
+  height: 4px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.yearly-box-bar i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #34d399;
+}
+.yearly-box-text {
+  flex: 1;
+}
+/* Goal name on tasks that belong to a yearly goal, and in the Add task popup. */
+.task-goal-tag {
+  display: inline-block;
+  margin: 3px 0 2px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--accent-light, #c4b5fd);
+  background: rgba(var(--accent-rgb, 124, 58, 237), 0.16);
+}
+.goal-task-for {
+  margin: 4px 0 0;
+  font-size: 12.5px;
+  color: var(--accent-light, #c4b5fd);
 }
 .yearly-box-meta {
   font-size: 10.5px;
