@@ -1,10 +1,10 @@
 {
-  "version": "1.19.1",
+  "version": "1.19.2",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.19.1.zip",
-  "size": 1075651,
-  "sha256": "c9da257fb504bc4c8cec4f6d3e30487e8f7ca4cb5ba24c82f1556c71cd309463",
-  "signature": "NieKWh4plTsxJGWYe7MB3WwCxKcHeoNrkhZoA03v97WEv0+FZbDuT/Wr3iu7OnEiUpvnbuWLoGAVq8imZ9gwDg==",
-  "notes": "Glass icon tiles in the sidebar: Messages green, Calendar red, Tasks gold, Planning Center blue.",
-  "publishedAt": "2026-12-20T04:35:41.578Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.19.2.zip",
+  "size": 1075756,
+  "sha256": "4014a633b5df9841a8259ad803a9e1157a353a5c4f9914d365a5f298853ea71e",
+  "signature": "42NhHcJNmqn2XJt6Ulme+RfZk+b+t6+xijyBs5JrDFzWhqApqKevy/xFhL8lSo/xUGrRcUSLbf7FsCK4eMdWCA==",
+  "notes": "The Weeklight logo gets the same glass shine as the sidebar tabs.",
+  "publishedAt": "2026-12-20T04:42:28.017Z"
 }
