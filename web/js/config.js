@@ -5,7 +5,7 @@
 // panels. Example: 'https://weeklight.example.com'. While it is empty those
 // panels stay hidden and the planner works fully offline.
 window.WEEKLIGHT_CONFIG = Object.freeze({
-  version: '1.20.0',
+  version: '1.21.0',
   // Oldest Mac app that can run this version of the planner.
   minAppVersion: '1.2.0',
   serviceOrigin: 'https://weeklight-service.onrender.com',

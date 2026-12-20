@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="css/month-view.css" />
     <link rel="stylesheet" href="css/pco-board.css" />
     <link rel="stylesheet" href="css/sidebar-tabs.css" />
+    <link rel="stylesheet" href="css/tidy-tasks-swipe.css" />
     <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
     <title>Weeklight — Work planner</title>
   </head>
@@ -29,7 +30,7 @@
           <span class="nav-icon">▦</span> Calendar
         </button>
         <button class="nav-item" data-view="goals"><span class="nav-icon">◉</span> Weekly goals</button>
-        <button class="nav-item" data-view="yearly"><span class="nav-icon">◎</span> 2027 goals</button>
+        <button class="nav-item" data-view="yearly"><span class="nav-icon">◎</span> Yearly Goals</button>
         <button class="nav-item" data-view="reminders">
           <span class="nav-icon">◷</span> Send-by reminders
           <span class="nav-count" id="reminder-count">0</span>
@@ -92,6 +93,7 @@
             </article>
           </div>
 
+          <section class="yearly-strip" data-yearly-strip aria-label="Yearly Goals"></section>
           <section class="calendar-card">
             <div class="calendar-head">
               <div>
@@ -131,7 +133,7 @@
               <div class="panel-head">
                 <div>
                   <p class="eyebrow">LOOKING AHEAD</p>
-                  <h2>2027 goals</h2>
+                  <h2>Yearly Goals</h2>
                 </div>
                 <button class="small-add" id="yearly-goal-add">＋ Add</button>
               </div>
@@ -183,13 +185,14 @@
             </div>
             <button class="primary-button" id="goal-add-top">＋ Add goal</button>
           </div>
+          <section class="yearly-strip" data-yearly-strip aria-label="Yearly Goals"></section>
           <div class="alternate-panel" id="all-goals"></div>
         </section>
         <section class="content alternate-view hidden" id="yearly-view">
           <div class="page-heading">
             <div>
               <p class="eyebrow">LOOK BEYOND THIS WEEK</p>
-              <h1>2027 yearly goals</h1>
+              <h1>Yearly Goals</h1>
               <p class="subheading">Keep your larger outcomes visible as you plan the work ahead.</p>
             </div>
             <button class="primary-button" id="yearly-goal-add-top">＋ Add yearly goal</button>
@@ -310,7 +313,7 @@
         <div class="modal-top">
           <div>
             <p class="eyebrow">SET YOUR DIRECTION</p>
-            <h2>Add a 2027 goal</h2>
+            <h2>Add a yearly goal</h2>
           </div>
           <button class="close-button" value="cancel" aria-label="Close">×</button>
         </div>
@@ -334,7 +337,7 @@
         </label>
         <div class="modal-actions">
           <button class="secondary-button" value="cancel">Cancel</button
-          ><button class="primary-button" value="default">Save 2027 goal</button>
+          ><button class="primary-button" value="default">Save yearly goal</button>
         </div>
       </form>
     </dialog>
@@ -399,5 +402,6 @@
     <script src="js/features/calendar-interactions.js"></script>
     <script src="js/features/calendar-only.js"></script>
     <script src="js/features/sidebar-tabs.js"></script>
+    <script src="js/features/calendar-swipe.js"></script>
   </body>
 </html>

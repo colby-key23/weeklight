@@ -25,8 +25,8 @@ const emptyState = { blocks: [], goals: [], yearlyGoals: [], reminders: [] };
 let state = loadState();
 let anchorDate = new Date();
 let mode = 'week';
-// How far the calendar goes: three years back and five years forward, by whole years.
-const RANGE_START = new Date(new Date().getFullYear() - 3, 0, 1);
+// How far the calendar goes: one year back (from this month) and five years forward, to the end of that year.
+const RANGE_START = new Date(new Date().getFullYear() - 1, new Date().getMonth(), 1);
 const RANGE_END = new Date(new Date().getFullYear() + 5, 11, 31);
 function clampAnchor() {
   if (anchorDate < RANGE_START) anchorDate = new Date(RANGE_START);
@@ -129,6 +129,16 @@ function deadlineState(r) {
 function render() {
   clampAnchor();
   document.getElementById('today-label').textContent = todayString();
+  renderTitles();
+  renderCalendar();
+  renderMonth();
+  renderGoals();
+  renderYearlyGoals();
+  renderReminders();
+  renderStats();
+  renderAltViews();
+}
+function renderTitles() {
   document.getElementById('week-title').textContent =
     mode === 'month' ? fmtDate(anchorDate, { month: 'long', year: 'numeric' }) : rangeTitle();
   // The calendar's heading names the range on screen.
@@ -138,13 +148,6 @@ function render() {
       : mode === 'month'
         ? fmtDate(anchorDate, { month: 'long', year: 'numeric' })
         : fmtDate(anchorDate, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
-  renderCalendar();
-  renderMonth();
-  renderGoals();
-  renderYearlyGoals();
-  renderReminders();
-  renderStats();
-  renderAltViews();
 }
 function renderCalendar() {
   const grid = document.getElementById('calendar-grid');
@@ -230,7 +233,7 @@ function fillMonthJump() {
   let html = '';
   for (let y = RANGE_START.getFullYear(); y <= RANGE_END.getFullYear(); y++) {
     html += `<optgroup label="${y}">`;
-    for (let m = 0; m < 12; m++)
+    for (let m = y === RANGE_START.getFullYear() ? RANGE_START.getMonth() : 0; m < 12; m++)
       html += `<option value="${y}-${m}">${fmtDate(new Date(y, m, 1), { month: 'long' })} ${y}</option>`;
     html += '</optgroup>';
   }
@@ -241,46 +244,46 @@ function renderMonth() {
   const target = document.getElementById('month-grid');
   const card = target?.closest('.calendar-card');
   card?.classList.toggle('month-mode', isMonth);
+  const wasHidden = target?.classList.contains('hidden');
   target?.classList.toggle('hidden', !isMonth);
   document.querySelector('.calendar-scroll')?.classList.toggle('hidden', isMonth);
   document.querySelector('.zoom-controls')?.classList.toggle('hidden', isMonth);
   const help = document.getElementById('calendar-help');
   if (help)
     help.textContent = isMonth
-      ? 'Month · click a day to open it'
+      ? 'Month · swipe up or down to move between months · click a day to open it'
       : mode === 'week'
-        ? 'Week, Monday–Sunday · click a date to open that day'
-        : 'Day · scroll or zoom to see every hour';
-  const jump = document.getElementById('month-jump');
-  if (jump) {
-    jump.classList.toggle('hidden', !isMonth);
-    fillMonthJump();
-    jump.value = `${anchorDate.getFullYear()}-${anchorDate.getMonth()}`;
-  }
-  const prev = document.getElementById('prev-week'),
-    next = document.getElementById('next-week');
-  const step = (dir) => {
-    const d = new Date(anchorDate);
-    if (mode === 'month') d.setMonth(d.getMonth() + dir, 1);
-    else d.setDate(d.getDate() + dir * (mode === 'day' ? 1 : 7));
-    return d;
-  };
-  const atStart = mode === 'month' ? anchorDate.getFullYear() === RANGE_START.getFullYear() && anchorDate.getMonth() === 0 : mondayOf(step(-1)) < mondayOf(RANGE_START) || (mode === 'day' && step(-1) < RANGE_START);
-  const atEnd = mode === 'month' ? anchorDate.getFullYear() === RANGE_END.getFullYear() && anchorDate.getMonth() === 11 : step(1) > RANGE_END && mondayOf(step(1)) > RANGE_END;
-  if (prev) prev.disabled = atStart;
-  if (next) next.disabled = atEnd;
+        ? 'Week · swipe up or down to change weeks · click a date to open that day'
+        : 'Day · swipe left or right to change days · scroll or zoom to see every hour';
+  renderNavState();
   if (!isMonth || !target) return;
 
-  const year = anchorDate.getFullYear(),
-    month = anchorDate.getMonth();
+  // Every month in range, stacked top to bottom. Swiping scrolls smoothly and
+  // settles with one month in the middle.
+  const events = readMultiDayEvents();
+  const months = [];
+  for (let m = new Date(RANGE_START.getFullYear(), RANGE_START.getMonth(), 1); m <= RANGE_END; m.setMonth(m.getMonth() + 1))
+    months.push(monthBlock(m.getFullYear(), m.getMonth(), events));
+  const html = `<div class="month-head">${DAYS.map((n, i) => `<span class="${i > 4 ? 'weekend' : ''}">${n.slice(0, 3)}</span>`).join('')}</div><div class="month-scroll" tabindex="-1">${months.join('')}</div>`;
+  if (target.dataset.built !== html) {
+    target.innerHTML = html;
+    target.dataset.built = html;
+    target.querySelector('.month-scroll').addEventListener('scroll', onMonthScroll, { passive: true });
+    monthScrollSettled = null;
+  }
+  scrollToAnchorMonth(wasHidden || monthScrollSettled === null ? 'auto' : 'smooth');
+}
+function monthBlock(year, month, events) {
   const first = mondayOf(new Date(year, month, 1));
   const last = new Date(year, month + 1, 0);
-  const events = readMultiDayEvents();
   const cells = [];
   for (let d = new Date(first); d <= last || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
+    const weekday = d.getDay() || 7;
+    if (d.getMonth() !== month) {
+      cells.push(`<div class="month-day blank ${weekday > 5 ? 'weekend' : ''}" aria-hidden="true"></div>`);
+      continue;
+    }
     const key = dateKey(d),
-      weekday = d.getDay() || 7,
-      inMonth = d.getMonth() === month,
       isToday = key === todayKey();
     const holidays = (window.WeeklightHolidays?.on(d) || [])
       .map((h) => `<span class="month-item holiday-tag ${h.type}" title="${esc(h.name)}">${h.type === 'church' ? '✝' : '★'} ${esc(h.name)}</span>`)
@@ -293,10 +296,74 @@ function renderMonth() {
       b.date ? b.date === key : Number(b.day) === weekday && (!b.seriesStartDate || b.seriesStartDate <= key),
     ).length;
     cells.push(
-      `<div class="month-day ${inMonth ? '' : 'other-month'} ${isToday ? 'today' : ''} ${weekday > 5 ? 'weekend' : ''}" data-open-day="${key}" role="button" tabindex="0" aria-label="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}"><span class="month-date">${d.getDate()}</span><div class="month-items">${holidays}${dayEvents}${blocks ? `<span class="month-blocks">${blocks} ${blocks === 1 ? 'block' : 'blocks'}</span>` : ''}</div></div>`,
+      `<div class="month-day ${isToday ? 'today' : ''} ${weekday > 5 ? 'weekend' : ''}" data-open-day="${key}" role="button" tabindex="0" aria-label="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}"><span class="month-date">${d.getDate()}</span><div class="month-items">${holidays}${dayEvents}${blocks ? `<span class="month-blocks">${blocks} ${blocks === 1 ? 'block' : 'blocks'}</span>` : ''}</div></div>`,
     );
   }
-  target.innerHTML = `<div class="month-head">${DAYS.map((n, i) => `<span class="${i > 4 ? 'weekend' : ''}">${n.slice(0, 3)}</span>`).join('')}</div><div class="month-body">${cells.join('')}</div>`;
+  const label = fmtDate(new Date(year, month, 1), { month: 'long', year: 'numeric' });
+  return `<section class="month-block" data-month="${year}-${month}" aria-label="${esc(label)}"><h3 class="month-label">${esc(label)}</h3><div class="month-body" style="--weeks:${cells.length / 7}">${cells.join('')}</div></section>`;
+}
+// The month the calendar has settled on, as "year-month" (null before the first scroll).
+let monthScrollSettled = null;
+let monthScrollTimer = 0;
+// While the app itself is gliding to a month (arrows, dropdown, Today), the months it passes don't count.
+let monthScrollByAppAt = 0;
+function anchorMonthKey() {
+  return `${anchorDate.getFullYear()}-${anchorDate.getMonth()}`;
+}
+function scrollToAnchorMonth(behavior) {
+  const scroller = document.querySelector('#month-grid .month-scroll');
+  const block = scroller?.querySelector(`.month-block[data-month="${anchorMonthKey()}"]`);
+  if (!block) return;
+  if (monthScrollSettled === anchorMonthKey() && behavior !== 'auto') return;
+  monthScrollSettled = anchorMonthKey();
+  monthScrollByAppAt = behavior === 'smooth' ? Date.now() : 0;
+  const top = block.offsetTop - (scroller.clientHeight - block.offsetHeight) / 2;
+  scroller.scrollTo({ top, behavior });
+}
+function onMonthScroll(e) {
+  const scroller = e.target;
+  clearTimeout(monthScrollTimer);
+  monthScrollTimer = setTimeout(function settle() {
+    const middle = scroller.scrollTop + scroller.clientHeight / 2;
+    let best = null,
+      bestGap = Infinity;
+    for (const block of scroller.querySelectorAll('.month-block')) {
+      const gap = Math.abs(block.offsetTop + block.offsetHeight / 2 - middle);
+      if (gap < bestGap) [best, bestGap] = [block, gap];
+    }
+    if (!best || best.dataset.month === anchorMonthKey()) return;
+    if (Date.now() - monthScrollByAppAt < 1500) {
+      monthScrollTimer = setTimeout(settle, 200);
+      return;
+    }
+    const [y, m] = best.dataset.month.split('-').map(Number);
+    anchorDate = new Date(y, m, 1);
+    monthScrollSettled = anchorMonthKey();
+    renderTitles();
+    renderNavState();
+  }, 90);
+}
+// Caption, month dropdown and arrow buttons for the date on screen.
+function renderNavState() {
+  const isMonth = mode === 'month';
+  const jump = document.getElementById('month-jump');
+  if (jump) {
+    jump.classList.toggle('hidden', !isMonth);
+    fillMonthJump();
+    jump.value = anchorMonthKey();
+  }
+  const prev = document.getElementById('prev-week'),
+    next = document.getElementById('next-week');
+  const step = (dir) => {
+    const d = new Date(anchorDate);
+    if (mode === 'month') d.setMonth(d.getMonth() + dir, 1);
+    else d.setDate(d.getDate() + dir * (mode === 'day' ? 1 : 7));
+    return d;
+  };
+  const atStart = mode === 'month' ? anchorDate.getFullYear() === RANGE_START.getFullYear() && anchorDate.getMonth() === RANGE_START.getMonth() : mondayOf(step(-1)) < mondayOf(RANGE_START) || (mode === 'day' && step(-1) < RANGE_START);
+  const atEnd = mode === 'month' ? anchorDate.getFullYear() === RANGE_END.getFullYear() && anchorDate.getMonth() === 11 : step(1) > RANGE_END && mondayOf(step(1)) > RANGE_END;
+  if (prev) prev.disabled = atStart;
+  if (next) next.disabled = atEnd;
 }
 function listEmpty(title, detail) {
   return `<div class="empty-state"><div><b>${title}</b>${detail}</div></div>`;
@@ -336,15 +403,21 @@ function renderYearlyGoals() {
   const target = document.getElementById('yearly-goal-list');
   if (!target) return;
   const row = (g) =>
-    `<div class="goal-item"><input class="goal-check" type="checkbox" data-yearly-check="${esc(g.id)}" ${g.done ? 'checked' : ''} aria-label="Mark ${esc(g.title)} complete"><div class="goal-text ${g.done ? 'done' : ''}">${esc(g.title)}<span class="item-meta">${g.quarter ? `${esc(g.quarter)} target` : '2027 goal'}${g.notes ? ` · ${esc(g.notes)}` : ''}</span></div><button class="delete-item" data-delete-yearly="${esc(g.id)}" aria-label="Delete yearly goal">×</button></div>`;
+    `<div class="goal-item"><input class="goal-check" type="checkbox" data-yearly-check="${esc(g.id)}" ${g.done ? 'checked' : ''} aria-label="Mark ${esc(g.title)} complete"><div class="goal-text ${g.done ? 'done' : ''}">${esc(g.title)}<span class="item-meta">${g.quarter ? `${esc(g.quarter)} target` : 'Yearly goal'}${g.notes ? ` · ${esc(g.notes)}` : ''}</span></div><button class="delete-item" data-delete-yearly="${esc(g.id)}" aria-label="Delete yearly goal">×</button></div>`;
   target.innerHTML = state.yearlyGoals.length
     ? state.yearlyGoals.slice(0, 4).map(row).join('')
-    : listEmpty('Set a direction for 2027.', 'Add the bigger outcomes you want to work toward.');
+    : listEmpty('Set a direction for the year.', 'Add the bigger outcomes you want to work toward.');
   const all = document.getElementById('all-yearly-goals');
   if (all)
     all.innerHTML = state.yearlyGoals.length
       ? state.yearlyGoals.map(row).join('')
-      : listEmpty('No 2027 goals yet.', 'Add the outcomes you want to work toward this year.');
+      : listEmpty('No yearly goals yet.', 'Add the outcomes you want to work toward this year.');
+  // Yearly Goals: a row of small boxes at the top of Tasks and above the calendar.
+  const box = (g) =>
+    `<div class="yearly-box ${g.done ? 'done' : ''}"><input class="goal-check" type="checkbox" data-yearly-check="${esc(g.id)}" ${g.done ? 'checked' : ''} aria-label="Mark ${esc(g.title)} complete"><div class="yearly-box-text"><span class="yearly-box-title" title="${esc(g.title)}">${esc(g.title)}</span>${g.quarter ? `<span class="yearly-box-meta">${esc(g.quarter)}</span>` : ''}</div><button class="delete-item" data-delete-yearly="${esc(g.id)}" aria-label="Delete yearly goal">×</button></div>`;
+  document.querySelectorAll('[data-yearly-strip]').forEach((strip) => {
+    strip.innerHTML = `<div class="yearly-strip-head"><h2>Yearly Goals</h2></div><div class="yearly-strip-row">${state.yearlyGoals.map(box).join('')}<button class="yearly-box yearly-add" type="button" data-yearly-add>＋ Add goal</button></div>`;
+  });
   document.querySelectorAll('[data-yearly-check]').forEach((el) =>
     el.addEventListener('change', () => {
       const g = state.yearlyGoals.find((x) => x.id === el.dataset.yearlyCheck);
@@ -544,6 +617,11 @@ document.getElementById('yearly-goal-add').addEventListener('click', () => {
   document.getElementById('yearly-goal-form').reset();
   showModal('yearly-goal');
 });
+document.addEventListener('click', (e) => {
+  if (!e.target.closest?.('[data-yearly-add]')) return;
+  document.getElementById('yearly-goal-form').reset();
+  showModal('yearly-goal');
+});
 document.getElementById('yearly-goal-add-top').addEventListener('click', () => {
   document.getElementById('yearly-goal-form').reset();
   showModal('yearly-goal');
@@ -561,7 +639,7 @@ document.getElementById('yearly-goal-form').addEventListener('submit', (e) => {
   });
   document.getElementById('yearly-goal-dialog').close();
   saveState();
-  toast('2027 goal added');
+  toast('Yearly goal added');
 });
 document.getElementById('goal-form').addEventListener('submit', (e) => {
   if (e.submitter?.value === 'cancel') return;
@@ -646,7 +724,7 @@ function setView(view) {
     {
       calendar: 'Calendar',
       goals: 'Tasks',
-      yearly: '2027 goals',
+      yearly: 'Yearly Goals',
       reminders: 'Send-by reminders',
       weekly: 'Weekly tasks',
       pco: 'Planning Center',
