@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { elementName, mondayBefore, twoWeeksBefore, localDate, ruleSetFor, tasksForPlan } from '../src/pco-checks.js';
+import { elementName, mondayBefore, twoWeeksBefore, localDate, nameKey, ruleSetFor, tasksForPlan } from '../src/pco-checks.js';
+
+const it = (title, itemType = 'item', description = '', extra = {}) => ({ id: title, title, itemType, description, ...extra });
+const byKey = (elements) => Object.fromEntries(elements.map((e) => [e.key, e]));
 
 test('due dates and service kinds', () => {
   assert.equal(twoWeeksBefore('2027-01-03'), '2026-12-20');
@@ -10,59 +13,93 @@ test('due dates and service kinds', () => {
   assert.equal(ruleSetFor('Contemporary Service'), 'contemporary');
   assert.equal(ruleSetFor('Blended Worship'), 'blended');
   assert.equal(ruleSetFor('Mid-Week Services'), 'midweek');
-  assert.equal(elementName('Prayer of the Church - Advent 4'), 'Prayer of the Church');
-  assert.equal(elementName('Kyrie:  Lord have mercy'), 'Kyrie');
+  assert.equal(elementName('Confession and Absolution - 2'), 'Confession and Absolution');
+  assert.equal(elementName('Greeting-8'), 'Greeting');
+  assert.equal(nameKey("Prayer's of the Church"), 'prayers of the church');
 });
 
-test('every element except headers becomes a line', () => {
+test('traditional groups and rules', () => {
   const { elements } = tasksForPlan({
     serviceType: 'Traditional Worship',
     serviceDate: '2027-01-03',
     items: [
-      { id: '1', title: 'Gathering', itemType: 'header' },
-      { id: '2', title: 'Opening Hymn', itemType: 'item' },
-      { id: '3', title: 'Joy to the World', itemType: 'song' },
-      { id: '4', title: 'Old Testament', itemType: 'item', description: 'Isaiah 60:1-6' },
-      { id: '5', title: 'Epistle Reading', itemType: 'item', description: '' },
-      { id: '6', title: 'Gospel: Matthew 2:1-12', itemType: 'item' },
-      { id: '7', title: 'Prayer of the Church', itemType: 'item' },
+      it('Gathering', 'header'),
+      it('Announcement Slides'),
+      it('O Come All Ye Faithful', 'item', 'vs. 1,3'),
+      it('Hymn of the Day'),
+      it('Invocation'),
+      it('Confession and Absolution - 2'),
+      it('Kyrie'),
+      it('Greeting'),
+      it('Exodus 33:18-23'),
+      it('Epistle Reading', 'item', ''),
+      it('Apostles Creed'),
+      it('Sermon', 'item', '', { hasSlides: true }),
+      it('Song of Thanksgiving'),
     ],
     people: [],
     needed: [],
   });
-  const by = Object.fromEntries(elements.map((e) => [e.id, e]));
-  assert.equal(elements.length, 6, 'header skipped');
-  assert.equal(by['item:2'].key, 'songs');
-  assert.equal(by['item:2'].done, false);
-  assert.equal(by['item:3'].done, true);
-  assert.equal(by['item:4'].done, true);
-  assert.equal(by['item:5'].done, false);
-  assert.equal(by['item:6'].done, true, 'reference in the title counts');
-  assert.equal(by['item:7'].manual, true);
-  assert.equal(by['item:7'].key, 'el:prayer of the church');
-  assert.equal(by['item:7'].due, '2026-12-20');
+  assert.deepEqual(elements.map((e) => e.title), ['Hymns', 'Readings', 'Sermon', 'Creed', 'Confession', 'Greeting']);
+  const by = byKey(elements);
+  assert.equal(by.songs.done, false);
+  assert.equal(by.songs.detail, '1 of 2 hymns picked');
+  assert.equal(by.readings.done, false);
+  assert.equal(by.readings.detail, '1 of 2 readings in');
+  assert.equal(by.sermon.done, true);
+  assert.equal(by.creed.manual, true);
+  assert.equal(by.confession.done, true, 'dash and number in the title');
+  assert.equal(by.greeting.done, false, 'Greeting still needs its number');
+  assert.equal(by.readings.due, '2026-12-20');
 });
 
-test('contemporary creed, sermon and announcements', () => {
-  const { elements } = tasksForPlan({
-    serviceType: 'Contemporary Service',
-    serviceDate: '2027-01-03',
-    items: [
-      { id: '1', title: 'Creed', itemType: 'item' },
-      { id: '2', title: 'Sermon Text', itemType: 'item' },
-      { id: '3', title: 'Announcements', itemType: 'item' },
-    ],
-    people: [],
-    needed: [],
-  });
-  const by = Object.fromEntries(elements.map((e) => [e.id, e]));
-  assert.equal(by['item:1'].key, 'creed');
-  assert.equal(by['item:1'].done, false);
-  assert.equal(by['item:2'].due, '2026-12-28');
-  assert.equal(by['item:3'].due, '2026-12-28');
+test('contemporary: creed, confession text, welcome against the template, Monday dues', () => {
+  const starters = new Map([['welcome', ['~ Greet\n~ Announcements']]]);
+  const plan = (welcome, confession) =>
+    byKey(
+      tasksForPlan({
+        serviceType: 'Contemporary Service',
+        serviceDate: '2027-01-03',
+        items: [
+          it('Welcome', 'item', welcome),
+          it('Stationary Slide'),
+          it('Opening Song'),
+          it('Reckless Love', 'song'),
+          it('Creed'),
+          it('Sermon Text', 'item', '', { htmlDetails: '<p>Luke 2:1-20</p>' }),
+          it('Sermon'),
+          it('Confession and Absolution', 'item', confession),
+          it('Words of Institution'),
+        ],
+        people: [],
+        needed: [],
+        starters,
+      }).elements,
+    );
+  const before = plan('~ Greet\n~ Announcements', '');
+  assert.equal(before.welcome.done, false, 'template text alone is not filled in');
+  assert.equal(before.confession.done, false);
+  assert.equal(before.creed.done, false);
+  assert.equal(before.songs.detail, '1 of 2 songs picked');
+  assert.equal(before.readings.done, true, 'text in the details box counts');
+  assert.equal(before.readings.due, '2026-12-28');
+  assert.equal(before.sermon.done, false);
+  assert.equal(before.sermon.due, '2026-12-28');
+  assert.equal(before.greeting, undefined);
+  const after = plan('Greet: Pastor Dan. Announce: Christmas brunch', 'Written responsive confession');
+  assert.equal(after.welcome.done, true);
+  assert.equal(after.confession.done, true);
 });
 
-test('teams: accepted, waiting, open, declined, and empty teams', () => {
+test('blended has no welcome; mid-week has hymns and welcome', () => {
+  const blended = byKey(tasksForPlan({ serviceType: 'Blended Worship', serviceDate: '2027-01-10', items: [it('Welcome', 'item', 'x'), it('Apostles Creed')], people: [], needed: [] }).elements);
+  assert.equal(blended.welcome, undefined);
+  assert.equal(blended.creed.done, true);
+  const mid = tasksForPlan({ serviceType: 'Mid-Week Services', serviceDate: '2026-12-24', items: [it('Welcome', 'item', 'Merry Christmas'), it('Silent Night', 'song'), it('Greeting', 'item', 'The Lord be with you')], people: [], needed: [] }).elements;
+  assert.deepEqual(mid.map((e) => [e.title, e.done]), [['Hymns', true], ['Greeting', true], ['Welcome', true]]);
+});
+
+test('teams show counts only', () => {
   const { teams } = tasksForPlan({
     serviceType: 'Blended Worship',
     serviceDate: '2027-01-10',
@@ -78,44 +115,8 @@ test('teams: accepted, waiting, open, declined, and empty teams', () => {
   });
   const by = Object.fromEntries(teams.map((t) => [t.group, t]));
   assert.equal(by.Band.done, false);
-  assert.match(by.Band.detail, /1 accepted · 1 waiting to accept · 1 still needed/);
-  assert.deepEqual(by.Band.pending, ['B (Keys)']);
-  assert.deepEqual(by.Band.openPositions, ['Bass Guitar']);
+  assert.equal(by.Band.detail, '1 accepted · 1 waiting to accept · 1 still needed');
+  assert.equal(by.Band.confirmed, undefined, 'no names');
   assert.equal(by['Audio/Visual'].done, true);
-  assert.match(by['Audio/Visual'].detail, /1 declined/);
-  assert.equal(by.Ushers.done, false);
   assert.equal(by.Ushers.detail, 'Nobody scheduled yet');
-  assert.equal(by.Ushers.due, '2026-12-27');
-});
-
-test('real Saving Grace plan titles', () => {
-  const { elements } = tasksForPlan({
-    serviceType: 'Traditional Worship',
-    serviceDate: '2026-12-27',
-    items: [
-      { id: '1', title: 'Exodus 33:18-23 and 34:5-9', itemType: 'item' },
-      { id: '2', title: 'John 1:14-18', itemType: 'item' },
-      { id: '3', title: 'O Come All Ye Faithful', itemType: 'item', description: 'vs. 1,3' },
-      { id: '4', title: 'Greeting-8', itemType: 'item' },
-      { id: '5', title: "Prayer's of the Church", itemType: 'item' },
-      { id: '6', title: ' Communion Song #2', itemType: 'item' },
-      { id: '7', title: '1 Corinthians 13:1-3', itemType: 'item' },
-      { id: '8', title: 'Confession and Absolution - 2', itemType: 'item' },
-    ],
-    people: [],
-    needed: [],
-  });
-  assert.deepEqual(
-    elements.map((e) => [e.key, e.done]),
-    [
-      ['reading:ot', true],
-      ['reading:gospel', true],
-      ['songs', true],
-      ['el:greeting', false],
-      ['el:prayers of the church', false],
-      ['songs', false],
-      ['reading:epistle', true],
-      ['el:confession and absolution', false],
-    ],
-  );
 });

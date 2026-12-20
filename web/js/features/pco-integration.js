@@ -103,7 +103,7 @@
   const CHECKS_KEY = 'weeklight-pco-checks-done-v1';
   const readTicks = () => readJson(CHECKS_KEY, {});
   // Each person's own choice of what to see. Everything starts off.
-  const FILTER_KEY = 'weeklight-pco-filter-v1';
+  const FILTER_KEY = 'weeklight-pco-filter-v2'; // v2: groups (Hymns, Readings, …) instead of single items
   let filter = readJson(FILTER_KEY, {});
   filter.types ||= {};
   filter.picks ||= {};
@@ -205,15 +205,10 @@
     const sub = [];
     if (kind === 'element' && line.group && line.group.toLowerCase() !== String(line.title).trim().toLowerCase()) sub.push(line.group);
     if (line.detail && !/^Check it off when/.test(line.detail)) sub.push(line.detail);
-    let names = '';
-    if (kind === 'team') {
-      const list = (label, people) => (people && people.length ? `<span><em>${label}:</em> ${esc(people.join(', '))}</span>` : '');
-      names = `<div class="pco-task-names">${list('Accepted', line.confirmed)}${list('Waiting to accept', line.pending)}${list('Still needed', line.openPositions)}${list('Declined', line.declined)}</div>`;
-    }
     const box = auto
       ? '<input type="checkbox" checked disabled title="Done in Planning Center">'
       : `<input type="checkbox" data-pco-tick="${esc(tickKey)}"${done ? ' checked' : ''} title="Check off by hand">`;
-    return `<li class="pco-task ${tone}"><label class="pco-task-box">${box}<span></span></label><div class="pco-task-text"><b>${esc(line.title)}</b>${sub.length ? `<small>${esc(sub.join(' · '))}</small>` : ''}${names}</div><span class="pco-task-due">${done ? 'Done' : esc(dueLabel(line.due))}</span></li>`;
+    return `<li class="pco-task ${tone}"><label class="pco-task-box">${box}<span></span></label><div class="pco-task-text"><b>${esc(line.title)}</b>${sub.length ? `<small>${esc(sub.join(' · '))}</small>` : ''}</div><span class="pco-task-due">${done ? 'Done' : esc(dueLabel(line.due))}</span></li>`;
   }
 
   // Services in the next two weeks start open; later ones start folded. A click on the arrow

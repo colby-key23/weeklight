@@ -1,10 +1,10 @@
 {
-  "version": "1.17.0",
+  "version": "1.18.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.17.0.zip",
-  "size": 1071836,
-  "sha256": "bfb016db76405d4121c12a92640d1f1caef8ce5377f2f8fe3983e1a6e5f5cc69",
-  "signature": "Z//jwRlFzZi2jJL4BM7Vt646LrPA/7u1BCq9dAacOmr864DiLn8WDhsPsNXSEHXOGvqG8ApIotoE2hB2/IRuCQ==",
-  "notes": "Planning Center: empty until you choose with Filter; six months of services with folding boxes.",
-  "publishedAt": "2026-12-20T02:18:49.122Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.18.0.zip",
+  "size": 1071750,
+  "sha256": "244fc5d9cb4918d1b9f37c26013a4866bed0e165aa8a15e250acafd5c011df52",
+  "signature": "/9KSlpvn+ayo0W5f3iw/DtTxSYonAc5lT567doMK60PyLuoMVGrw1wG0i8YA2wrDY9SpQYe0+74WAz3xFpryDg==",
+  "notes": "Planning Center groups: Hymns/Songs, Readings, Sermon, Creed, Confession, Greeting, Welcome; servants as counts.",
+  "publishedAt": "2026-12-20T02:53:34.860Z"
 }
