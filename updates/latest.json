@@ -1,10 +1,10 @@
 {
-  "version": "1.16.1",
+  "version": "1.17.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.16.1.zip",
-  "size": 1071321,
-  "sha256": "630d66f69a46ec8b27b4a31c8f72f9ae595cdb13b6ba08745493e2d097b70508",
-  "signature": "3oI0QKSy3ypnQmb9/c7mugBY8/dX5b2gmjTelk33d9qqYDMgKOkfmNvB0QnhW/KndBn2U5VrgO+OEf5TAiLEBQ==",
-  "notes": "Simpler Planning Center page and the Planning Center logo in the sidebar.",
-  "publishedAt": "2026-12-20T02:09:02.429Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.17.0.zip",
+  "size": 1071836,
+  "sha256": "bfb016db76405d4121c12a92640d1f1caef8ce5377f2f8fe3983e1a6e5f5cc69",
+  "signature": "Z//jwRlFzZi2jJL4BM7Vt646LrPA/7u1BCq9dAacOmr864DiLn8WDhsPsNXSEHXOGvqG8ApIotoE2hB2/IRuCQ==",
+  "notes": "Planning Center: empty until you choose with Filter; six months of services with folding boxes.",
+  "publishedAt": "2026-12-20T02:18:49.122Z"
 }
