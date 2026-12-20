@@ -105,7 +105,7 @@ test('Planning Center: each person signs in, pairs, lists plans, disconnects onl
   assert.equal(plans.length, 1);
   assert.deepEqual([plans[0].title, plans[0].serviceType, plans[0].itemCount, plans[0].songCount, plans[0].planPeopleCount], ['Advent 4', 'Sunday Worship', 12, 1, 9]);
   assert.equal(plans[0].detailed, true);
-  assert.deepEqual(plans[0].elements.map((e) => [e.group, e.done]), [['Songs', true], ['Gospel reading', true], ['Benediction', false]]);
+  assert.deepEqual(plans[0].elements.map((e) => [e.group, e.done]), [['Songs', true], ['Readings', true]]);
   assert.deepEqual(plans[0].teams.map((t) => [t.group, t.done]), [['Band', false], ['Ushers', false]]);
 
   // A second staff member connects their own Planning Center.

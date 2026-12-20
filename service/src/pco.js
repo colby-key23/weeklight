@@ -1,7 +1,7 @@
 // Planning Center: each staff member's own sign-in, and their upcoming service plans (read only).
 // Docs: https://api.planningcenteronline.com/docs/overview/authentication
 import { HttpError } from './http.js';
-import { localDate, tasksForPlan } from './pco-checks.js';
+import { groupOf, localDate, nameKey, tasksForPlan } from './pco-checks.js';
 
 const API = 'https://api.planningcenteronline.com';
 const LOOKAHEAD_DAYS = 183; // Six months of services.
@@ -122,6 +122,27 @@ async function inBatches(list, size, job) {
   for (let i = 0; i < list.length; i += size) await Promise.all(list.slice(i, i + size).map(job));
 }
 
+// The starting text each template puts in its items, so text that was only copied from the
+// template doesn't count as filled in. Reading templates needs Scheduler access; without it,
+// any text counts.
+async function templateStarters(get, typeId) {
+  const starters = new Map();
+  const templates = await get(`/services/v2/service_types/${typeId}/plan_templates?per_page=25`).catch(() => ({ data: [] }));
+  for (const template of templates.data || []) {
+    const items = await get(`/services/v2/service_types/${typeId}/plan_templates/${template.id}/items?per_page=100`).catch(
+      () => ({ data: [] }),
+    );
+    for (const item of items.data || []) {
+      const body = [item.attributes?.description, item.attributes?.html_details].filter(Boolean).join(' ');
+      if (!body.trim()) continue;
+      const key = nameKey(item.attributes?.title);
+      if (!starters.has(key)) starters.set(key, []);
+      starters.get(key).push(body);
+    }
+  }
+  return starters;
+}
+
 const cache = new Map(); // account -> { at, result }
 const CACHE_MS = 5 * 60_000; // Refresh skips this.
 
@@ -133,11 +154,13 @@ export async function upcomingPlans(config, store, account, { fresh = false } = 
   const horizon = Date.now() + LOOKAHEAD_DAYS * 86400000;
   const plans = [];
   const teamNames = {};
+  const starters = {};
   await inBatches(types.data || [], 4, async (type) => {
     const [result, teams] = await Promise.all([
       get(`/services/v2/service_types/${type.id}/plans?filter=future&order=sort_date&per_page=60`),
       get(`/services/v2/service_types/${type.id}/teams?per_page=100`).catch(() => ({ data: [] })),
     ]);
+    starters[type.id] = await templateStarters(get, type.id);
     teamNames[type.id] = (teams.data || [])
       .filter((t) => !t.attributes?.archived_at && !t.attributes?.deleted_at)
       .map((t) => t.attributes?.name)
@@ -185,7 +208,14 @@ export async function upcomingPlans(config, store, account, { fresh = false } = 
         title: String(i.attributes?.title || '').trim(),
         itemType: i.attributes?.item_type || 'item',
         description: i.attributes?.description || '',
+        htmlDetails: i.attributes?.html_details || '',
+        hasSlides: false,
       }));
+      // The sermon is ready once its .pptx slides are attached to the Sermon item.
+      for (const item of items.filter((i) => groupOf(i) === 'sermon')) {
+        const files = await get(`${base}/items/${item.id}/attachments?per_page=50`).catch(() => ({ data: [] }));
+        item.hasSlides = (files.data || []).some((f) => /\.pptx$/i.test(String(f.attributes?.filename || '')));
+      }
       const teamName = (res, row) => {
         const id = row.relationships?.team?.data?.id;
         return (res.included || []).find((t) => t.type === 'Team' && t.id === id)?.attributes?.name || '';
@@ -209,6 +239,7 @@ export async function upcomingPlans(config, store, account, { fresh = false } = 
         people,
         needed,
         teamNames: teamNames[plan.serviceTypeId] || [],
+        starters: starters[plan.serviceTypeId],
       });
       plan.elements = elements;
       plan.teams = teams;
