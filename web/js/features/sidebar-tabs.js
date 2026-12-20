@@ -1,5 +1,5 @@
 // A shorter sidebar: Messages, Calendar, Tasks, Planning Center.
-// - Weekly tasks, Send-by reminders and 2027 goals become sections of the Tasks page.
+// - Weekly tasks, Send-by reminders and Yearly Goals become sections of the Tasks page.
 // - The Request inbox becomes a Requests box at the top of Messages.
 // - Schedule colors show in the sidebar only while the Calendar is open.
 // Nothing is deleted: the same lists and saved data are just shown in new places.
@@ -8,7 +8,7 @@
   if (!sidebar) return;
   const nav = (view) => sidebar.querySelector(`.nav-item[data-view="${view}"]`);
 
-  // ---- Tasks page: fold in weekly tasks, send-by reminders and 2027 goals ----
+  // ---- Tasks page: fold in weekly tasks, send-by reminders; Yearly Goals row sits at the top ----
   const tasksView = document.getElementById('goals-view');
   const section = (id, title, button) => {
     const box = document.createElement('section');
@@ -34,14 +34,7 @@
       box.append(reminders);
       tasksView.append(box);
     }
-    const yearly = document.getElementById('all-yearly-goals');
-    if (yearly) {
-      const add = document.getElementById('yearly-goal-add-top');
-      if (add) add.textContent = '＋ Add goal';
-      const box = section('tasks-yearly-section', '2027 goals', add);
-      box.append(yearly);
-      tasksView.append(box);
-    }
+    // Yearly Goals now sit as a row of small boxes under the Tasks heading (see renderYearlyGoals in app.js).
     // The reminder count (the red number) moves to the Tasks tab.
     const count = document.getElementById('reminder-count');
     const tasksNav = nav('goals');
