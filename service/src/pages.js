@@ -39,6 +39,6 @@ export function errorPage(message) {
 export function homePage(status) {
   return page(
     'Connection service',
-    `<p class="eyebrow">WEEKLIGHT</p><h1>Connection service is running</h1><p>Planning Center: ${status.pco ? 'connected' : 'not connected'}<br>Gmail: ${status.google ? 'connected' : 'not connected'}<br>Slack: ${status.slack ? 'connected' : 'not connected'}<br>Planner sync revision: ${status.revision}</p>`,
+    `<p class="eyebrow">WEEKLIGHT</p><h1>Connection service is running</h1><p>Planning Center: ${status.pco ? `${status.pco} ${status.pco === 1 ? 'person' : 'people'} connected` : 'not connected'}<br>Gmail: ${status.google ? 'connected' : 'not connected'}<br>Slack: ${status.slack ? 'connected' : 'not connected'}<br>Planner sync revision: ${status.revision}</p>`,
   );
 }

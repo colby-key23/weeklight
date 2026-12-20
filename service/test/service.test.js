@@ -8,6 +8,7 @@ import { createApp } from '../src/server.js';
 
 const realFetch = globalThis.fetch;
 let server, base;
+let pcoWho = { sub: '42', name: 'Owner', organization_id: 7, organization_name: 'Church' };
 const upstream = []; // log of mocked upstream calls
 
 const b64 = (s) => Buffer.from(s).toString('base64url');
@@ -32,9 +33,20 @@ function mockFetch(url, options = {}) {
   const json = (body, status = 200) => Promise.resolve(new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } }));
   if (url.startsWith(base)) return realFetch(url, options);
   if (url === 'https://api.planningcenteronline.com/oauth/token') return json({ access_token: 'pco-at', refresh_token: 'pco-rt', expires_in: 7200 });
-  if (url === 'https://api.planningcenteronline.com/oauth/userinfo') return json({ sub: '42', name: 'Owner', organization_id: 7, organization_name: 'Church' });
+  if (url === 'https://api.planningcenteronline.com/oauth/userinfo') return json(pcoWho);
   if (url.includes('/services/v2/service_types?')) return json({ data: [{ id: '1', attributes: { name: 'Sunday Worship' } }] });
   if (url.includes('/items?where')) return json({ data: [], meta: { total_count: 5 } });
+  if (url.includes('/teams?')) return json({ data: [{ id: 't1', attributes: { name: 'Band' } }, { id: 't2', attributes: { name: 'Ushers' } }] });
+  if (url.includes('/items?per_page')) return json({ data: [
+    { id: 'i1', attributes: { title: 'Gathering', item_type: 'header' } },
+    { id: 'i2', attributes: { title: 'O Come All Ye Faithful', item_type: 'song' } },
+    { id: 'i3', attributes: { title: 'Gospel Reading', item_type: 'item', description: 'Luke 1:39-45' } },
+    { id: 'i4', attributes: { title: 'Benediction', item_type: 'item' } },
+  ] });
+  if (url.includes('/team_members?')) return json({ data: [
+    { id: 'p1', attributes: { name: 'Ann', status: 'C', team_position_name: 'Keys' }, relationships: { team: { data: { type: 'Team', id: 't1' } } } },
+    { id: 'p2', attributes: { name: 'Bo', status: 'U', team_position_name: 'Drums' }, relationships: { team: { data: { type: 'Team', id: 't1' } } } },
+  ], included: [{ type: 'Team', id: 't1', attributes: { name: 'Band' } }] });
   if (url.includes('/plans?filter=future')) return json({ data: [{ id: '99', attributes: { title: 'Advent 4', sort_date: new Date(Date.now() + 3 * 86400000).toISOString(), items_count: 12, plan_people_count: 9, planning_center_url: 'https://services.planningcenteronline.com/plans/99' } }] });
   if (url === 'https://oauth2.googleapis.com/token') return json({ access_token: 'g-at', refresh_token: 'g-rt', expires_in: 3600 });
   if (url === 'https://openidconnect.googleapis.com/v1/userinfo') return json({ email: 'Owner@church.org' });
@@ -77,7 +89,7 @@ test('CORS preflight is allowed for the app', async () => {
   assert.equal(res.headers.get('access-control-allow-origin'), '*');
 });
 
-test('Planning Center: sign in, pair, list plans, disconnect', async () => {
+test('Planning Center: each person signs in, pairs, lists plans, disconnects only themselves', async () => {
   const unpaired = await call('/api/services/upcoming', { token: 'nope' });
   assert.equal(unpaired.status, 401);
   assert.match((await unpaired.json()).error, /isn’t paired/);
@@ -86,12 +98,33 @@ test('Planning Center: sign in, pair, list plans, disconnect', async () => {
   assert.ok(token);
   const reuse = await call('/api/pair', { method: 'POST', body: JSON.stringify({ code }) });
   assert.equal(reuse.status, 400, 'a code can only be used once');
-  const { plans, syncedAt } = await (await call('/api/services/upcoming', { token })).json();
+  const result = await (await call('/api/services/upcoming', { token })).json();
+  const { plans, syncedAt, account } = result;
   assert.ok(syncedAt);
+  assert.equal(account.name, 'Owner');
   assert.equal(plans.length, 1);
-  assert.deepEqual([plans[0].title, plans[0].serviceType, plans[0].itemCount, plans[0].songCount, plans[0].planPeopleCount], ['Advent 4', 'Sunday Worship', 12, 5, 9]);
+  assert.deepEqual([plans[0].title, plans[0].serviceType, plans[0].itemCount, plans[0].songCount, plans[0].planPeopleCount], ['Advent 4', 'Sunday Worship', 12, 1, 9]);
+  assert.equal(plans[0].detailed, true);
+  assert.deepEqual(plans[0].elements.map((e) => [e.group, e.done]), [['Songs', true], ['Gospel reading', true], ['Benediction', false]]);
+  assert.deepEqual(plans[0].teams.map((t) => [t.group, t.done]), [['Band', false], ['Ushers', false]]);
+
+  // A second staff member connects their own Planning Center.
+  pcoWho = { sub: '43', name: 'Second', organization_id: 7, organization_name: 'Church' };
+  const code2 = await signIn('/oauth/start');
+  const second = await (await call('/api/pair', { method: 'POST', body: JSON.stringify({ code: code2 }) })).json();
+  assert.equal((await (await call('/api/services/upcoming', { token: second.token })).json()).account.name, 'Second');
+  assert.equal((await (await call('/api/services/upcoming', { token })).json()).account.name, 'Owner');
+
+  // Someone from another church's Planning Center is turned away.
+  pcoWho = { sub: '44', name: 'Stranger', organization_id: 8, organization_name: 'Other' };
+  const start = await call('/oauth/start');
+  const state = new URL(start.headers.get('location')).searchParams.get('state');
+  assert.equal((await call(`/oauth/callback?code=x&state=${state}`)).status, 403);
+  pcoWho = { sub: '42', name: 'Owner', organization_id: 7, organization_name: 'Church' };
+
   assert.equal((await call('/api/disconnect', { method: 'DELETE', token })).status, 200);
   assert.equal((await call('/api/services/upcoming', { token })).status, 401);
+  assert.equal((await call('/api/services/upcoming', { token: second.token })).status, 200, 'other people stay connected');
 });
 
 test('Gmail: one code pairs Gmail and planner sync; suggestions are filtered', async () => {

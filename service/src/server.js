@@ -22,7 +22,7 @@ export function createApp(config) {
 
   const routes = {
     'GET /': (req, res) =>
-      sendHtml(res, 200, homePage({ pco: Boolean(store.state.pco), google: Boolean(store.state.google), slack: Boolean(store.state.slack), revision: store.state.planner.revision })),
+      sendHtml(res, 200, homePage({ pco: Object.keys(store.state.pcoAccounts).length, google: Boolean(store.state.google), slack: Boolean(store.state.slack), revision: store.state.planner.revision })),
     'GET /healthz': (req, res) => sendJson(res, 200, { ok: true }),
 
     // Planning Center
@@ -35,8 +35,8 @@ export function createApp(config) {
       if (error) return sendHtml(res, 400, errorPage('Planning Center sign-in was cancelled.'));
       if (!store.consumeOAuthState(url.searchParams.get('state'), 'pco'))
         return sendHtml(res, 400, errorPage('This sign-in link expired.'));
-      await pcoFinishSignIn(config, store, url.searchParams.get('code'));
-      sendHtml(res, 200, codePage({ service: 'Planning Center', code: store.createPairCode(['pco']), kinds: ['pco'] }));
+      const account = await pcoFinishSignIn(config, store, url.searchParams.get('code'));
+      sendHtml(res, 200, codePage({ service: 'Planning Center', code: store.createPairCode(['pco'], account), kinds: ['pco'] }));
     },
     'POST /api/pair': async (req, res) => {
       const { code } = await readJson(req);
@@ -44,13 +44,17 @@ export function createApp(config) {
       if (!token) throw new HttpError(400, 'That code didn’t work. Connect Planning Center again for a new code.');
       sendJson(res, 200, { token });
     },
-    'GET /api/services/upcoming': async (req, res) => {
-      requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
-      sendJson(res, 200, await upcomingPlans(config, store));
+    'GET /api/services/upcoming': async (req, res, url) => {
+      const device = requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
+      const account = store.state.pcoAccounts[device.account];
+      if (!account) throw new HttpError(401, 'Planning Center is no longer connected.');
+      const fresh = url.searchParams.get('fresh') === '1';
+      const result = await upcomingPlans(config, store, device.account, { fresh });
+      sendJson(res, 200, { ...result, account: { name: account.name, organizationName: account.organizationName } });
     },
     'DELETE /api/disconnect': async (req, res) => {
-      requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
-      await pcoDisconnect(config, store);
+      const device = requireDevice(req, 'pco', 'This device isn’t paired with Planning Center.');
+      await pcoDisconnect(config, store, device.account);
       sendJson(res, 200, { ok: true });
     },
 
