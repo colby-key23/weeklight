@@ -413,15 +413,23 @@ function renderYearlyGoals() {
       ? state.yearlyGoals.map(row).join('')
       : listEmpty('No yearly goals yet.', 'Add the outcomes you want to work toward this year.');
   // Yearly Goals: a row of small boxes at the top of Tasks and above the calendar.
-  const box = (g) =>
-    `<div class="yearly-box ${g.done ? 'done' : ''}"><input class="goal-check" type="checkbox" data-yearly-check="${esc(g.id)}" ${g.done ? 'checked' : ''} aria-label="Mark ${esc(g.title)} complete"><div class="yearly-box-text"><span class="yearly-box-title" title="${esc(g.title)}">${esc(g.title)}</span>${g.quarter ? `<span class="yearly-box-meta">${esc(g.quarter)}</span>` : ''}</div><button class="delete-item" data-delete-yearly="${esc(g.id)}" aria-label="Delete yearly goal">×</button></div>`;
+  // Click a box to add a dated task to that goal; the box shows how much of its work is done.
+  const box = (g) => {
+    const p = goalProgress(g.id);
+    const meta = [g.quarter ? esc(g.quarter) : '', p ? `${p.pct}% of tasks done` : 'Click to add tasks'].filter(Boolean).join(' · ');
+    return `<div class="yearly-box ${g.done ? 'done' : ''}" data-yearly-open="${esc(g.id)}" role="button" tabindex="0" title="Add a task to this goal"><input class="goal-check" type="checkbox" data-yearly-check="${esc(g.id)}" ${g.done ? 'checked' : ''} aria-label="Mark ${esc(g.title)} complete"><div class="yearly-box-text"><span class="yearly-box-title">${esc(g.title)}</span><span class="yearly-box-meta">${meta}</span>${p ? `<span class="yearly-box-bar" aria-hidden="true"><i style="width:${p.pct}%"></i></span>` : ''}</div><button class="delete-item" data-delete-yearly="${esc(g.id)}" aria-label="Delete yearly goal">×</button></div>`;
+  };
   document.querySelectorAll('[data-yearly-strip]').forEach((strip) => {
     strip.innerHTML = `<div class="yearly-strip-head"><h2>Yearly Goals</h2></div><div class="yearly-strip-row">${state.yearlyGoals.map(box).join('')}<button class="yearly-box yearly-add" type="button" data-yearly-add>＋ Add goal</button></div>`;
   });
   document.querySelectorAll('[data-yearly-check]').forEach((el) =>
     el.addEventListener('change', () => {
       const g = state.yearlyGoals.find((x) => x.id === el.dataset.yearlyCheck);
-      if (g) g.done = el.checked;
+      if (g) {
+        g.done = el.checked;
+        g.autoDone = false;
+        if (g.done) window.WeeklightConfetti?.(el);
+      }
       saveState();
     }),
   );
@@ -429,6 +437,64 @@ function renderYearlyGoals() {
     .querySelectorAll('[data-delete-yearly]')
     .forEach((el) => el.addEventListener('click', () => remove('yearlyGoals', el.dataset.deleteYearly)));
 }
+// ---- Tasks attached to yearly goals ----
+function goalTasks(goalId) {
+  try {
+    const list = JSON.parse(localStorage.getItem('weeklight-weekly-tasks-v1') || '{}').tasks || [];
+    return list.filter((t) => t && t.frequency === 'once' && String(t.goalId || '') === String(goalId));
+  } catch {
+    return [];
+  }
+}
+function goalProgress(goalId) {
+  const tasks = goalTasks(goalId);
+  if (!tasks.length) return null;
+  const done = tasks.filter((t) => t.done).length;
+  return { done, total: tasks.length, pct: Math.round((done / tasks.length) * 100) };
+}
+// A goal checks itself off when every task in it is done (with confetti), and
+// un-checks if a task is reopened or added later.
+function syncGoalsWithTasks(celebrate) {
+  state = loadState();
+  let changed = false;
+  for (const g of state.yearlyGoals) {
+    const p = goalProgress(g.id);
+    if (!p) continue;
+    if (p.done === p.total && !g.done) {
+      g.done = true;
+      g.autoDone = true;
+      changed = true;
+      if (celebrate) {
+        toast(`Yearly goal complete: ${g.title}`);
+        setTimeout(() => window.WeeklightConfetti?.(document.querySelector(`.yearly-box[data-yearly-open="${CSS.escape(String(g.id))}"]:not(.hidden)`)), 60);
+      }
+    } else if (p.done < p.total && g.done && g.autoDone) {
+      g.done = false;
+      g.autoDone = false;
+      changed = true;
+    }
+  }
+  changed ? saveState() : renderYearlyGoals();
+}
+window.addEventListener('weeklight-taskstate-updated', () => syncGoalsWithTasks(true));
+window.addEventListener('storage', (e) => e.key === 'weeklight-weekly-tasks-v1' && syncGoalsWithTasks(false));
+// Click a goal box (not its check or ×) to add a task to it.
+function openGoalTask(el) {
+  const g = state.yearlyGoals.find((x) => String(x.id) === el.dataset.yearlyOpen);
+  if (g) window.dispatchEvent(new CustomEvent('weeklight-add-goal-task', { detail: { goalId: g.id, title: g.title } }));
+}
+document.addEventListener('click', (e) => {
+  const el = e.target.closest?.('[data-yearly-open]');
+  if (!el || e.target.closest('input, button')) return;
+  openGoalTask(el);
+});
+document.addEventListener('keydown', (e) => {
+  const el = e.target.closest?.('[data-yearly-open]');
+  if (el && e.target === el && (e.key === 'Enter' || e.key === ' ')) {
+    e.preventDefault();
+    openGoalTask(el);
+  }
+});
 function renderReminders() {
   const target = document.getElementById('reminder-list');
   document.getElementById('reminder-count').textContent = state.reminders.length;
@@ -760,6 +826,7 @@ window.WeeklightPlanner = Object.freeze({
 });
 
 render();
+syncGoalsWithTasks(false);
 try {
   const pendingUpdate = localStorage.getItem('weeklight-pending-update-message');
   if (pendingUpdate) {
