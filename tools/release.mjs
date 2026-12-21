@@ -16,8 +16,8 @@ const args = process.argv.slice(2);
 const arg = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const keyPath = arg('--key') || process.env.WEEKLIGHT_SIGNING_KEY;
 if (!keyPath) throw new Error('Pass --key /path/to/update-signing-key.pem');
-const repo = arg('--repo') || 'colby-key23/weeklight';
-const branch = arg('--branch') || 'main';
+// Updates are served by the Weeklight service (from this repository's updates/ folder).
+const baseUrl = (arg('--base-url') || 'https://weeklight-service.onrender.com/updates').replace(/\/+$/, '');
 
 const config = readFileSync(join(root, 'web/js/config.js'), 'utf8');
 const version = (config.match(/version:\s*'([\d.]+)'/) || [])[1];
@@ -37,7 +37,7 @@ const key = createPrivateKey(readFileSync(keyPath));
 const manifest = {
   version,
   minAppVersion,
-  url: `https://raw.githubusercontent.com/${repo}/${branch}/updates/${zipName}`,
+  url: `${baseUrl}/${zipName}`,
   size: bytes.length,
   sha256: createHash('sha256').update(bytes).digest('hex'),
   signature: sign(null, bytes, key).toString('base64'),

@@ -31,7 +31,7 @@
 	<key>WeeklightWebVersion</key>
 	<string>1.12.2</string>
 	<key>WeeklightUpdateManifestURL</key>
-	<string>https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/latest.json</string>
+	<string>https://weeklight-service.onrender.com/updates/latest.json</string>
 	<key>WeeklightUpdatePublicKey</key>
 	<string>87S1B/ILAiImfxbqpwBWDu5AApFi7q+l1qbAdKf47x4=</string>
 	<key>NSPrincipalClass</key>
