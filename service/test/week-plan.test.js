@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { PassThrough } from 'node:stream';
 import {
   DEFAULT_HOURS,
+  buildFitInput,
   buildPlanInput,
+  cleanFit,
   busyInWeek,
   cleanPlan,
   cleanSettings,
@@ -135,7 +137,7 @@ function fakeRes() {
 }
 
 test('make, read and approve a plan', async () => {
-  const user = { id: 'u1', name: 'Colby', active: true };
+  const user = { id: 'u1', name: 'Colby', email: 'colby@church.org', active: true };
   const staffState = { planners: { u1: { data } } };
   const staff = { store: { state: staffState, save() {}, user: (id) => (id === 'u1' ? user : null) }, currentUser: () => user };
   const calls = [];
@@ -154,7 +156,7 @@ test('make, read and approve a plan', async () => {
       },
     },
   };
-  const config = { timeZone: 'America/Phoenix', planModel: 'claude-opus-5-5' };
+  const config = { timeZone: 'America/Phoenix', planModel: 'claude-opus-5-5', ownerEmail: 'colby@church.org' };
   const planner = createWeekPlanner({ config, staff, store: { state: { pcoAccounts: {} }, deviceFor: () => null }, client: claude });
 
   let res = fakeRes();
@@ -193,4 +195,90 @@ test('make, read and approve a plan', async () => {
   const count = calls.length;
   await planner.tick(new Date('2026-12-27T23:10:00Z'));
   assert.equal(calls.length, count);
+});
+
+test('only the owner can use Claude planning', async () => {
+  const owner = { id: 'u1', email: 'colby@church.org', active: true };
+  const other = { id: 'u2', email: 'tim@church.org', active: true, admin: true };
+  let me = other;
+  const staff = { store: { state: { planners: {} }, save() {}, user: () => null }, currentUser: () => me };
+  const planner = createWeekPlanner({ config: { timeZone: 'America/Phoenix', ownerEmail: 'colby@church.org' }, staff, store: { state: { pcoAccounts: {} } }, client: {} });
+  let res = fakeRes();
+  planner.routes['GET /api/me/week-plan'](fakeReq(), res);
+  assert.deepEqual(res.body, { available: false, allowed: false });
+  await assert.rejects(planner.routes['POST /api/me/week-plan'](fakeReq({}), fakeRes()), /only turned on for the Weeklight owner/);
+  await assert.rejects(planner.routes['POST /api/me/week-plan/fit'](fakeReq({}), fakeRes()), /only turned on/);
+  me = owner;
+  res = fakeRes();
+  planner.routes['GET /api/me/week-plan'](fakeReq(), res);
+  assert.equal(res.body.allowed, true);
+});
+
+// Tue Dec 29, 10:00 AM. Locked meeting 9-10 Tue, Colby's own block 11-12 Tue, Claude blocks Tue 1-2 and Wed 9-10.
+const fitBlocks = [
+  { id: 'meet', title: 'Staff meeting', day: 2, date: null, start: '09:00', end: '10:00', locked: true, isMeeting: true },
+  { id: 'mine', title: 'Lunch with Pastor', date: '2026-12-29', start: '11:00', end: '12:00' },
+  { id: 'c1', title: 'Hymns', date: '2026-12-29', start: '13:00', end: '14:00', planWeek: WEEK, tasks: [{ id: 'a', text: 'Pick hymns', done: false }] },
+  { id: 'c2', title: 'Slides', date: '2026-12-30', start: '09:00', end: '10:00', planWeek: WEEK, tasks: [{ id: 'b', text: 'Slides', done: true }] },
+  { id: 'c3', title: 'Emails', date: '2026-12-29', start: '08:30', end: '09:00', planWeek: WEEK, tasks: [] },
+];
+const fitInput = () =>
+  buildFitInput({ blocks: fitBlocks, task: { id: 'n1', title: 'Call the florist', due: '2026-12-30', duration: 30 }, today: '2026-12-29', nowMinute: 600, settings });
+
+test('what Claude sees for a new task: only unstarted Claude blocks can move', () => {
+  const input = fitInput();
+  assert.deepEqual(input.days.map((d) => d.date), ['2026-12-29', '2026-12-30']);
+  const movable = input.calendar.filter((c) => c.canMove).map((c) => c.blockId);
+  assert.deepEqual(movable, ['c1']); // meeting locked, own block, c2 has a done task, c3 already started
+  assert.equal(input.newTask.sourceId, 'task:n1');
+});
+
+test('a suggestion can never move a meeting or Colby’s own blocks', () => {
+  const input = fitInput();
+  const bad = cleanFit(
+    { summary: 'x', moves: [{ blockId: 'meet', date: '2026-12-30', start: '13:00', end: '14:00' }, { blockId: 'c1', date: '2026-12-30', start: '13:00', end: '14:00' }], newBlocks: [{ date: '2026-12-29', start: '13:00', end: '13:30', title: 'Florist', label: 'blue', tasks: [] }], addToBlocks: [] },
+    input,
+    settings,
+  );
+  assert.deepEqual(bad.moves, []); // one forbidden move cancels all moves
+  assert.deepEqual(bad.newBlocks, []); // so 1 PM is still Hymns
+  const good = cleanFit(
+    {
+      summary: 'Moved Hymns to Wednesday to make room.',
+      moves: [{ blockId: 'c1', date: '2026-12-30', start: '13:00', end: '14:00' }],
+      newBlocks: [
+        { date: '2026-12-29', start: '13:00', end: '13:30', title: 'Florist', label: 'blue', tasks: [{ text: 'Call the florist', sourceId: 'task:n1' }] },
+        { date: '2026-12-29', start: '09:30', end: '10:00', title: 'Before now', label: 'plum', tasks: [] },
+        { date: '2026-12-29', start: '11:30', end: '12:00', title: 'Over lunch', label: 'plum', tasks: [] },
+      ],
+      addToBlocks: [{ blockId: 'c1', text: 'Also order lilies' }, { blockId: 'mine', text: 'nope' }],
+    },
+    input,
+    settings,
+  );
+  assert.deepEqual(good.moves.map((m) => `${m.blockId} ${m.from.date} ${m.from.start} -> ${m.date} ${m.start}`), ['c1 2026-12-29 13:00 -> 2026-12-30 13:00']);
+  assert.deepEqual(good.newBlocks.map((b) => `${b.date} ${b.start} ${b.title} ${b.label}`), ['2026-12-29 13:00 Florist plum']); // meetings label not allowed
+  assert.deepEqual(good.addToBlocks.map((a) => `${a.blockId} ${a.date} ${a.text}`), ['c1 2026-12-30 Also order lilies']);
+});
+
+test('suggest a spot for a new task through the route', async () => {
+  const user = { id: 'u1', email: 'colby@church.org', active: true };
+  const state = { planners: { u1: { data: {} } } };
+  const staff = { store: { state, save() {}, user: () => user }, currentUser: () => user };
+  let prompt = '';
+  const claude = { beta: { messages: { create: async (p) => {
+    prompt = p.messages[0].content;
+    const input = JSON.parse(prompt.split('\n').slice(1).join('\n'));
+    const day = input.days.find((d) => d.workHours !== 'day off' && d.date > input.today) || input.days[0];
+    return { stop_reason: 'end_turn', content: [{ type: 'text', text: JSON.stringify({ summary: 'Wednesday morning works.', moves: [], addToBlocks: [], newBlocks: [{ date: day.date, start: '09:00', end: '09:30', title: 'Florist', label: 'plum', tasks: [{ text: 'Call the florist', sourceId: 'task:n1' }] }] }) }] };
+  } } } };
+  const planner = createWeekPlanner({ config: { timeZone: 'America/Phoenix', ownerEmail: 'colby@church.org', planModel: 'm' }, staff, store: { state: { pcoAccounts: {} } }, client: claude });
+  const res = fakeRes();
+  await planner.routes['POST /api/me/week-plan/fit'](fakeReq({ task: { id: 'n1', title: 'Call the florist', duration: 30 }, blocks: [] }), res);
+  assert.match(prompt, /Call the florist/);
+  assert.equal(res.body.suggestion.status, 'ready');
+  assert.equal(res.body.suggestion.taskTitle, 'Call the florist');
+  const decided = fakeRes();
+  await planner.routes['POST /api/me/week-plan/suggestion'](fakeReq({ id: res.body.suggestion.id, decision: 'approved' }), decided);
+  assert.equal(decided.body.suggestion.status, 'approved');
 });

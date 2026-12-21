@@ -1,6 +1,8 @@
 // Claude plans the work week. The Weeklight service makes a draft every Sunday at 3 PM (or when asked):
 // blocks on the calendar with the tasks to do inside each one. Nothing changes on the calendar until
 // the draft is approved here. Tasks inside a block can be checked off from the block's edit window.
+// When a due-date task is added, Claude suggests where it goes (it may move Claude-planned blocks
+// that haven't started, never meetings, locked blocks or blocks placed by hand), again to approve.
 (() => {
   const SERVICE = window.WEEKLIGHT_CONFIG.serviceOrigin;
   const STAFF = window.WeeklightStaff;
@@ -52,7 +54,7 @@
   const labelName = (id) => window.WeeklightLabels?.find?.(id)?.name || '';
   const toast = (text) => window.WeeklightPlanner?.toast?.(text);
 
-  let info = { available: false, settings: null, plan: null, working: false };
+  let info = { available: false, settings: null, plan: null, suggestion: null, working: false };
   let busy = false;
 
   async function api(path, options = {}) {
@@ -79,16 +81,25 @@
   document.querySelector('#calendar-view .calendar-card')?.before(banner);
 
   function renderBanner() {
+    // Claude planning is only for the Weeklight owner; everyone else doesn't see it.
+    button.classList.toggle('hidden', info.allowed === false);
     const plan = info.plan;
-    const ready = plan?.status === 'ready' && addDays(plan.weekStart, 6) >= dateKey(new Date());
-    banner.classList.toggle('hidden', !ready);
-    button.classList.toggle('has-plan', Boolean(ready));
+    const ready = info.allowed !== false && plan?.status === 'ready' && addDays(plan.weekStart, 6) >= dateKey(new Date());
+    const tip = info.allowed !== false && info.suggestion?.status === 'ready' && hasChanges(info.suggestion) ? info.suggestion : null;
+    banner.classList.toggle('hidden', !ready && !tip);
+    button.classList.toggle('has-plan', Boolean(ready || tip));
+    if (!ready && tip) {
+      banner.innerHTML = `<span class="plan-banner-mark" aria-hidden="true">✦</span><div><b>Claude found time for “${esc(tip.taskTitle)}”</b><small>Nothing changes until you approve it</small></div><button class="primary-button" type="button" data-fit-review>Review</button>`;
+      return;
+    }
     if (!ready) return;
     banner.innerHTML = `<span class="plan-banner-mark" aria-hidden="true">✦</span><div><b>Your plan for ${esc(weekName(plan.weekStart))} is ready</b><small>${esc(plan.blocks.length)} blocks · nothing is on your calendar until you approve it</small></div><button class="primary-button" type="button" data-plan-review>Review plan</button>`;
   }
   banner.addEventListener('click', (e) => {
     if (e.target.closest('[data-plan-review]')) open('review');
+    if (e.target.closest('[data-fit-review]')) open('fit');
   });
+  const hasChanges = (tip) => Boolean(tip && (tip.newBlocks?.length || tip.addToBlocks?.length || tip.moves?.length));
 
   // ---- The plan window ----
   const dialog = document.createElement('dialog');
@@ -121,10 +132,15 @@
       inner.innerHTML = `${head('PLAN WITH CLAUDE', 'Almost ready')}<p class="subheading">Claude planning needs to be switched on in the Weeklight service first (a Claude API key). Once it is, this button makes your plan.</p>`;
       return;
     }
-    if (busy || info.working) {
+    if (screen !== 'finding' && (busy || info.working)) {
       inner.innerHTML = `${head('PLAN WITH CLAUDE', 'Planning your week…')}<div class="plan-working"><span class="plan-spinner" aria-hidden="true"></span><p>Claude is looking at your calendar, tasks, goals and Planning Center. This usually takes about a minute.</p></div>`;
       return;
     }
+    if (screen === 'finding') {
+      inner.innerHTML = `${head('NEW TASK', 'Finding time…')}<div class="plan-working"><span class="plan-spinner" aria-hidden="true"></span><p>Claude is finding a spot for this task before its due date.</p></div>`;
+      return;
+    }
+    if (screen === 'fit' && info.suggestion?.status === 'ready') return drawFit();
     if (screen === 'settings') return drawSettings();
     if (screen === 'review' && info.plan?.status === 'ready') return drawReview();
     drawStart();
@@ -180,6 +196,27 @@
       <div class="modal-actions"><button class="text-button" type="button" data-plan-dismiss>Dismiss draft</button><button class="secondary-button" type="button" data-plan-close>Later</button><button class="primary-button" type="button" data-plan-approve>Add to my calendar</button></div>`;
   }
 
+  const when = (x) => `${fmt(x.date, { weekday: 'short', month: 'short', day: 'numeric' })}, ${clock(x.start)} – ${clock(x.end)}`;
+  function drawFit() {
+    const tip = info.suggestion;
+    const rows = [
+      ...tip.newBlocks.map(
+        (b) => `<div class="plan-block ${esc(b.label)}"><span class="fit-kind">New</span><span class="plan-block-body"><span class="plan-block-top"><b><span class="dot ${esc(b.label)}"></span>${esc(b.title)}</b><small>${esc(when(b))}</small></span>${b.tasks.length ? `<ul>${b.tasks.map((t) => `<li>${esc(t.text)}</li>`).join('')}</ul>` : ''}</span></div>`,
+      ),
+      ...tip.addToBlocks.map(
+        (a) => `<div class="plan-block"><span class="fit-kind">Add to</span><span class="plan-block-body"><span class="plan-block-top"><b>${esc(a.title)}</b><small>${esc(when(a))}</small></span><ul><li>${esc(a.text)}</li></ul></span></div>`,
+      ),
+      ...tip.moves.map(
+        (m) => `<div class="plan-block"><span class="fit-kind">Move</span><span class="plan-block-body"><span class="plan-block-top"><b>${esc(m.title)}</b></span><small class="fit-move">${esc(when(m.from))} → <b>${esc(when(m))}</b></small></span></div>`,
+      ),
+    ].join('');
+    inner.innerHTML = `${head('NEW TASK', `Time for “${tip.taskTitle}”`)}
+      ${tip.summary ? `<p class="plan-summary">${esc(tip.summary)}</p>` : ''}
+      <div class="plan-days">${rows}</div>
+      <p class="fit-note">Meetings, locked blocks and blocks you placed yourself never move.</p>
+      <div class="modal-actions"><button class="secondary-button" type="button" data-fit-dismiss>No thanks</button><button class="primary-button" type="button" data-fit-approve>Make these changes</button></div>`;
+  }
+
   function drawSettings() {
     const s = info.settings || {};
     const hours = s.hours || {};
@@ -219,6 +256,8 @@
       return make(info.plan.weekStart, feedback);
     }
     if (t.closest('[data-plan-approve]')) return approve();
+    if (t.closest('[data-fit-approve]')) return approveFit();
+    if (t.closest('[data-fit-dismiss]')) return decideFit('dismissed').then(() => dialog.close());
     if (t.closest('[data-plan-dismiss]')) return decide('dismissed').then(() => dialog.close());
   });
 
@@ -301,11 +340,132 @@
       });
     });
     writeJson(PLANNER_KEY, planner);
+    linkTasks(planner.blocks.filter((b) => b.planId === plan.id));
     await decide('approved');
     dialog.close();
     sessionStorage.setItem('weeklight-plan-approved', String(keep.size));
     window.location.reload();
   }
+
+  // A due-date task shows the time Claude gave it (on the Tasks page).
+  function linkTasks(blocks) {
+    const state = readJson(TASK_KEY, { tasks: [], completedByWeek: {} });
+    let changed = false;
+    for (const block of blocks)
+      for (const t of block.tasks || []) {
+        const id = String(t.sourceId || '').startsWith('task:') ? t.sourceId.slice(5) : null;
+        const task = id && (state.tasks || []).find((x) => String(x.id) === id && x.frequency === 'once');
+        if (!task || task.done) continue;
+        task.blockId = String(block.id);
+        task.scheduleStatus = 'scheduled';
+        changed = true;
+      }
+    if (changed) writeJson(TASK_KEY, state);
+  }
+
+  // ---- A task added midweek: Claude suggests where it goes ----
+  async function findTimeFor(task) {
+    if (!STAFF.token() || info.allowed === false || !info.available) return;
+    screen = 'finding';
+    draw();
+    if (!dialog.open) dialog.showModal();
+    try {
+      const planner = readJson(PLANNER_KEY, {});
+      const body = await api('/api/me/week-plan/fit', {
+        method: 'POST',
+        body: JSON.stringify({ task: { id: task.id, title: task.title, due: task.due, duration: task.duration }, blocks: planner.blocks || [] }),
+      });
+      info.suggestion = body.suggestion;
+      if (body.suggestion.status === 'ready' && hasChanges(body.suggestion)) screen = 'fit';
+      else {
+        if (dialog.open && screen === 'finding') dialog.close();
+        toast(body.suggestion.summary || body.suggestion.error || 'Claude couldn’t find a spot for that task.');
+        return renderBanner();
+      }
+    } catch (error) {
+      if (dialog.open && screen === 'finding') dialog.close();
+      toast(error.message);
+      return;
+    }
+    renderBanner();
+    if (dialog.open && screen === 'fit') draw();
+  }
+
+  async function decideFit(decision) {
+    try {
+      const body = await api('/api/me/week-plan/suggestion', { method: 'POST', body: JSON.stringify({ id: info.suggestion.id, decision }) });
+      info.suggestion = body.suggestion;
+    } catch (error) {
+      toast(error.message);
+    }
+    renderBanner();
+  }
+
+  async function approveFit() {
+    const tip = info.suggestion;
+    const planner = readJson(PLANNER_KEY, {});
+    planner.blocks = Array.isArray(planner.blocks) ? planner.blocks : [];
+    const byId = (id) => planner.blocks.find((b) => String(b.id) === String(id));
+    // Only Claude-planned blocks that aren't locked can move, checked again here.
+    for (const m of tip.moves) {
+      const block = byId(m.blockId);
+      if (!block || !block.planWeek || block.locked || block.isMeeting) continue;
+      Object.assign(block, { date: m.date, day: weekday(m.date), start: m.start, end: m.end });
+    }
+    const added = [];
+    for (const a of tip.addToBlocks) {
+      const block = byId(a.blockId);
+      if (!block) continue;
+      block.tasks = Array.isArray(block.tasks) ? block.tasks : [];
+      block.tasks.push({ id: uid(), text: a.text, sourceId: a.sourceId || '', done: false });
+      added.push(block);
+    }
+    for (const b of tip.newBlocks) {
+      const block = {
+        id: uid(),
+        title: b.title,
+        day: weekday(b.date),
+        date: b.date,
+        start: b.start,
+        end: b.end,
+        category: b.label,
+        notes: '',
+        repeat: 'none',
+        planWeek: mondayOf(parse(b.date)),
+        planId: tip.id,
+        tasks: b.tasks.map((t) => ({ id: uid(), text: t.text, sourceId: t.sourceId || '', done: false })),
+      };
+      planner.blocks.push(block);
+      added.push(block);
+    }
+    writeJson(PLANNER_KEY, planner);
+    linkTasks(added);
+    await decideFit('approved');
+    dialog.close();
+    sessionStorage.setItem('weeklight-fit-approved', tip.taskTitle);
+    window.location.reload();
+  }
+
+  // Right after a due-date task is added on the Tasks page.
+  const taskForm = document.getElementById('overall-task-form');
+  let beforeIds = null;
+  taskForm?.addEventListener(
+    'submit',
+    () => {
+      beforeIds = new Set((readJson(TASK_KEY, { tasks: [] }).tasks || []).map((t) => String(t.id)));
+    },
+    true,
+  );
+  taskForm?.addEventListener('submit', () =>
+    setTimeout(() => {
+      if (!beforeIds) return;
+      const fresh = (readJson(TASK_KEY, { tasks: [] }).tasks || []).find(
+        (t) => !beforeIds.has(String(t.id)) && t.frequency === 'once' && !t.done && t.due,
+      );
+      beforeIds = null;
+      if (fresh) findTimeFor(fresh);
+    }, 0),
+  );
 
   // So the Sunday plan can see this person's Planning Center services and the items they follow.
   async function linkPlanningCenter() {
@@ -320,7 +480,7 @@
 
   async function refresh() {
     if (!STAFF.token()) {
-      info = { available: false, settings: null, plan: null, working: false };
+      info = { available: false, settings: null, plan: null, suggestion: null, working: false };
       return renderBanner();
     }
     try {
@@ -339,6 +499,11 @@
     if (added !== null) {
       sessionStorage.removeItem('weeklight-plan-approved');
       setTimeout(() => toast(`Added ${added} planned block${added === '1' ? '' : 's'} to your calendar`), 400);
+    }
+    const fitted = sessionStorage.getItem('weeklight-fit-approved');
+    if (fitted !== null) {
+      sessionStorage.removeItem('weeklight-fit-approved');
+      setTimeout(() => toast(`“${fitted}” is on your calendar`), 400);
     }
   } catch {}
 
