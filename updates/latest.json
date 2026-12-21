@@ -1,10 +1,10 @@
 {
-  "version": "1.24.0",
+  "version": "1.25.0",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.24.0.zip",
-  "size": 1089937,
-  "sha256": "a5e3a667bc27daf7cc8a4a2c2e8413bb8b204df9d221bbc0d8dcc6ae8de5a757",
-  "signature": "PTqve928NKItMsf3OfOk7Z7XeuCrG47yVObdUT3U9QvojATD4FfLXLGaBaZikOb444VjsinCcNut1VPTPUuHCQ==",
-  "notes": "Claude plans your week (Plan my week, Sunday 3 PM drafts), tasks inside blocks, Messages removed",
-  "publishedAt": "2026-12-21T02:31:39.193Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.25.0.zip",
+  "size": 1091411,
+  "sha256": "50e7125ece122cc0ae1c3da3ba561bb461c285cc5cf52dc784a4ec79976ef434",
+  "signature": "RYKRQGls+GuxmAHyNSxk7gSFdequS2EvZOYE6//QA+jInWibZ/dYAmCyhFC6VNz5Wb/CmbwPpLKIm/xLwTojCA==",
+  "notes": "Claude suggests a time for each new task (you approve); Weeklight no longer places tasks by itself; Claude planning only for the owner",
+  "publishedAt": "2026-12-21T03:44:59.822Z"
 }

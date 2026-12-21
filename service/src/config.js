@@ -34,6 +34,7 @@ export function readConfig(env = process.env) {
     // Claude plans the work week (week-plan.js). Billed to the Anthropic account that owns the key.
     anthropicApiKey: env.ANTHROPIC_API_KEY || '',
     planModel: env.PLAN_MODEL || 'claude-opus-5-5',
+    planEmails: list(env.PLAN_EMAILS), // who may use Claude planning (default: OWNER_EMAIL)
   };
   config.pcoEnabled = Boolean(config.pcoClientId && config.pcoClientSecret);
   config.googleEnabled = Boolean(config.googleClientId && config.googleClientSecret);

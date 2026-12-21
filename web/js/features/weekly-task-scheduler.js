@@ -249,19 +249,15 @@
     const planner = readPlanner();
     const today = new Date();
     today.setHours(0, 0, 0, 0);
-    let changedTasks = false,
-      changedBlocks = false;
-    const dateKeyLocal = (date) =>
-      `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    const toClock = (value) =>
-      `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`;
-    const durationFor = (task) => Math.max(15, Math.min(240, Number(task.duration) || 60));
+    let changedTasks = false;
+    const changedBlocks = false;
     for (const task of taskState.tasks.filter((item) => item.frequency === 'once' && item.blockId)) {
       if (
         !planner.blocks.some(
           (block) =>
             String(block.id) === String(task.blockId) &&
-            String(block.notes || '').includes(`Weeklight task schedule:${task.id}`),
+            (String(block.notes || '').includes(`Weeklight task schedule:${task.id}`) ||
+              (Array.isArray(block.tasks) && block.tasks.some((t) => t.sourceId === `task:${task.id}`))),
         )
       ) {
         delete task.blockId;
@@ -269,7 +265,6 @@
         changedTasks = true;
       }
     }
-    const blockedDays = read('weeklight-multi-day-events-v1', []);
     const dueTasks = taskState.tasks
       .filter(
         (task) =>
@@ -281,58 +276,15 @@
           task.scheduleStatus !== 'list-only',
       )
       .sort((a, b) => String(a.due).localeCompare(String(b.due)));
+    // Due-date tasks are no longer placed on the calendar here: Claude's weekly plan and its
+    // suggestions for new tasks place them, and Colby approves each change (week-plan.js).
     for (const task of dueTasks) {
       const due = new Date(`${task.due}T12:00:00`);
-      if (!Number.isFinite(due.getTime()) || due < today) {
-        task.scheduleStatus = 'overdue';
+      const status = !Number.isFinite(due.getTime()) || due < today ? 'overdue' : 'claude';
+      if (task.scheduleStatus !== status) {
+        task.scheduleStatus = status;
         changedTasks = true;
-        continue;
       }
-      let found = null;
-      for (let date = new Date(today); date <= due && !found; date.setDate(date.getDate() + 1)) {
-        const weekday = ((date.getDay() + 6) % 7) + 1;
-        if (weekday < 1 || weekday > 5) continue;
-        const candidateDate = dateKeyLocal(date);
-        if (blockedDays.some((event) => event.start <= candidateDate && event.end >= candidateDate)) continue;
-        const earliest =
-          dateKeyLocal(date) === dateKeyLocal(today)
-            ? Math.max(510, Math.ceil((new Date().getHours() * 60 + new Date().getMinutes() + 15) / 15) * 15)
-            : 510;
-        for (let start = earliest; start + durationFor(task) <= 900; start += 15) {
-          const end = start + durationFor(task);
-          const conflict = planner.blocks.some((block) => {
-            const blockDay = block.date ? dayForDate(block.date) : Number(block.day);
-            if (blockDay !== weekday || (block.date && block.date !== dateKeyLocal(date))) return false;
-            if (block.repeat === 'weekly' && block.seriesStartDate && candidateDate < block.seriesStartDate)
-              return false;
-            return minutes(block.start) < end && minutes(block.end) > start;
-          });
-          if (!conflict) {
-            found = { date: dateKeyLocal(date), day: weekday, start: toClock(start), end: toClock(end) };
-            break;
-          }
-        }
-      }
-      if (!found) {
-        task.scheduleStatus = 'needs-time';
-        changedTasks = true;
-        continue;
-      }
-      const block = {
-        id: uid(),
-        title: task.title,
-        date: found.date,
-        day: found.day,
-        start: found.start,
-        end: found.end,
-        category: categoryFor(task.title),
-        notes: `Weeklight task schedule:${task.id}`,
-      };
-      planner.blocks.push(block);
-      task.blockId = String(block.id);
-      task.scheduleStatus = 'scheduled';
-      changedTasks = true;
-      changedBlocks = true;
     }
     if (changedTasks || changedBlocks) {
       write(taskState, planner);

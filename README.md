@@ -100,6 +100,12 @@ the calendar until you approve it.
    under **Limits**), and create an API key under **API keys**.
 2. Put the key in `ANTHROPIC_API_KEY` on the service (in Render: **Environment**).
 3. Optional: `PLAN_MODEL` picks the Claude model (default `claude-opus-5-5`).
+4. Only the owner can use Claude planning (it spends the owner's API credit): `OWNER_EMAIL`, or a
+   comma-separated `PLAN_EMAILS` list if set. Everyone else doesn't see the button.
+
+When a task with a due date is added, Claude suggests a time for it. It may move Claude-planned
+blocks that haven't started, but never meetings, locked blocks or blocks placed by hand, and nothing
+changes until the suggestion is approved.
 
 Claude sees your Weeklight calendar, tasks, reminders, yearly goals, your work hours and preferences, and
 the Planning Center items you follow (from the Planning Center page's Filter).
@@ -140,5 +146,7 @@ Then rebuild the Mac app (`mac/build.sh`).
 | `PUT /api/me/week-plan/settings` | Work hours, preferences, Sunday drafts on or off |
 | `POST /api/me/week-plan` | Ask Claude for a draft now (optionally with changes) |
 | `POST /api/me/week-plan/decision` | Mark a draft approved or dismissed |
+| `POST /api/me/week-plan/fit` | Ask Claude where a newly added task should go |
+| `POST /api/me/week-plan/suggestion` | Mark that suggestion approved or dismissed |
 
 Run the tests with `npm test` in `service/`.

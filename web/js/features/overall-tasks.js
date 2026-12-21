@@ -74,7 +74,7 @@
     heading.querySelector('.eyebrow').textContent = 'DUE DATES, WITH ROOM TO WORK';
     heading.querySelector('h1').textContent = 'Tasks';
     heading.querySelector('.subheading').textContent =
-      'Add what you need to do and when it is due. Weeklight will find an open work block before the deadline.';
+      'Add what you need to do and when it is due. Claude will suggest a time for it, and you approve it.';
   }
   const legacyHost = document.getElementById('all-goals');
   legacyHost.classList.add('hidden');
@@ -147,7 +147,8 @@
     planner.blocks.find(
       (block) =>
         String(block.id) === String(task.blockId) &&
-        String(block.notes || '').includes(`Weeklight task schedule:${task.id}`),
+        (String(block.notes || '').includes(`Weeklight task schedule:${task.id}`) ||
+          (Array.isArray(block.tasks) && block.tasks.some((t) => t.sourceId === `task:${task.id}`))),
     );
   // Small tag naming the yearly goal a task belongs to.
   const goalTag = (task) => {
@@ -176,13 +177,15 @@
                   ? task.due
                     ? 'No open work block before this date'
                     : 'No open work block in the next four weeks'
+                  : task.scheduleStatus === 'claude' && !block
+                    ? 'Claude will find time for this'
                   : task.scheduleStatus === 'needs-due-date'
                     ? 'Choose a due date'
                     : task.scheduleStatus === 'list-only'
                       ? 'On your list · not on the calendar'
                     : block
                       ? `${dateLabel(block.date)} · ${clock(block.start)}–${clock(block.end)}`
-                      : 'Finding a work block…';
+                      : 'Claude will find time for this';
           return `<article class="overall-task-row ${task.scheduleStatus === 'overdue' ? 'task-overdue' : ''}"><label class="overall-task-check"><input type="checkbox" data-task-done="${esc(task.id)}"><span></span></label><div class="overall-task-main"><b>${esc(task.title)}</b>${goalTag(task)}<small>${esc(status)}${task.due ? ` · Due ${esc(dateLabel(task.due))}` : ''}</small></div><button type="button" class="task-edit-button" data-task-edit="${esc(task.id)}">Adjust</button><button type="button" class="delete-item" data-task-delete="${esc(task.id)}" aria-label="Delete task">×</button></article>`;
         })
         .join('') || '<div class="task-empty">No due-date tasks yet. Press ＋ Add task to schedule one.</div>';
