@@ -358,6 +358,7 @@ export function createStaff(config, dataDir) {
 
   return {
     store,
+    currentUser,
     route(method, pathname) {
       const fixed = exact[`${method} ${pathname}`];
       if (fixed) return fixed;

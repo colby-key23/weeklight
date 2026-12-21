@@ -6,13 +6,12 @@
   display: none;
 }
 
-/* Glass icon tiles (Messages, Calendar, Tasks, Planning Center) */
+/* Glass icon tiles (Calendar, Tasks, Planning Center) */
 .nav-item.nav-tile {
   --tile-top: var(--accent-light, #a78bfa);
   --tile-bottom: var(--accent, #7c3aed);
   --tile-glow: rgba(var(--accent-rgb, 124, 58, 237), 0.45);
 }
-.nav-item.nav-tile-messages { --tile-top: #6ee7a0; --tile-bottom: #16a34a; --tile-glow: rgba(22, 163, 74, 0.45); }
 .nav-item.nav-tile-calendar { --tile-top: #fb8a7e; --tile-bottom: #e0362a; --tile-glow: rgba(224, 54, 42, 0.45); }
 .nav-item.nav-tile-goals { --tile-top: #fcd56b; --tile-bottom: #e8930c; --tile-glow: rgba(232, 147, 12, 0.45); }
 .nav-item.nav-tile-pco { --tile-top: #6fb0ff; --tile-bottom: #1f63e6; --tile-glow: rgba(31, 99, 230, 0.45); }
@@ -91,42 +90,6 @@
 }
 .tasks-merged-section .weekly-tasks-panel .panel-head {
   display: none;
-}
-
-/* Requests box at the top of Messages: compact, and empty parts hide */
-#requests-view.requests-in-messages {
-  min-height: 0;
-  padding-bottom: 0;
-}
-#requests-view.requests-in-messages .page-heading {
-  align-items: center;
-  margin-bottom: 12px;
-}
-#requests-view.requests-in-messages .page-heading .eyebrow,
-#requests-view.requests-in-messages .subheading,
-#requests-view.requests-in-messages .dm-requests-panel .panel-head,
-#requests-view.requests-in-messages .dm-requests-panel .pco-intro,
-#requests-view.requests-in-messages .dm-req-signin,
-#requests-view.requests-in-messages .pco-message:empty,
-#requests-view.requests-in-messages .pco-empty,
-#requests-view.requests-in-messages .empty-state {
-  display: none;
-}
-#requests-view.requests-in-messages .page-heading h1 {
-  font-size: 22px;
-}
-#requests-view.requests-in-messages .dm-requests-panel:not(:has(.gmail-candidate)),
-#requests-view.requests-in-messages .request-list:not(:has(.request-card)) {
-  display: none;
-}
-#requests-view.requests-in-messages + #messages-view {
-  padding-top: 8px;
-}
-#requests-view.requests-in-messages:not(:has(.request-card, .gmail-candidate)) .page-heading h1::after {
-  content: '  ·  none waiting';
-  font-size: 14px;
-  font-weight: 500;
-  opacity: 0.55;
 }
 
 /* Weeklight logo: same design, with the glass shine the tab tiles have */

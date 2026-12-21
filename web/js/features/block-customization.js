@@ -556,6 +556,9 @@
         notes: form.elements.notes.value.trim(),
         isMeeting,
         locked: isMeeting,
+        // Keep the tasks inside the block, and its link to Claude's weekly plan.
+        ...(Array.isArray(existing?.tasks) ? { tasks: existing.tasks } : {}),
+        ...(existing?.planWeek ? { planWeek: existing.planWeek, planId: existing.planId } : {}),
       };
       if (existing) {
         state.blocks = state.blocks.filter((block) =>

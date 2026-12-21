@@ -126,6 +126,13 @@ function deadlineState(r) {
     lead = Number(r.lead || 0);
   return { days, alert: days <= lead, passed: days < 0 };
 }
+// Tasks inside a block (Claude's weekly plan puts them there): a small "2/5" tag on the block.
+function blockTaskTag(b) {
+  const tasks = Array.isArray(b.tasks) ? b.tasks : [];
+  if (!tasks.length) return '';
+  const done = tasks.filter((t) => t.done).length;
+  return `<span class="block-task-count${done === tasks.length ? ' all-done' : ''}" title="${done} of ${tasks.length} tasks done">✓ ${done}/${tasks.length}</span>`;
+}
 function render() {
   clampAnchor();
   document.getElementById('today-label').textContent = todayString();
@@ -176,7 +183,7 @@ function renderCalendar() {
             duration = Math.max(15, mins(b.end) - mins(b.start));
           const top = Math.max(1, (start / 60) * hourPx + 2);
           const height = Math.max(14, (duration / 60) * hourPx - 4);
-          return `<button class="schedule-block ${esc(b.category)}" style="top:${top}px;height:${height}px" data-edit-block="${esc(b.id)}" aria-label="Edit ${esc(b.title)}"><span class="block-title">${esc(b.title)}</span><span class="block-time">${timeLabel(b.start)} – ${timeLabel(b.end)}</span><span class="block-resize block-resize-top" data-resize="start" aria-hidden="true"></span><span class="block-resize block-resize-bottom" data-resize="end" aria-hidden="true"></span></button>`;
+          return `<button class="schedule-block ${esc(b.category)}" style="top:${top}px;height:${height}px" data-edit-block="${esc(b.id)}" aria-label="Edit ${esc(b.title)}"><span class="block-title">${esc(b.title)}</span><span class="block-time">${timeLabel(b.start)} – ${timeLabel(b.end)}${blockTaskTag(b)}</span><span class="block-resize block-resize-top" data-resize="start" aria-hidden="true"></span><span class="block-resize block-resize-bottom" data-resize="end" aria-hidden="true"></span></button>`;
         })
         .join('');
       return `<div class="day-column ${date === todayKey() ? 'today' : ''} ${n > 5 ? 'weekend' : ''}" data-day="${n}">${events}${blocks.length ? '' : '<span class="empty-day">Click a time to add a block</span>'}</div>`;
