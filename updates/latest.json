@@ -1,10 +1,10 @@
 {
-  "version": "1.23.0",
+  "version": "1.24.0",
   "minAppVersion": "1.2.0",
-  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.23.0.zip",
-  "size": 1090996,
-  "sha256": "7ebde2e9f72f1b00cb158443425b98e548e382449a5ca85e545805c5048c33ea",
-  "signature": "azK2h7LZcB4mEO/IBGV5fJTb9SSZnqQa4J+4ex4JYqsOKG+5XxiPkcoE3ObIhRWrEYH3ooFKhni1oUz/8/bZCw==",
-  "notes": "",
-  "publishedAt": "2026-12-20T22:36:01.173Z"
+  "url": "https://raw.githubusercontent.com/colby-key23/weeklight/main/updates/weeklight-web-1.24.0.zip",
+  "size": 1089937,
+  "sha256": "a5e3a667bc27daf7cc8a4a2c2e8413bb8b204df9d221bbc0d8dcc6ae8de5a757",
+  "signature": "PTqve928NKItMsf3OfOk7Z7XeuCrG47yVObdUT3U9QvojATD4FfLXLGaBaZikOb444VjsinCcNut1VPTPUuHCQ==",
+  "notes": "Claude plans your week (Plan my week, Sunday 3 PM drafts), tasks inside blocks, Messages removed",
+  "publishedAt": "2026-12-21T02:31:39.193Z"
 }

@@ -90,6 +90,20 @@ The service asks only for read-only Gmail access. It never sends, deletes or cha
 
 Weeklight reads your direct messages, group messages and @mentions from the last four weeks with your own Slack permissions. It never posts.
 
+### Claude plans your week
+
+Weeklight can ask Claude to plan the work week: blocks on the calendar with the tasks to do inside each one.
+A draft arrives every Sunday at 3 PM (`TIME_ZONE`) and whenever you press *Plan my week*; nothing changes on
+the calendar until you approve it.
+
+1. At https://console.anthropic.com, create an account, add a payment method (set a monthly spend limit
+   under **Limits**), and create an API key under **API keys**.
+2. Put the key in `ANTHROPIC_API_KEY` on the service (in Render: **Environment**).
+3. Optional: `PLAN_MODEL` picks the Claude model (default `claude-opus-5-5`).
+
+Claude sees your Weeklight calendar, tasks, reminders, yearly goals, your work hours and preferences, and
+the Planning Center items you follow (from the Planning Center page's Filter).
+
 ### Point the app at it
 
 Edit `web/js/config.js`:
@@ -122,5 +136,9 @@ Then rebuild the Mac app (`mac/build.sh`).
 | `GET /api/slack/suggestions` | Requests from direct messages and @mentions in the last 4 weeks |
 | `DELETE /api/slack/disconnect` | Disconnect Slack |
 | `GET`/`PUT /api/planner/state` | Planner sync, with revision numbers to catch conflicts |
+| `GET /api/me/week-plan` | The latest weekly plan from Claude, and planning settings |
+| `PUT /api/me/week-plan/settings` | Work hours, preferences, Sunday drafts on or off |
+| `POST /api/me/week-plan` | Ask Claude for a draft now (optionally with changes) |
+| `POST /api/me/week-plan/decision` | Mark a draft approved or dismissed |
 
 Run the tests with `npm test` in `service/`.

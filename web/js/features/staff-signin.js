@@ -1,5 +1,5 @@
 // One sign-in for Weeklight. When the app opens, staff sign in once with their
-// church Google account; that connects Messages and requests from messages.
+// Google account; that keeps the calendar and tasks the same on every device.
 // The browser handles Google, and the app checks back until it's finished.
 (() => {
   const SERVICE = window.WEEKLIGHT_CONFIG.serviceOrigin;
@@ -141,7 +141,7 @@
     const dialog = document.createElement('dialog');
     dialog.className = 'modal staff-welcome';
     dialog.innerHTML =
-      '<div class="staff-welcome-inner"><img src="assets/icon.png" alt="" class="staff-welcome-icon"><p class="eyebrow">WELCOME TO WEEKLIGHT</p><h2>Sign in to get started</h2><p class="subheading">Use your Saving Grace Google account. One sign-in connects your staff messages, and requests people send you show up in your Request inbox.</p><div class="staff-welcome-slot"></div><button class="text-button" type="button" data-later>Not now</button><p class="msg-fine">Weeklight only gets your name and email address from Google.</p></div>';
+      '<div class="staff-welcome-inner"><img src="assets/icon.png" alt="" class="staff-welcome-icon"><p class="eyebrow">WELCOME TO WEEKLIGHT</p><h2>Sign in to get started</h2><p class="subheading">Use your Saving Grace Google account. Signing in keeps your calendar and tasks the same on your Mac, iPhone and iPad, and lets Claude plan your week.</p><div class="staff-welcome-slot"></div><button class="text-button" type="button" data-later>Not now</button><p class="msg-fine">Weeklight only gets your name and email address from Google.</p></div>';
     dialog.querySelector('.staff-welcome-slot').append(signInBlock());
     dialog.querySelector('[data-later]').addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => dialog.remove());

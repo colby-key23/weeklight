@@ -38,3 +38,5 @@ services:
         sync: false
       - key: PCO_CLIENT_SECRET
         sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
