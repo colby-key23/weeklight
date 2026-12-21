@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY src ./src
+COPY updates ./updates
 ENV NODE_ENV=production DATA_DIR=/data PORT=8787
 RUN mkdir -p /data && chown node:node /data
 VOLUME ["/data"]

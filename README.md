@@ -39,7 +39,7 @@ The Mac app checks this repository for a newer planner when it opens and every 4
 
 1. Change files in `web/` and raise `version` in `web/js/config.js`.
 2. Run `node tools/release.mjs --key /path/to/update-signing-key.pem --notes "What changed"`.
-3. Commit and push `updates/` with your changes.
+3. Commit and push `service/updates/` with your changes.
 
 Each update is a zip of `web/` signed with an Ed25519 key. The app checks the signature against the public key in `mac/Info.plist` before installing, so a changed or forged file is refused. Keep the private key out of this repository.
 

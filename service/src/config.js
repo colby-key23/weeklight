@@ -17,7 +17,7 @@ export function readConfig(env = process.env) {
     port: Number(env.PORT || 8787),
     publicUrl: String(env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${env.PORT || 8787}`).replace(/\/+$/, ''),
     dataDir: env.DATA_DIR || './data',
-    updatesDir: env.UPDATES_DIR || '', // index.js defaults this to the repository's updates/ folder
+    updatesDir: env.UPDATES_DIR || '', // index.js defaults this to service/updates/
     timeZone: env.TIME_ZONE || 'America/Phoenix',
     ownerEmail: String(env.OWNER_EMAIL || '').trim().toLowerCase(),
     ownerAliases: list(env.OWNER_ALIASES),

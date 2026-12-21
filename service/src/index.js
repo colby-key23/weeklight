@@ -7,7 +7,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 loadEnvFile(root);
 const config = readConfig();
 config.dataDir = resolve(root, config.dataDir);
-config.updatesDir = resolve(root, config.updatesDir || '../updates');
+// updates/ sits inside service/ because Render only deploys the service folder.
+config.updatesDir = resolve(root, config.updatesDir || 'updates');
 const app = createApp(config);
 app.weekPlanner.start();
 app.server().listen(config.port, () => {

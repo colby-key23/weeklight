@@ -3,8 +3,8 @@
 //   node tools/release.mjs --key /path/to/update-signing-key.pem [--notes "What changed"]
 //
 // Reads the version from web/js/config.js, zips web/, signs the zip with the
-// Ed25519 private key, and writes updates/weeklight-web-<version>.zip and
-// updates/latest.json. Commit and push those files to publish the update.
+// Ed25519 private key, and writes service/updates/weeklight-web-<version>.zip and
+// service/updates/latest.json. Commit and push those files to publish the update.
 // Never commit the private key.
 import { createHash, createPrivateKey, sign } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
@@ -16,7 +16,7 @@ const args = process.argv.slice(2);
 const arg = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
 const keyPath = arg('--key') || process.env.WEEKLIGHT_SIGNING_KEY;
 if (!keyPath) throw new Error('Pass --key /path/to/update-signing-key.pem');
-// Updates are served by the Weeklight service (from this repository's updates/ folder).
+// Updates are served by the Weeklight service (from service/updates/, inside the service folder Render deploys).
 const baseUrl = (arg('--base-url') || 'https://weeklight-service.onrender.com/updates').replace(/\/+$/, '');
 
 const config = readFileSync(join(root, 'web/js/config.js'), 'utf8');
@@ -24,7 +24,7 @@ const version = (config.match(/version:\s*'([\d.]+)'/) || [])[1];
 if (!version) throw new Error('No version found in web/js/config.js');
 const minAppVersion = (config.match(/minAppVersion:\s*'([\d.]+)'/) || [])[1] || '1.2.0';
 
-const outDir = join(root, 'updates');
+const outDir = join(root, 'service', 'updates');
 mkdirSync(outDir, { recursive: true });
 const zipName = `weeklight-web-${version}.zip`;
 const zipPath = join(outDir, zipName);
@@ -57,4 +57,4 @@ const older = readdirSync(outDir)
   })
   .slice(3);
 for (const f of older) rmSync(join(outDir, f));
-console.log(`Signed ${zipName} (${bytes.length} bytes). Commit updates/ to publish.`);
+console.log(`Signed ${zipName} (${bytes.length} bytes). Commit service/updates/ to publish.`);
