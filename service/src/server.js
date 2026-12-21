@@ -1,5 +1,7 @@
 // Weeklight connection service: Planning Center, Gmail and planner sync for one owner.
 import { createServer } from 'node:http';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { HttpError, bearer, preflight, readJson, redirect, sendHtml, sendJson } from './http.js';
 import { Store } from './store.js';
 import { codePage, errorPage, homePage } from './pages.js';
@@ -143,10 +145,25 @@ export function createApp(config, { claude = null } = {}) {
     },
   };
 
+  // Signed planner updates for the Mac app (the repository's updates/ folder), so they keep
+  // working while the GitHub repository is private. The app checks each zip's signature itself.
+  const sendUpdate = (res, name) => {
+    const file = join(config.updatesDir, name);
+    if (!config.updatesDir || !existsSync(file)) return sendJson(res, 404, { error: 'Not found.' });
+    const json = name.endsWith('.json');
+    res.writeHead(200, {
+      'Content-Type': json ? 'application/json; charset=utf-8' : 'application/zip',
+      'Cache-Control': json ? 'no-store' : 'public, max-age=86400',
+    });
+    res.end(readFileSync(file));
+  };
+
   const handler = async (req, res) => {
     const url = new URL(req.url, config.publicUrl);
     if (req.method === 'OPTIONS') return preflight(res);
     const key = `${req.method} ${url.pathname}`;
+    const update = req.method === 'GET' && url.pathname.match(/^\/updates\/(latest\.json|weeklight-web-\d+\.\d+\.\d+\.zip)$/);
+    if (update) return sendUpdate(res, update[1]);
     const route = routes[key] || weekPlanner.routes[key] || staff.route(req.method, url.pathname);
     const wantsHtml = !url.pathname.startsWith('/api/');
     try {
