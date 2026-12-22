@@ -59,9 +59,9 @@ final class PlannerController: UIViewController, WKNavigationDelegate, WKUIDeleg
     // iOS can stop the web view's process while Weeklight is in the background; reload it.
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { loadPlanner() }
 
-    /// At most every 30 minutes, when the app opens or comes back.
+    /// When the app opens, and when it comes back to the screen (at most once a minute).
     func checkForUpdates() {
-        guard loaded, Date().timeIntervalSince(lastCheck) > 30 * 60 else { return }
+        guard loaded, Date().timeIntervalSince(lastCheck) > 60 else { return }
         lastCheck = Date()
         Updater.shared.check { [weak self] result in
             guard let self, case .success(let version?) = result else { return }
