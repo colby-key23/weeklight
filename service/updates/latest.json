@@ -1,10 +1,10 @@
 {
-  "version": "1.27.0",
+  "version": "1.27.1",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.27.0.zip",
-  "size": 1100442,
-  "sha256": "980c013a0c14b37132ac0ee401f22bb1911c7f858913cb2d949122303c6e94f2",
-  "signature": "ey3tSHVTDcTNYpPg2EaOND8GcS2tN8N/aZKyoX1RYlPaQN+tbwTJH/DJ9Kjy1fVXKZ+NRa2Z1pks8LYd7EJIBQ==",
-  "notes": "iPhone calendar: Sunday-first week, date strip, pinch for 1-7 days, touch and hold to preview, open or drag a block",
-  "publishedAt": "2026-12-22T20:20:53.515Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.27.1.zip",
+  "size": 1100559,
+  "sha256": "176656ccf41fa577265125d9cda979c0cb89c425f889bd9c7760d0dcfe0def2d",
+  "signature": "wl1C0EyBSKHpc+c6SBdT4+XEJ10QEEt+vqB77HrflDmeyQK+iVoIs2rHyu3qZ9WU80VO+Y6LkUIl9BXO38PTBg==",
+  "notes": "iPhone: scroll through all 24 hours in Week view",
+  "publishedAt": "2026-12-22T20:23:21.607Z"
 }
