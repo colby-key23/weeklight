@@ -9,6 +9,7 @@
   if (!scroller || !grid) return;
   const THRESHOLD = 60; // how far a swipe travels before it counts
   const QUIET_MS = 220; // a trackpad's coasting ends when events stop this long
+  const phone = () => Boolean(window.weeklightSundayFirst?.());
   let total = 0,
     used = false,
     quietTimer = 0;
@@ -71,7 +72,7 @@
   scroller.addEventListener(
     'touchmove',
     (e) => {
-      if (!start || mode !== 'week') return;
+      if (!start || mode !== 'week' || phone()) return;
       // Decide once per touch: up/down changes the week (so the page must not scroll),
       // left/right scrolls sideways through the days when they don't all fit (iPhone).
       if (!start.axis) {
@@ -92,11 +93,12 @@
       dy = t.clientY - start.y;
     start = null;
     if (mode === 'day' && Math.abs(dx) > THRESHOLD && Math.abs(dx) > Math.abs(dy)) go(dx < 0 ? 1 : -1, 'x');
-    if (mode === 'week' && Math.abs(dy) > THRESHOLD && Math.abs(dy) > Math.abs(dx)) go(dy < 0 ? 1 : -1, 'y');
+    if (mode === 'week' && !phone() && Math.abs(dy) > THRESHOLD && Math.abs(dy) > Math.abs(dx)) go(dy < 0 ? 1 : -1, 'y');
   });
 
   // Week view: the hours don't scroll by hand, so they stay put while weeks change.
-  const sync = () => scroller.classList.toggle('week-swipe', mode === 'week');
+  // On the iPhone the hours scroll up and down instead; the date strip changes the week.
+  const sync = () => scroller.classList.toggle('week-swipe', mode === 'week' && !phone());
   sync();
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', sync));
   window.addEventListener('resize', sync);

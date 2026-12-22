@@ -5,7 +5,10 @@
   const phone = matchMedia('(max-width: 700px)');
   // On the iPhone, weeks run Sunday to Saturday (app.js asks this when it draws the week).
   window.weeklightSundayFirst = () => phone.matches;
-  if (phone.matches && typeof render === 'function') render();
+  if (phone.matches && typeof render === 'function') {
+    render();
+    window.dispatchEvent(new Event('resize')); // calendar-swipe.js re-checks the week layout
+  }
   const sidebar = document.getElementById('sidebar');
   if (/WeeklightiOS/.test(navigator.userAgent)) document.documentElement.classList.add('in-ios-app');
   if (!sidebar) return;
