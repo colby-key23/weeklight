@@ -1,10 +1,10 @@
 {
-  "version": "1.25.0",
+  "version": "1.26.0",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.25.0.zip",
-  "size": 1091411,
-  "sha256": "50e7125ece122cc0ae1c3da3ba561bb461c285cc5cf52dc784a4ec79976ef434",
-  "signature": "RYKRQGls+GuxmAHyNSxk7gSFdequS2EvZOYE6//QA+jInWibZ/dYAmCyhFC6VNz5Wb/CmbwPpLKIm/xLwTojCA==",
-  "notes": "Claude suggests a time for each new task (you approve); Weeklight no longer places tasks by itself; Claude planning only for the owner",
-  "publishedAt": "2026-12-21T03:44:59.822Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.26.0.zip",
+  "size": 1093738,
+  "sha256": "6d00d7c8a510b1aedf8a205efa8be691247dcace4959b9b5978b66b18f2c7996",
+  "signature": "QQ12jFnVHPKdUYujU+VSD86xD624ie8D5Wcdgl2Zo7+13vSJweWX//lTPHQyNmy9nfTO5Dj1z3fnrSr+Dbm4DQ==",
+  "notes": "iPhone layout: tab bar along the bottom, Calendar opens on one day",
+  "publishedAt": "2026-12-22T16:54:35.161Z"
 }

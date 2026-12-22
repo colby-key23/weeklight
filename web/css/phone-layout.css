@@ -1,0 +1,126 @@
+/* iPhone layout: bottom tab bar, short top bar (see js/features/phone-layout.js). */
+.phone-tabs {
+  display: none;
+}
+.in-ios-app .topbar {
+  padding-top: env(safe-area-inset-top);
+  height: calc(68px + env(safe-area-inset-top));
+}
+@media (max-width: 700px) {
+  .mobile-menu,
+  .sidebar {
+    display: none !important;
+  }
+  .in-ios-app .topbar {
+    height: calc(54px + env(safe-area-inset-top));
+  }
+  .topbar {
+    height: 54px;
+    padding-left: 14px;
+    padding-right: 10px;
+    gap: 6px;
+  }
+  .topbar .crumb {
+    font-size: 0;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .topbar .icon-button,
+  .topbar .primary-button {
+    min-height: 36px;
+    padding: 0 11px;
+    white-space: nowrap;
+  }
+  .topbar .crumb b {
+    font-size: 17px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  .topbar .crumb span {
+    display: none;
+  }
+  #calendar-help {
+    display: none;
+  }
+  .topbar .undo-button {
+    font-size: 0;
+    margin-right: 4px;
+  }
+  .topbar .undo-button span {
+    font-size: 17px;
+    margin: 0;
+  }
+  .topbar .plan-week-button span:last-child,
+  .topbar #add-button span {
+    display: none;
+  }
+  .topbar #add-button {
+    font-size: 19px;
+    width: 38px;
+    padding: 0;
+    border-radius: 50%;
+  }
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+  .phone-tabs {
+    display: flex;
+    position: fixed;
+    z-index: 30;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: color-mix(in srgb, var(--panel, #15161a) 78%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    backdrop-filter: blur(22px) saturate(160%);
+    border-top: 1px solid var(--line-soft, #ffffff14);
+  }
+  .phone-tab {
+    position: relative;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 0 2px;
+    border: 0;
+    background: none;
+    color: var(--muted, #9aa0a6);
+    font: inherit;
+    font-size: 10.5px;
+    font-weight: 600;
+  }
+  .phone-tab.selected {
+    color: var(--accent-light, #a78bfa);
+  }
+  .phone-tab-icon {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+  }
+  .phone-tab-icon svg,
+  .phone-tab-icon img {
+    width: 24px;
+    height: 24px;
+  }
+  .phone-tab:not(.selected) .phone-tab-icon img {
+    opacity: 0.7;
+  }
+  .phone-tab-badge {
+    position: absolute;
+    top: 0;
+    left: calc(50% + 6px);
+    min-width: 17px;
+    height: 17px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: #ff3b30;
+    color: #fff;
+    font-size: 10.5px;
+    line-height: 17px;
+  }
+}
