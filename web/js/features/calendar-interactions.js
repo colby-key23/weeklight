@@ -50,6 +50,7 @@
   const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
   // The date shown above a day column, e.g. "Dec 14" plus the year from the week title.
   const columnDate = (column) => {
+    if (column?.dataset.date) return column.dataset.date;
     const columns = [...grid.querySelectorAll('.day-column')];
     const header = [...grid.querySelectorAll('.grid-day')][columns.indexOf(column)];
     const label = header?.querySelector('.day-date')?.textContent?.trim() || '';

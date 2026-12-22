@@ -1,10 +1,10 @@
 {
-  "version": "1.27.1",
+  "version": "1.28.0",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.27.1.zip",
-  "size": 1100559,
-  "sha256": "176656ccf41fa577265125d9cda979c0cb89c425f889bd9c7760d0dcfe0def2d",
-  "signature": "wl1C0EyBSKHpc+c6SBdT4+XEJ10QEEt+vqB77HrflDmeyQK+iVoIs2rHyu3qZ9WU80VO+Y6LkUIl9BXO38PTBg==",
-  "notes": "iPhone: scroll through all 24 hours in Week view",
-  "publishedAt": "2026-12-22T20:23:21.607Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.0.zip",
+  "size": 1105587,
+  "sha256": "8ef3b6ab5d18dd9b7b1d54b60a906ac39f8065e25f938a7247d430acf2a77b5b",
+  "signature": "v52VtVnUKCSDDysHb+UgcdnIpYIBJ0fW737E4LH0RHSZkLXx2CxqPHN7hW7JP5QtlWsYxbKDrUR9xiQAmjfbDg==",
+  "notes": "Calendar works like Apple Calendar on every device: scroll up and down through the hours and sideways from day to day, back arrow out to Month and Year, Today button in the corner, all-day row, and a List view.",
+  "publishedAt": "2026-12-22T21:33:01.898Z"
 }

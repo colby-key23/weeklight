@@ -1,0 +1,537 @@
+/* The calendar on every device: one long row of days, a header with a back arrow, a Today
+   button in the corner, Year and List views (see js/features/calendar-flow.js). */
+
+/* ---- Day and Week: one long row of days; each day is a fixed width set by calendar-flow.js ---- */
+:root .calendar-grid.flow {
+  --day-w: 140px;
+  --daycols: repeat(var(--flow-days, 35), var(--day-w));
+  grid-template-columns: 58px var(--daycols);
+  min-width: 0;
+  width: calc(58px + var(--flow-days, 35) * var(--day-w));
+}
+:root .calendar-scroll:has(.calendar-grid.flow) {
+  overflow: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 58px;
+  overscroll-behavior: contain;
+}
+.calendar-grid.flow .day-column {
+  scroll-snap-align: start;
+}
+.calendar-grid.flow .grid-day {
+  cursor: pointer;
+}
+.calendar-grid.flow .grid-day.month-start {
+  box-shadow: inset 2px 0 0 var(--accent, #7c3aed);
+}
+.calendar-grid.flow .allday-label {
+  display: block;
+  margin-top: 30px;
+  color: var(--muted, #9aa0a6);
+  font-size: 9.5px;
+  text-align: right;
+  padding-right: 6px;
+}
+.calendar-grid.flow .allday-items {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  min-height: 0;
+}
+.calendar-grid.flow .allday-items .holiday-tags {
+  margin: 0;
+}
+.holiday-tag.due-tag {
+  background: rgba(255, 159, 10, 0.18);
+  color: #ffd08a;
+}
+/* The old swipe-to-change-week and the old header are gone. */
+:root .calendar-scroll.week-swipe {
+  overflow-y: auto;
+}
+#calendar-view .calendar-card .calendar-head,
+#calendar-help,
+#today-button {
+  display: none !important;
+}
+.calendar-card .zoom-controls {
+  display: none !important;
+}
+
+/* ---- Header ---- */
+.flow-head {
+  padding: 12px 14px 6px;
+}
+.fh-top {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fh-back {
+  padding: 4px 6px 4px 0;
+  border: 0;
+  background: none;
+  color: var(--accent-light, #a78bfa);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.fh-back[hidden] {
+  display: none;
+}
+.fh-back span[aria-hidden] {
+  font-size: 24px;
+  line-height: 0;
+  vertical-align: -2px;
+}
+.fh-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.fh-title span {
+  color: var(--muted, #9aa0a6);
+  font-weight: 600;
+}
+.fh-modes {
+  display: flex;
+  padding: 2px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.fh-modes button {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted, #9aa0a6);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fh-modes button.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--label, #fff);
+}
+.fh-arrow,
+.fh-more,
+.fh-list {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+.fh-list {
+  display: none; /* the List tab is in the view buttons on big screens */
+  font-size: 15px;
+}
+.fh-list.active {
+  background: var(--accent, #7c3aed);
+  color: #fff;
+}
+.flow-head[data-mode='year'] .fh-arrow,
+.flow-head[data-mode='list'] .fh-arrow {
+  visibility: hidden;
+}
+.fh-menu {
+  position: absolute;
+  z-index: 40;
+  top: 40px;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--hairline, rgba(255, 255, 255, 0.12));
+  background: rgba(30, 30, 38, 0.94);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 12px 40px #0008;
+}
+.fh-menu[hidden] {
+  display: none;
+}
+.fh-menu button {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--label, #fff);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.fh-menu button:hover,
+.fh-menu button:active {
+  background: rgba(255, 255, 255, 0.1);
+}
+.fh-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 10px;
+}
+.fh-strip[hidden] {
+  display: none;
+}
+.fh-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 0 6px;
+  border: 0;
+  background: none;
+  color: var(--label, #fff);
+  font: inherit;
+}
+.fh-letter {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted, #9aa0a6);
+}
+.fh-num {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 38px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.fh-day.weekend .fh-num {
+  color: var(--muted, #9aa0a6);
+}
+.fh-n {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+.fh-day.today .fh-n {
+  background: var(--accent, #7c3aed);
+  color: #fff;
+  font-weight: 800;
+}
+.fh-day.shown .fh-num {
+  background: rgba(255, 255, 255, 0.12);
+}
+.fh-day.shown.first .fh-num {
+  border-radius: 19px 0 0 19px;
+}
+.fh-day.shown.last .fh-num {
+  border-radius: 0 19px 19px 0;
+}
+.fh-day.shown.first.last .fh-num {
+  border-radius: 19px;
+}
+
+/* ---- Today button, bottom corner ---- */
+.flow-today {
+  position: fixed;
+  z-index: 60;
+  right: 22px;
+  bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background: rgba(36, 36, 46, 0.82);
+  -webkit-backdrop-filter: blur(22px) saturate(170%);
+  backdrop-filter: blur(22px) saturate(170%);
+  box-shadow: 0 10px 30px #0007;
+  color: var(--label, #fff);
+  font: inherit;
+  cursor: pointer;
+}
+.flow-today span {
+  color: #ff5a4f;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+}
+.flow-today b {
+  font-size: 22px;
+  line-height: 1.05;
+}
+.flow-today[hidden] {
+  display: none;
+}
+
+/* ---- Year view ---- */
+.year-grid {
+  overflow-y: auto;
+  padding: 4px 16px 90px;
+}
+.year-grid.hidden,
+.list-view.hidden {
+  display: none;
+}
+.year-label {
+  margin: 4px 4px 8px;
+  font-size: 26px;
+  font-weight: 800;
+}
+.year-months {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px 22px;
+}
+.year-month {
+  padding: 6px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--label, #fff);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.year-month:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.year-month-name {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.year-month.this-month .year-month-name {
+  color: #ff5a4f;
+}
+.year-month-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  font-size: 10px;
+  text-align: center;
+  row-gap: 2px;
+}
+.year-month-days i {
+  color: var(--muted, #9aa0a6);
+  font-style: normal;
+  font-size: 8.5px;
+}
+.year-month-days span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+.year-month-days span.today {
+  border-radius: 50%;
+  background: #ff3b30;
+  color: #fff;
+  font-weight: 800;
+}
+
+/* ---- List view ---- */
+.list-view {
+  overflow-y: auto;
+  padding: 0 0 90px;
+}
+.list-day h3 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 9px 16px;
+  border-top: 1px solid var(--hairline, rgba(255, 255, 255, 0.08));
+  background: rgba(28, 28, 36, 0.94);
+  font-size: 14px;
+  font-weight: 700;
+}
+.list-day.today h3 {
+  color: var(--accent-light, #a78bfa);
+}
+.list-today {
+  margin-left: 6px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--accent, #7c3aed);
+  color: #fff;
+  font-size: 11px;
+}
+.list-allday {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 8px 16px 0;
+}
+.list-allday .holiday-tag.vacation {
+  background: rgba(52, 199, 89, 0.2);
+  color: #a6f0bb;
+}
+.list-block {
+  display: grid;
+  grid-template-columns: 74px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: none;
+  color: var(--label, #fff);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.list-block:hover {
+  background: rgba(255, 255, 255, 0.04);
+}
+.list-time {
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.list-time small {
+  color: var(--muted, #9aa0a6);
+  font-weight: 500;
+}
+.list-title {
+  position: relative;
+  padding-left: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.list-title::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  width: 4px;
+  border-radius: 2px;
+  background: var(--block-color, var(--accent, #7c3aed));
+}
+.list-title small {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted, #9aa0a6);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.list-empty {
+  margin: 0;
+  padding: 10px 16px;
+  color: var(--muted, #9aa0a6);
+  font-size: 13px;
+}
+
+/* ---- iPhone ---- */
+@media (max-width: 700px) {
+  :root .calendar-grid.flow {
+    grid-template-columns: 45px var(--daycols);
+    width: calc(45px + var(--flow-days, 35) * var(--day-w));
+  }
+  :root .calendar-scroll:has(.calendar-grid.flow) {
+    scroll-padding-left: 45px;
+    touch-action: pan-x pan-y;
+  }
+  :root .calendar-grid.flow .time-column,
+  :root .calendar-grid.flow .grid-head-empty {
+    background: rgb(20, 20, 26);
+  }
+  .flow-head {
+    padding: 10px 12px 4px;
+  }
+  /* The date strip names the days, so the column headers stay short. */
+  .calendar-grid.flow .day-name {
+    display: none;
+  }
+  :root .calendar-grid.flow .grid-day {
+    min-height: 0;
+    padding: 6px 6px 6px;
+  }
+  .calendar-grid.flow .day-date {
+    font-size: 14px;
+  }
+  .calendar-grid.flow .allday-label {
+    margin-top: 8px;
+  }
+  .fh-title {
+    font-size: 20px;
+  }
+  .fh-modes,
+  .fh-arrow {
+    display: none;
+  }
+  .fh-list {
+    display: grid;
+  }
+  .flow-today {
+    right: 14px;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+  }
+  .year-months {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px 10px;
+  }
+  .year-grid {
+    padding: 0 10px 90px;
+  }
+  .year-month-days {
+    font-size: 8.5px;
+  }
+  .year-month-days i {
+    font-size: 7.5px;
+  }
+  .calendar-grid.flow[data-days='6'] .grid-day,
+  .calendar-grid.flow[data-days='7'] .grid-day {
+    padding-left: 4px;
+    padding-right: 2px;
+  }
+  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .day-name {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .day-date {
+    font-size: 13px;
+  }
+  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .schedule-block {
+    padding: 3px 4px;
+    font-size: 10px;
+  }
+  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .block-time,
+  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .holiday-tag,
+  .calendar-grid.flow:is([data-days='4'], [data-days='5'], [data-days='6'], [data-days='7']) .meeting-anchor-badge,
+  .calendar-grid.flow .empty-day {
+    font-size: 9px;
+  }
+  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .block-time,
+  .calendar-grid.flow .empty-day {
+    display: none;
+  }
+}
+
+/* Month view starting on Sunday (iPhone): seven even columns. */
+:root .month-head.sunday-first,
+:root .month-head.sunday-first ~ .month-scroll .month-body {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
