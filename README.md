@@ -33,6 +33,20 @@ open ../build/Weeklight.app
 
 The app keeps the bundle id `com.weeklight.planner`, the same as the old app, so WebKit should reuse the planner data you already have on this Mac. Quit the old app before opening the new one. If your data does not show up, open the old app, connect planner sync, then connect sync in the new app and it will pull everything across.
 
+## 2b. Build the iPhone and iPad app
+
+The `ios/` folder is an Xcode project (iOS 17 or newer) that shows the same planner in a full-screen
+web view. The planner files are copied in from `web/` when it builds, and it gets the same signed
+planner updates as the Mac app (from `/updates/latest.json` on the service).
+
+1. Open `ios/Weeklight.xcodeproj` in Xcode.
+2. Click the Weeklight project, then the Weeklight target, then **Signing & Capabilities**, and pick your team.
+3. Plug in your iPhone or iPad, choose it at the top of the window, and press Run (▶).
+
+Google and Planning Center sign-in pages open in Safari; the planner notices when sign-in finishes.
+On screens 700 points wide or less the planner uses a phone layout: a tab bar along the bottom and
+the Calendar opening on one day (`js/features/phone-layout.js`).
+
 ## Automatic updates
 
 The Mac app checks this repository for a newer planner when it opens and every 4 hours. Updates arrive without reinstalling:
