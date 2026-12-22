@@ -186,7 +186,7 @@ function renderCalendar() {
           return `<button class="schedule-block ${esc(b.category)}" style="top:${top}px;height:${height}px" data-edit-block="${esc(b.id)}" aria-label="Edit ${esc(b.title)}"><span class="block-title">${esc(b.title)}</span><span class="block-time">${timeLabel(b.start)} – ${timeLabel(b.end)}${blockTaskTag(b)}</span><span class="block-resize block-resize-top" data-resize="start" aria-hidden="true"></span><span class="block-resize block-resize-bottom" data-resize="end" aria-hidden="true"></span></button>`;
         })
         .join('');
-      return `<div class="day-column ${date === todayKey() ? 'today' : ''} ${n > 5 ? 'weekend' : ''}" data-day="${n}">${events}${blocks.length ? '' : '<span class="empty-day">Click a time to add a block</span>'}</div>`;
+      return `<div class="day-column ${date === todayKey() ? 'today' : ''} ${n > 5 ? 'weekend' : ''}" data-day="${n}">${events}${blocks.length ? '' : `<span class="empty-day">${matchMedia('(hover: none)').matches ? 'Tap' : 'Click'} a time to add a block</span>`}</div>`;
     })
     .join('');
   grid.style.setProperty('--hour-px', `${hourPx}px`);

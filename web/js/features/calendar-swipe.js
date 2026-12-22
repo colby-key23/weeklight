@@ -64,14 +64,24 @@
     'touchstart',
     (e) => {
       if (mode === 'month' || e.touches.length !== 1 || e.target.closest('.schedule-block')) return (start = null);
-      start = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      start = { x: e.touches[0].clientX, y: e.touches[0].clientY, axis: null };
     },
     { passive: true },
   );
   scroller.addEventListener(
     'touchmove',
     (e) => {
-      if (start && mode === 'week') e.preventDefault(); // weeks, not hours, move up and down
+      if (!start || mode !== 'week') return;
+      // Decide once per touch: up/down changes the week (so the page must not scroll),
+      // left/right scrolls sideways through the days when they don't all fit (iPhone).
+      if (!start.axis) {
+        const t = e.touches[0];
+        const dx = Math.abs(t.clientX - start.x),
+          dy = Math.abs(t.clientY - start.y);
+        if (dx < 6 && dy < 6) return;
+        start.axis = dx > dy ? 'x' : 'y';
+      }
+      if (start.axis === 'y') e.preventDefault(); // weeks, not hours, move up and down
     },
     { passive: false },
   );
