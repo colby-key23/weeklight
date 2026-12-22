@@ -9,6 +9,7 @@
   const DAY_START = 0;
   const SNAP = 15;
   const DRAG_THRESHOLD = 5;
+  const HOLD_MS = 450; // touch and hold before a block can be dragged
   const grid = document.getElementById('calendar-grid');
   const dialog = document.getElementById('block-dialog');
   const form = document.getElementById('block-form');
@@ -125,10 +126,32 @@
       originColumn: column,
       active: false,
       pointerId: event.pointerId,
+      touch: event.pointerType === 'touch',
+      held: false,
     };
+    // On a touch screen: tap opens the block; touch and hold shows all of it (see phone-layout.js),
+    // and moving the finger after the hold drags it. Moving before the hold just scrolls.
+    if (drag.touch) {
+      const current = drag;
+      current.holdTimer = setTimeout(() => {
+        if (drag !== current) return;
+        current.held = true;
+        suppressClickUntil = Date.now() + 600;
+        element.dispatchEvent(new CustomEvent('weeklight-block-hold', { bubbles: true, detail: { id: current.id } }));
+      }, HOLD_MS);
+      return;
+    }
     // Stretching starts right away; moving waits for a small drag so a click still opens the block.
     if (drag.mode !== 'move') event.preventDefault();
   });
+  // After a hold, the finger drags the block instead of scrolling the calendar.
+  grid.addEventListener(
+    'touchmove',
+    (event) => {
+      if (drag?.touch && drag.held) event.preventDefault();
+    },
+    { passive: false },
+  );
 
   function update() {
     if (!drag?.active) return;
@@ -215,6 +238,13 @@
     drag.lastY = event.clientY;
     if (!drag.active) {
       const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+      if (drag.touch && !drag.held) {
+        if (moved > 8) {
+          clearTimeout(drag.holdTimer);
+          drag = null; // a scroll, not a drag
+        }
+        return;
+      }
       if (drag.mode === 'move' && moved < DRAG_THRESHOLD) return;
       if (drag.mode !== 'move' && moved < 2) return;
       const block = blockById(read(), drag.id);
@@ -229,6 +259,7 @@
       drag.start = toMinutes(block.start);
       drag.end = Math.max(drag.start + SNAP, toMinutes(block.end));
       drag.duration = drag.end - drag.start;
+      document.dispatchEvent(new CustomEvent('weeklight-block-drag'));
       drag.element.classList.add('is-dragging', drag.mode === 'move' ? 'is-moving' : 'is-resizing');
       document.body.classList.add('weeklight-dragging', drag.mode === 'move' ? 'is-moving' : 'is-resizing');
       requestAnimationFrame(autoScroll);
@@ -241,7 +272,20 @@
     if (!drag || event.pointerId !== drag.pointerId) return;
     const current = drag;
     drag = null;
-    if (!current.active) return;
+    clearTimeout(current.holdTimer);
+    if (current.held) document.dispatchEvent(new CustomEvent('weeklight-block-release', { detail: { id: current.id, dragged: current.active } }));
+    if (!current.active) {
+      // A hold without a drag shouldn't also open the editor.
+      if (current.held) {
+        const swallow = (e) => {
+          e.stopPropagation();
+          e.preventDefault();
+        };
+        window.addEventListener('click', swallow, { capture: true, once: true });
+        setTimeout(() => window.removeEventListener('click', swallow, { capture: true }), 400);
+      }
+      return;
+    }
     // A drag ends with a click on the block; don't let it open the editor.
     suppressClickUntil = Date.now() + 400;
     const swallow = (e) => {
@@ -327,6 +371,7 @@
   const style = document.createElement('style');
   style.textContent =
     '.day-column{cursor:copy}.day-column .schedule-block{cursor:grab;touch-action:none}' +
+    '@media (hover:none){.day-column .schedule-block{touch-action:pan-x pan-y;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}}' +
     '.schedule-block.is-dragging{cursor:grabbing;z-index:30;opacity:.92;box-shadow:0 10px 28px rgba(0,0,0,.45);transition:none!important}' +
     '.schedule-block.is-dragging{transition:top .07s ease-out,height .07s ease-out!important;filter:none!important;transform:none!important}' +
     'body.weeklight-dragging{cursor:grabbing;user-select:none;-webkit-user-select:none}' +
