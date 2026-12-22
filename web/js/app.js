@@ -75,13 +75,29 @@ function dayDate(day) {
   m.setDate(m.getDate() + day - 1);
   return m;
 }
+// The iPhone shows weeks Sunday to Saturday (js/features/phone-layout.js turns this on).
+const sundayFirst = () => mode === 'week' && Boolean(window.weeklightSundayFirst?.());
+// Weekdays (1 = Monday … 7 = Sunday) of the week view's columns, left to right.
+function weekColumns() {
+  return sundayFirst() ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7];
+}
+// The date of a weekday column in the week on screen.
+function columnDate(n) {
+  if (!sundayFirst()) return dayDate(n);
+  const a = new Date(anchorDate);
+  if (a.getDay() === 0) a.setDate(a.getDate() + 1); // a Sunday starts its own week
+  const m = mondayOf(a);
+  m.setDate(m.getDate() + (n === 7 ? -1 : n - 1));
+  return m;
+}
+window.weeklightColumnDate = (position) => columnDate(weekColumns()[position]);
 function fmtDate(d, opt = { month: 'short', day: 'numeric' }) {
   return new Intl.DateTimeFormat('en-US', opt).format(d);
 }
 function rangeTitle() {
-  const m = mondayOf(anchorDate),
-    f = new Date(m);
-  f.setDate(f.getDate() + 6);
+  const cols = weekColumns(),
+    m = columnDate(cols[0]),
+    f = columnDate(cols[6]);
   return m.getMonth() === f.getMonth()
     ? `${fmtDate(m)}–${fmtDate(f, { day: 'numeric' })}, ${f.getFullYear()}`
     : `${fmtDate(m)} – ${fmtDate(f)}, ${f.getFullYear()}`;
@@ -159,10 +175,10 @@ function renderTitles() {
 function renderCalendar() {
   const grid = document.getElementById('calendar-grid');
   grid.classList.toggle('one-day', mode === 'day');
-  const shown = mode === 'day' ? [anchorDate.getDay() || 7] : [1, 2, 3, 4, 5, 6, 7];
+  const shown = mode === 'day' ? [anchorDate.getDay() || 7] : weekColumns();
   const dateHead = `<div class="grid-head-empty"></div>${shown
     .map((n) => {
-      const d = dayDate(n),
+      const d = columnDate(n),
         isToday = dateKey(d) === todayKey();
       const open = mode === 'week' ? ` data-open-day="${dateKey(d)}" role="button" tabindex="0" title="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' }))}"` : '';
       return `<div class="grid-day ${isToday ? 'today' : ''} ${n > 5 ? 'weekend' : ''}"${open}><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div>${holidayTags(d)}</div>`;
@@ -172,8 +188,8 @@ function renderCalendar() {
   for (let h = 0; h <= 23; h++)
     labels.push(`<div class="time-label">${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}</div>`);
   const columns = shown
-    .map((n) => {
-      const date = dateKey(dayDate(n));
+    .map((n, position) => {
+      const date = dateKey(columnDate(n));
       const blocks = state.blocks
         .filter((b) => (b.date ? b.date === date : Number(b.day) === n))
         .sort((a, b) => a.start.localeCompare(b.start));
@@ -186,7 +202,7 @@ function renderCalendar() {
           return `<button class="schedule-block ${esc(b.category)}" style="top:${top}px;height:${height}px" data-edit-block="${esc(b.id)}" aria-label="Edit ${esc(b.title)}"><span class="block-title">${esc(b.title)}</span><span class="block-time">${timeLabel(b.start)} – ${timeLabel(b.end)}${blockTaskTag(b)}</span><span class="block-resize block-resize-top" data-resize="start" aria-hidden="true"></span><span class="block-resize block-resize-bottom" data-resize="end" aria-hidden="true"></span></button>`;
         })
         .join('');
-      return `<div class="day-column ${date === todayKey() ? 'today' : ''} ${n > 5 ? 'weekend' : ''}" data-day="${n}">${events}${blocks.length ? '' : '<span class="empty-day">Click a time to add a block</span>'}</div>`;
+      return `<div class="day-column ${date === todayKey() ? 'today' : ''} ${n > 5 ? 'weekend' : ''}" data-day="${position + 1}">${events}${blocks.length ? '' : `<span class="empty-day">${matchMedia('(hover: none)').matches ? 'Tap' : 'Click'} a time to add a block</span>`}</div>`;
     })
     .join('');
   grid.style.setProperty('--hour-px', `${hourPx}px`);
