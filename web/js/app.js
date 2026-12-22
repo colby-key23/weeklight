@@ -75,38 +75,74 @@ function dayDate(day) {
   m.setDate(m.getDate() + day - 1);
   return m;
 }
-// The iPhone shows weeks Sunday to Saturday (js/features/phone-layout.js turns this on).
-const sundayFirst = () => mode === 'week' && Boolean(window.weeklightSundayFirst?.());
-// Weekdays (1 = Monday … 7 = Sunday) of the week view's columns, left to right.
-function weekColumns() {
-  return sundayFirst() ? [7, 1, 2, 3, 4, 5, 6] : [1, 2, 3, 4, 5, 6, 7];
+// ---- The day-and-week calendar is one long row of days that scrolls sideways ----
+// It draws FLOW_DAYS days around the first day on screen; js/features/calendar-flow.js sizes the
+// columns, scrolls to that day, and asks for a redraw when the edge gets close.
+const FLOW_DAYS = 35;
+// Weeks start on Sunday where js/features/phone-layout.js says so (the iPhone).
+const sundayStart = () => Boolean(window.weeklightSundayFirst?.());
+function weekStartOf(d) {
+  const x = new Date(d);
+  x.setHours(0, 0, 0, 0);
+  x.setDate(x.getDate() - (sundayStart() ? x.getDay() : (x.getDay() + 6) % 7));
+  return x;
 }
-// The date of a weekday column in the week on screen.
-function columnDate(n) {
-  if (!sundayFirst()) return dayDate(n);
-  const a = new Date(anchorDate);
-  if (a.getDay() === 0) a.setDate(a.getDate() + 1); // a Sunday starts its own week
-  const m = mondayOf(a);
-  m.setDate(m.getDate() + (n === 7 ? -1 : n - 1));
-  return m;
+function addDays(d, n) {
+  const x = new Date(d);
+  x.setDate(x.getDate() + n);
+  return x;
 }
-window.weeklightColumnDate = (position) => columnDate(weekColumns()[position]);
+// How many days fit on screen: 1 in Day view; the iPhone's pinch count or 7 in Week view.
+const viewDays = () => (mode === 'day' ? 1 : Math.min(7, Math.max(1, Number(window.weeklightPhoneDays?.()) || 7)));
+let viewFirst = null; // first day on screen
+let viewAnchorKey = '';
+let flowStart = null; // first day drawn
+function syncViewFirst() {
+  const key = dateKey(anchorDate) + mode;
+  if (viewFirst && key === viewAnchorKey) return;
+  viewAnchorKey = key;
+  // Week view on a big screen starts at the week's first day; otherwise at the day itself.
+  viewFirst = mode === 'week' && viewDays() === 7 ? weekStartOf(anchorDate) : new Date(anchorDate);
+  viewFirst.setHours(0, 0, 0, 0);
+}
+window.WeeklightFlow = {
+  get first() {
+    return viewFirst && new Date(viewFirst);
+  },
+  get start() {
+    return flowStart && new Date(flowStart);
+  },
+  days: FLOW_DAYS,
+  viewDays,
+  // Called as the calendar scrolls: remember the first day on screen; redraw when near the edge.
+  setFirst(d, redraw) {
+    viewFirst = new Date(d);
+    viewFirst.setHours(0, 0, 0, 0);
+    anchorDate = new Date(viewFirst);
+    viewAnchorKey = dateKey(anchorDate) + mode;
+    if (redraw) render();
+    else renderTitles();
+    window.dispatchEvent(new Event('weeklight-flow-moved'));
+  },
+};
+// The dates of the visible days (for the title).
+function visibleRange() {
+  syncViewFirst();
+  return [new Date(viewFirst), addDays(viewFirst, viewDays() - 1)];
+}
 function fmtDate(d, opt = { month: 'short', day: 'numeric' }) {
   return new Intl.DateTimeFormat('en-US', opt).format(d);
 }
 function rangeTitle() {
-  const cols = weekColumns(),
-    m = columnDate(cols[0]),
-    f = columnDate(cols[6]);
+  const [m, f] = visibleRange();
+  if (dateKey(m) === dateKey(f)) return fmtDate(m, { month: 'short', day: 'numeric', year: 'numeric' });
   return m.getMonth() === f.getMonth()
     ? `${fmtDate(m)}–${fmtDate(f, { day: 'numeric' })}, ${f.getFullYear()}`
     : `${fmtDate(m)} – ${fmtDate(f)}, ${f.getFullYear()}`;
 }
 // Like rangeTitle, but names both years when a week crosses New Year.
 function weekCaption() {
-  const m = mondayOf(anchorDate),
-    f = new Date(m);
-  f.setDate(f.getDate() + 6);
+  const [m, f] = visibleRange();
   return m.getFullYear() === f.getFullYear()
     ? rangeTitle()
     : `${fmtDate(m)}, ${m.getFullYear()} – ${fmtDate(f)}, ${f.getFullYear()}`;
@@ -174,22 +210,28 @@ function renderTitles() {
 }
 function renderCalendar() {
   const grid = document.getElementById('calendar-grid');
-  grid.classList.toggle('one-day', mode === 'day');
-  const shown = mode === 'day' ? [anchorDate.getDay() || 7] : weekColumns();
-  const dateHead = `<div class="grid-head-empty"></div>${shown
-    .map((n) => {
-      const d = columnDate(n),
-        isToday = dateKey(d) === todayKey();
-      const open = mode === 'week' ? ` data-open-day="${dateKey(d)}" role="button" tabindex="0" title="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' }))}"` : '';
-      return `<div class="grid-day ${isToday ? 'today' : ''} ${n > 5 ? 'weekend' : ''}"${open}><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div>${holidayTags(d)}</div>`;
+  grid.classList.remove('one-day');
+  grid.classList.add('flow');
+  syncViewFirst();
+  // Draw two weeks before the first day on screen and the rest after it.
+  flowStart = addDays(weekStartOf(viewFirst), -14);
+  const dates = Array.from({ length: FLOW_DAYS }, (_, i) => addDays(flowStart, i));
+  grid.dataset.flowStart = dateKey(flowStart);
+  const dateHead = `<div class="grid-head-empty"><span class="allday-label">all-day</span></div>${dates
+    .map((d) => {
+      const n = d.getDay() || 7,
+        key = dateKey(d),
+        isToday = key === todayKey();
+      return `<div class="grid-day ${isToday ? 'today' : ''} ${n > 5 ? 'weekend' : ''} ${d.getDate() === 1 ? 'month-start' : ''}" data-date="${key}" data-open-day="${key}" role="button" tabindex="0" title="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' }))}"><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div><div class="allday-items">${holidayTags(d)}${dueTags(key)}</div></div>`;
     })
     .join('')}`;
   const labels = [];
   for (let h = 0; h <= 23; h++)
     labels.push(`<div class="time-label">${h % 12 || 12} ${h >= 12 ? 'PM' : 'AM'}</div>`);
-  const columns = shown
-    .map((n, position) => {
-      const date = dateKey(columnDate(n));
+  const columns = dates
+    .map((d, position) => {
+      const n = d.getDay() || 7,
+        date = dateKey(d);
       const blocks = state.blocks
         .filter((b) => (b.date ? b.date === date : Number(b.day) === n))
         .sort((a, b) => a.start.localeCompare(b.start));
@@ -202,11 +244,13 @@ function renderCalendar() {
           return `<button class="schedule-block ${esc(b.category)}" style="top:${top}px;height:${height}px" data-edit-block="${esc(b.id)}" aria-label="Edit ${esc(b.title)}"><span class="block-title">${esc(b.title)}</span><span class="block-time">${timeLabel(b.start)} – ${timeLabel(b.end)}${blockTaskTag(b)}</span><span class="block-resize block-resize-top" data-resize="start" aria-hidden="true"></span><span class="block-resize block-resize-bottom" data-resize="end" aria-hidden="true"></span></button>`;
         })
         .join('');
-      return `<div class="day-column ${date === todayKey() ? 'today' : ''} ${n > 5 ? 'weekend' : ''}" data-day="${position + 1}">${events}${blocks.length ? '' : `<span class="empty-day">${matchMedia('(hover: none)').matches ? 'Tap' : 'Click'} a time to add a block</span>`}</div>`;
+      return `<div class="day-column ${date === todayKey() ? 'today' : ''} ${n > 5 ? 'weekend' : ''}" data-day="${position + 1}" data-date="${date}">${events}${blocks.length ? '' : `<span class="empty-day">${matchMedia('(hover: none)').matches ? 'Tap' : 'Click'} a time to add a block</span>`}</div>`;
     })
     .join('');
   grid.style.setProperty('--hour-px', `${hourPx}px`);
+  grid.style.setProperty('--flow-days', FLOW_DAYS);
   grid.innerHTML = `${dateHead}<div class="time-column">${labels.join('')}</div>${columns}`;
+  window.dispatchEvent(new Event('weeklight-flow-rendered'));
   const scroller = grid.closest('.calendar-scroll');
   if (scroller && !scrolledToWork) {
     scrolledToWork = true;
@@ -227,6 +271,18 @@ function holidayTags(d, max = 3) {
     .map((h) => `<span class="holiday-tag ${h.type}" title="${esc(h.name)}">${h.type === 'church' ? '✝' : '★'} ${esc(h.name)}</span>`)
     .join('')}</div>`;
 }
+// Tasks due on a day, shown in the all-day row.
+function dueTags(key) {
+  let tasks = [];
+  try {
+    tasks = JSON.parse(localStorage.getItem('weeklight-weekly-tasks-v1') || '{}').tasks || [];
+  } catch {}
+  return tasks
+    .filter((t) => t && !t.done && t.frequency === 'once' && t.due === key)
+    .slice(0, 3)
+    .map((t) => `<span class="holiday-tag due-tag" title="Due: ${esc(t.title)}">⚑ ${esc(t.title)}</span>`)
+    .join('');
+}
 // ---- Month view ----
 function readMultiDayEvents() {
   try {
@@ -244,11 +300,11 @@ function openDay(key) {
 function setMode(next) {
   mode = next;
   document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
-  const label = { day: 'day', week: 'week', month: 'month' }[mode];
+  const label = { day: 'day', week: 'week', month: 'month', year: 'year', list: 'week' }[mode];
   document.getElementById('prev-week').setAttribute('aria-label', `Previous ${label}`);
   document.getElementById('next-week').setAttribute('aria-label', `Next ${label}`);
   render();
-  if (mode !== 'month') window.dispatchEvent(new Event('resize'));
+  if (mode === 'day' || mode === 'week') window.dispatchEvent(new Event('resize'));
 }
 function fillMonthJump() {
   const select = document.getElementById('month-jump');
@@ -269,8 +325,11 @@ function renderMonth() {
   card?.classList.toggle('month-mode', isMonth);
   const wasHidden = target?.classList.contains('hidden');
   target?.classList.toggle('hidden', !isMonth);
-  document.querySelector('.calendar-scroll')?.classList.toggle('hidden', isMonth);
-  document.querySelector('.zoom-controls')?.classList.toggle('hidden', isMonth);
+  const isTime = mode === 'day' || mode === 'week';
+  document.querySelector('.calendar-scroll')?.classList.toggle('hidden', !isTime);
+  document.querySelector('.zoom-controls')?.classList.toggle('hidden', !isTime);
+  renderYear();
+  renderList();
   const help = document.getElementById('calendar-help');
   if (help)
     help.textContent = isMonth
@@ -287,7 +346,8 @@ function renderMonth() {
   const months = [];
   for (let m = new Date(RANGE_START.getFullYear(), RANGE_START.getMonth(), 1); m <= RANGE_END; m.setMonth(m.getMonth() + 1))
     months.push(monthBlock(m.getFullYear(), m.getMonth(), events));
-  const html = `<div class="month-head">${DAYS.map((n, i) => `<span class="${i > 4 ? 'weekend' : ''}">${n.slice(0, 3)}</span>`).join('')}</div><div class="month-scroll" tabindex="-1">${months.join('')}</div>`;
+  const heads = sundayStart() ? [DAYS[6], ...DAYS.slice(0, 6)] : DAYS;
+  const html = `<div class="month-head ${sundayStart() ? 'sunday-first' : ''}">${heads.map((n) => `<span class="${/^S/.test(n) ? 'weekend' : ''}">${n.slice(0, 3)}</span>`).join('')}</div><div class="month-scroll" tabindex="-1">${months.join('')}</div>`;
   if (target.dataset.built !== html) {
     target.innerHTML = html;
     target.dataset.built = html;
@@ -296,11 +356,112 @@ function renderMonth() {
   }
   scrollToAnchorMonth(wasHidden || monthScrollSettled === null ? 'auto' : 'smooth');
 }
+// ---- Year view: every month of the year as a small calendar; tap a month to open it ----
+function renderYear() {
+  let box = document.getElementById('year-grid');
+  const card = document.querySelector('.calendar-card');
+  if (!box && card) {
+    box = document.createElement('div');
+    box.id = 'year-grid';
+    box.className = 'year-grid hidden';
+    card.append(box);
+  }
+  if (!box) return;
+  box.classList.toggle('hidden', mode !== 'year');
+  if (mode !== 'year') return;
+  const today = todayKey();
+  const letters = sundayStart() ? ['S', 'M', 'T', 'W', 'T', 'F', 'S'] : ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+  let html = '';
+  for (let y = RANGE_START.getFullYear(); y <= RANGE_END.getFullYear(); y++) {
+    let months = '';
+    for (let m = 0; m < 12; m++) {
+      const first = new Date(y, m, 1),
+        lead = sundayStart() ? first.getDay() : (first.getDay() + 6) % 7,
+        count = new Date(y, m + 1, 0).getDate();
+      let cells = '<span></span>'.repeat(lead);
+      for (let d = 1; d <= count; d++) {
+        const key = dateKey(new Date(y, m, d));
+        cells += `<span class="${key === today ? 'today' : ''}">${d}</span>`;
+      }
+      months += `<button type="button" class="year-month ${y === new Date().getFullYear() && m === new Date().getMonth() ? 'this-month' : ''}" data-open-month="${y}-${m}"><span class="year-month-name">${fmtDate(first, { month: 'short' })}</span><span class="year-month-days">${letters.map((l) => `<i>${l}</i>`).join('')}${cells}</span></button>`;
+    }
+    html += `<section class="year-block" data-year="${y}"><h3 class="year-label">${y}</h3><div class="year-months">${months}</div></section>`;
+  }
+  if (box.dataset.built !== html) {
+    box.innerHTML = html;
+    box.dataset.built = html;
+  }
+  // Wait for the box to get its height (calendar-flow.js sizes it) before scrolling to the year.
+  const yearEl = box.querySelector(`[data-year="${anchorDate.getFullYear()}"]`);
+  if (yearEl) setTimeout(() => (box.scrollTop = yearEl.offsetTop - box.offsetTop), 60);
+}
+// ---- List view: each day's blocks as a simple list, starting with the week on screen ----
+let listWeeks = 4;
+function renderList() {
+  let box = document.getElementById('list-view');
+  const card = document.querySelector('.calendar-card');
+  if (!box && card) {
+    box = document.createElement('div');
+    box.id = 'list-view';
+    box.className = 'list-view hidden';
+    card.append(box);
+    box.addEventListener('scroll', () => {
+      if (box.scrollTop + box.clientHeight > box.scrollHeight - 300 && listWeeks < 26) {
+        listWeeks += 2;
+        renderList();
+      }
+    });
+  }
+  if (!box) return;
+  box.classList.toggle('hidden', mode !== 'list');
+  if (mode !== 'list') return;
+  const start = weekStartOf(anchorDate);
+  const events = readMultiDayEvents();
+  let html = '';
+  for (let i = 0; i < listWeeks * 7; i++) {
+    const d = addDays(start, i),
+      key = dateKey(d),
+      n = d.getDay() || 7;
+    const blocks = state.blocks
+      .filter((b) => (b.date ? b.date === key : Number(b.day) === n && (!b.seriesStartDate || b.seriesStartDate <= key)))
+      .sort((a, b) => a.start.localeCompare(b.start));
+    const allDay = [
+      ...(window.WeeklightHolidays?.on(d) || []).map((h) => `<span class="holiday-tag ${h.type}">${h.type === 'church' ? '✝' : '★'} ${esc(h.name)}</span>`),
+      ...events.filter((ev) => ev && ev.start <= key && ev.end >= key).map((ev) => `<span class="holiday-tag list-event ${ev.type === 'vacation' ? 'vacation' : ''}">${esc(ev.title)}</span>`),
+    ].join('') + dueTags(key);
+    const rows = blocks
+      .map(
+        (b) =>
+          `<button type="button" class="list-block ${esc(b.category)}" data-list-block="${esc(b.id)}"><span class="list-time">${timeLabel(b.start)}<br><small>${timeLabel(b.end)}</small></span><span class="list-title">${esc(b.title)}${b.notes ? `<small>${esc(b.notes)}</small>` : ''}</span>${blockTaskTag(b)}</button>`,
+      )
+      .join('');
+    html += `<section class="list-day ${key === todayKey() ? 'today' : ''}" data-list-day="${key}"><h3>${fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' })}${key === todayKey() ? ' <span class="list-today">Today</span>' : ''}</h3>${allDay ? `<div class="list-allday">${allDay}</div>` : ''}${rows || '<p class="list-empty">Nothing planned</p>'}</section>`;
+  }
+  const keepTop = box.dataset.start === dateKey(start) ? box.scrollTop : null;
+  box.innerHTML = html;
+  box.dataset.start = dateKey(start);
+  if (keepTop != null) box.scrollTop = keepTop;
+  else {
+    const dayEl = box.querySelector(`[data-list-day="${dateKey(anchorDate)}"]`);
+    if (dayEl) setTimeout(() => (box.scrollTop = dayEl.offsetTop - box.offsetTop), 60);
+  }
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest?.('[data-list-block]');
+  if (b) return openBlock(b.dataset.listBlock);
+  const m = e.target.closest?.('[data-open-month]');
+  if (m) {
+    const [y, mo] = m.dataset.openMonth.split('-').map(Number);
+    anchorDate = new Date(y, mo, 1);
+    setMode('month');
+  }
+});
 function monthBlock(year, month, events) {
-  const first = mondayOf(new Date(year, month, 1));
+  const first = weekStartOf(new Date(year, month, 1));
   const last = new Date(year, month + 1, 0);
   const cells = [];
-  for (let d = new Date(first); d <= last || d.getDay() !== 1; d.setDate(d.getDate() + 1)) {
+  const weekBegins = sundayStart() ? 0 : 1;
+  for (let d = new Date(first); d <= last || d.getDay() !== weekBegins; d.setDate(d.getDate() + 1)) {
     const weekday = d.getDay() || 7;
     if (d.getMonth() !== month) {
       cells.push(`<div class="month-day blank ${weekday > 5 ? 'weekend' : ''}" aria-hidden="true"></div>`);
@@ -771,9 +932,14 @@ document.getElementById('today-button').addEventListener('click', () => {
   render();
 });
 function stepCalendar(dir) {
+  if (mode === 'day' || mode === 'week') {
+    syncViewFirst();
+    return window.WeeklightFlow.setFirst(addDays(viewFirst, dir * viewDays()), true);
+  }
   anchorDate = new Date(anchorDate);
   if (mode === 'month') anchorDate.setMonth(anchorDate.getMonth() + dir, 1);
-  else anchorDate.setDate(anchorDate.getDate() + dir * (mode === 'day' ? 1 : 7));
+  else if (mode === 'year') anchorDate.setFullYear(anchorDate.getFullYear() + dir, 0, 1);
+  else anchorDate.setDate(anchorDate.getDate() + dir * 7);
   render();
 }
 document.getElementById('prev-week').addEventListener('click', () => stepCalendar(-1));

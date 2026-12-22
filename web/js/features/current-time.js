@@ -14,8 +14,9 @@
     if (!headers.length || headers.length !== columns.length) return;
     const now = new Date();
     const todayLabel = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(now);
-    const index = headers.findIndex(
-      (header) => header.querySelector('.day-date')?.textContent.trim() === todayLabel,
+    const nowKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    const index = headers.findIndex((header) =>
+      header.dataset.date ? header.dataset.date === nowKey : header.querySelector('.day-date')?.textContent.trim() === todayLabel,
     );
     if (index < 0) return;
     const column = columns[index];

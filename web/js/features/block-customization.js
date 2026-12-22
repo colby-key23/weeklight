@@ -161,6 +161,7 @@
   const today = () => localKey(new Date());
   const parseHeaderDate = (day) => {
     const header = [...grid.querySelectorAll('.grid-day')][Number(day) - 1];
+    if (header?.dataset.date) return header.dataset.date;
     const label = header?.querySelector('.day-date')?.textContent?.trim();
     const year =
       (document.getElementById('week-title')?.textContent.match(/(20\d{2})\s*$/) || [])[1] ||
@@ -241,6 +242,7 @@
     true,
   );
   const visibleDate = (header) => {
+    if (header?.dataset.date) return header.dataset.date;
     const label = header?.querySelector('.day-date')?.textContent?.trim() || '',
       year =
         (document.getElementById('week-title')?.textContent.match(/(20\d{2})\s*$/) || [])[1] ||

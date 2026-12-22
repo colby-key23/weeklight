@@ -138,6 +138,7 @@
     if (changed) setTimeout(() => window.location.reload(), 250);
   }
   function visibleDate(header) {
+    if (header?.dataset.date) return header.dataset.date;
     const label = header?.querySelector('.day-date')?.textContent?.trim() || '',
       year =
         (document.getElementById('week-title')?.textContent.match(/(20\d{2})\s*$/) || [])[1] ||
