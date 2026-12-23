@@ -476,8 +476,11 @@
       if (!el || el.classList.contains('hidden')) continue;
       const top = el.getBoundingClientRect().top;
       const h = Math.max(280, innerHeight - top - tabs - (phone.matches ? 0 : 16));
+      if (el.style.height === `${h}px`) continue;
       el.style.height = `${h}px`;
       el.style.maxHeight = `${h}px`;
+      // Month boxes are sized from this height, so put the month back in the middle.
+      if (el.id === 'month-grid' && typeof scrollToAnchorMonth === 'function') scrollToAnchorMonth('auto');
     }
   }
   new MutationObserver(() => requestAnimationFrame(fitHeight)).observe(card, { attributes: true, subtree: true, attributeFilter: ['class'] });

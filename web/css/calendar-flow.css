@@ -529,3 +529,23 @@
 :root .month-head.sunday-first ~ .month-scroll .month-body {
   grid-template-columns: repeat(7, minmax(0, 1fr));
 }
+
+/* ---- Month view: each month keeps to its own box (no rows spilling into the next month) ---- */
+:root .month-grid .month-scroll {
+  position: relative; /* month positions are measured from here */
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+:root .month-block {
+  overflow: hidden;
+}
+:root .month-block .month-body {
+  min-height: 0;
+}
+:root .month-item {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

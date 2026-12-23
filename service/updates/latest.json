@@ -1,10 +1,10 @@
 {
-  "version": "1.28.2",
+  "version": "1.28.3",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.2.zip",
-  "size": 1107040,
-  "sha256": "91af0caa86aa2a6369a433c443cd1b45b785f37e73247ae149b9c4fb3dcf1776",
-  "signature": "5Y/SBtKJajeqbAfX0LaVL33AI1HifBK02PCvv4SnCWrsGlfdGCN31DRaWGK85g0u5mPPxcDtZ/hAFLuRuDPpBg==",
-  "notes": "Calendar swipes feel smoother: days follow your fingers on a Mac trackpad, every swipe counts, and pages glide quickly.",
-  "publishedAt": "2026-12-23T01:17:39.407Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.3.zip",
+  "size": 1107265,
+  "sha256": "39ef84375b31fe0d5888bbe3b998115a78413d9c0d368a45d3b3fda3084e9ae9",
+  "signature": "V6VRmU0gMMa+3fCO4tbLwrv0RzJW5Fk27lWqSsctusKmJVPadAJo0PZtyTW9WyHRTU2ovVuEzyXgjfiOupcxCw==",
+  "notes": "Month view fixed: each month stays in its own box, and the title matches the month on screen.",
+  "publishedAt": "2026-12-23T03:19:51.874Z"
 }

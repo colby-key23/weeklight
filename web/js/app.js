@@ -525,6 +525,7 @@ function onMonthScroll(e) {
     monthScrollSettled = anchorMonthKey();
     renderTitles();
     renderNavState();
+    window.dispatchEvent(new Event('weeklight-flow-moved')); // the calendar header follows
   }, 90);
 }
 // Caption, month dropdown and arrow buttons for the date on screen.
