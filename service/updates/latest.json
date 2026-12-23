@@ -1,10 +1,10 @@
 {
-  "version": "1.28.1",
+  "version": "1.28.2",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.1.zip",
-  "size": 1105957,
-  "sha256": "1532d72272be135d2803f29f4b9044744553192c5060085b1e3071e0dcc2813a",
-  "signature": "TPFyc3EA5po2CrpNgQwcgtNv6uUqb3+KeCreeGlUbtv3yNIVDSza/Dl9vO89PJJ+BpbNy7Dx0tgWwztdeN5EDQ==",
-  "notes": "Calendar: every week starts on Sunday; a sideways swipe turns exactly one page and lands lined up; up and down only scrolls the hours.",
-  "publishedAt": "2026-12-23T01:06:33.688Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.2.zip",
+  "size": 1107040,
+  "sha256": "91af0caa86aa2a6369a433c443cd1b45b785f37e73247ae149b9c4fb3dcf1776",
+  "signature": "5Y/SBtKJajeqbAfX0LaVL33AI1HifBK02PCvv4SnCWrsGlfdGCN31DRaWGK85g0u5mPPxcDtZ/hAFLuRuDPpBg==",
+  "notes": "Calendar swipes feel smoother: days follow your fingers on a Mac trackpad, every swipe counts, and pages glide quickly.",
+  "publishedAt": "2026-12-23T01:17:39.407Z"
 }

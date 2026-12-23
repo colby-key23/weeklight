@@ -45,7 +45,7 @@
   // ---- As it scrolls: keep track of the first day on screen; draw more days near the edge ----
   let settleTimer = 0;
   const onSettled = () => {
-    if (!isTime() || settling) return;
+    if (!isTime() || settling || anim) return;
     const start = WeeklightFlow.start;
     if (!start) return;
     const index = Math.round(scroller.scrollLeft / dayWidth());
@@ -57,9 +57,44 @@
   };
   scroller.addEventListener('scroll', () => {
     clearTimeout(settleTimer);
-    settleTimer = setTimeout(onSettled, 140);
-    paintStrip();
+    settleTimer = setTimeout(onSettled, anim ? 400 : 100);
+    // Repaint the date strip only when the first day on screen changes (keeps scrolling smooth).
+    const at = Math.round(scroller.scrollLeft / dayWidth());
+    if (at !== lastStripAt) {
+      lastStripAt = at;
+      paintStrip();
+    }
   });
+
+  // ---- Our own quick glide (the browser's built-in smooth scroll is slow on the Mac and iPhone) ----
+  let anim = 0,
+    lastStripAt = -1;
+  function glideLeft(target) {
+    cancelAnimationFrame(anim);
+    target = Math.max(0, Math.min(target, scroller.scrollWidth - scroller.clientWidth));
+    const from = scroller.scrollLeft,
+      dist = target - from;
+    if (Math.abs(dist) < 1) {
+      anim = 0;
+      scroller.scrollLeft = target;
+      return;
+    }
+    // Short hops are quicker; a whole week still lands in about a quarter second.
+    const ms = Math.min(300, 140 + Math.abs(dist) / 12),
+      t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / ms),
+        ease = 1 - Math.pow(1 - t, 3); // fast start, gentle landing
+      scroller.scrollLeft = from + dist * ease;
+      if (t < 1) anim = requestAnimationFrame(step);
+      else {
+        anim = 0;
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(onSettled, 30);
+      }
+    };
+    anim = requestAnimationFrame(step);
+  }
 
   // ---- Swiping sideways turns a page; up and down only ever scrolls the hours ----
   // The browser never scrolls the days by itself (overflow-x is hidden in calendar-flow.css), so a
@@ -73,33 +108,69 @@
     const w = dayWidth();
     const index = Math.round(scroller.scrollLeft / w) + dir * pageSize();
     paging = true;
-    scroller.scrollTo({ left: Math.max(0, index * w), behavior: 'smooth' });
+    glideLeft(Math.max(0, index * w));
     setTimeout(() => (paging = false), 450);
   }
   window.WeeklightFlow.page = page;
-  // Trackpad and mouse: one sideways swipe = one page, however long it coasts.
-  let wheelTotal = 0,
-    wheelUsed = false,
-    wheelQuiet = 0;
+  // Trackpad and mouse: the days follow your fingers, then glide to the next page when you let go.
+  // Each swipe picks its direction once, so a slanted up/down swipe only scrolls the hours.
+  // A Mac keeps sending scroll events after the fingers lift (coasting); once those start fading
+  // the swipe counts as finished, and a new swipe that starts while it is still coasting is noticed.
+  let wheel = null;
+  // Positions are kept as day numbers, so they stay right when more days are drawn mid-swipe.
+  const dayNum = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
+  const pxOf = (n) => (n - dayNum(WeeklightFlow.start)) * dayWidth();
+  const nowDay = () => dayNum(WeeklightFlow.start) + Math.round(scroller.scrollLeft / dayWidth());
+  let glideTo = null; // the page a glide is heading for, until it lands
+  const glide = (n) => {
+    glideTo = n;
+    glideLeft(Math.max(0, pxOf(n)));
+    clearTimeout(glide.timer);
+    glide.timer = setTimeout(() => (glideTo = null), 500);
+  };
+  const finishWheel = () => {
+    if (!wheel || wheel.done || wheel.axis !== 'x') return;
+    wheel.done = true;
+    clearTimeout(wheel.timer);
+    const span = dayWidth() * pageSize();
+    const dir = Math.abs(wheel.acc) > Math.min(50, span * 0.15) ? Math.sign(wheel.acc) : 0;
+    settling = false;
+    glide(wheel.base + dir * pageSize());
+  };
   scroller.addEventListener(
     'wheel',
     (e) => {
       if (e.ctrlKey || !isTime()) return; // ctrl + wheel is a trackpad pinch
-      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
-      // Mostly up and down: leave it to the browser, which only scrolls the hours.
-      if (Math.abs(dx) <= Math.abs(e.deltaY) && !(e.shiftKey && !e.deltaX)) return;
-      e.preventDefault();
-      clearTimeout(wheelQuiet);
-      wheelQuiet = setTimeout(() => {
-        wheelTotal = 0;
-        wheelUsed = false;
-      }, 220);
-      if (wheelUsed) return;
-      wheelTotal += dx * (e.deltaMode === 1 ? 16 : 1);
-      if (Math.abs(wheelTotal) >= 40) {
-        wheelUsed = true;
-        page(Math.sign(wheelTotal));
+      const shiftSide = e.shiftKey && !e.deltaX;
+      const dx = (shiftSide ? e.deltaY : e.deltaX) * (e.deltaMode === 1 ? 16 : 1),
+        dy = shiftSide ? 0 : e.deltaY;
+      const now = performance.now();
+      // A pause ends a swipe; a finished swipe keeps soaking up its coasting for a while.
+      if (wheel && now - wheel.at > (wheel.done ? 600 : 140)) wheel = null;
+      // Still coasting from the last swipe: a clear speed-up means a new swipe has started.
+      if (wheel?.done && Math.abs(dx) > Math.max(6, wheel.lastAbs * 1.6)) wheel = null;
+      if (!wheel) {
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+        wheel = { axis: Math.abs(dx) > Math.abs(dy) ? 'x' : 'y', at: now, acc: 0, peak: 0, fading: 0, lastAbs: 0, done: false };
+        wheel.base = glideTo ?? nowDay(); // a swipe during a glide starts from where it's heading
       }
+      wheel.at = now;
+      if (wheel.axis === 'y') return; // the browser scrolls the hours; days can't move (overflow-x hidden)
+      e.preventDefault();
+      wheel.lastAbs = Math.abs(dx);
+      if (wheel.done) return;
+      const span = dayWidth() * pageSize();
+      wheel.acc = Math.max(-span, Math.min(span, wheel.acc + dx));
+      settling = true;
+      glideTo = null;
+      cancelAnimationFrame(anim);
+      anim = 0;
+      scroller.scrollLeft = pxOf(wheel.base) + wheel.acc; // follow the fingers
+      wheel.peak = Math.max(wheel.peak, Math.abs(dx));
+      wheel.fading = wheel.peak > 6 && Math.abs(dx) < wheel.peak * 0.45 ? wheel.fading + 1 : 0;
+      clearTimeout(wheel.timer);
+      if (wheel.fading >= 3) finishWheel(); // fingers lifted; it's coasting now
+      else wheel.timer = setTimeout(finishWheel, 90);
     },
     { passive: false },
   );
@@ -126,6 +197,8 @@
       }
       if (swipe.axis !== 'x') return;
       e.preventDefault(); // the hours stay still while the days follow the finger
+      cancelAnimationFrame(anim);
+      anim = 0;
       settling = true;
       scroller.scrollLeft = swipe.left - dx;
     },
@@ -143,13 +216,13 @@
       from = Math.round(s.left / w);
     // Far enough or quick enough: next page. Otherwise spring back.
     const dir = Math.abs(dx) > Math.min(80, (w * pageSize()) / 4) || (fast && Math.abs(dx) > 25) ? -Math.sign(dx) : 0;
-    scroller.scrollTo({ left: Math.max(0, (from + dir * pageSize()) * w), behavior: 'smooth' });
+    glideLeft(Math.max(0, (from + dir * pageSize()) * w));
   });
   scroller.addEventListener('touchcancel', () => {
     if (swipe?.axis === 'x') {
       settling = false;
       const w = dayWidth();
-      scroller.scrollTo({ left: Math.round(swipe.left / w) * w, behavior: 'smooth' });
+      glideLeft(Math.round(swipe.left / w) * w);
     }
     swipe = null;
   });
@@ -192,7 +265,7 @@
     if (!pinch || e.touches.length >= 2) return;
     pinch = null;
     const w = dayWidth();
-    scroller.scrollTo({ left: Math.round(scroller.scrollLeft / w) * w, behavior: 'smooth' });
+    glideLeft(Math.round(scroller.scrollLeft / w) * w);
   });
   scroller.addEventListener('gesturestart', (e) => e.preventDefault()); // Safari's own page zoom
 
@@ -321,7 +394,7 @@
       const d = parseKey(day.dataset.fhDay);
       if (isTime()) {
         const start = WeeklightFlow.start;
-        scroller.scrollTo({ left: daysBetween(start, d) * dayWidth(), behavior: 'smooth' });
+        glideLeft(daysBetween(start, d) * dayWidth());
       } else {
         anchorDate = d;
         render();
@@ -363,7 +436,7 @@
     if (Math.abs(dx) < 50) return;
     if (isTime()) {
       const w = dayWidth();
-      scroller.scrollTo({ left: scroller.scrollLeft + (dx < 0 ? 7 : -7) * w, behavior: 'smooth' });
+      glideLeft(scroller.scrollLeft + (dx < 0 ? 7 : -7) * w);
     } else stepCalendar(dx < 0 ? 1 : -1);
   });
 
@@ -386,7 +459,7 @@
       const ws = WeeklightFlow.viewDays() === 7 ? weekStart(new Date()) : new Date(new Date().setHours(0, 0, 0, 0));
       const offset = start ? daysBetween(start, ws) : -1;
       if (offset >= 0 && offset <= WeeklightFlow.days - WeeklightFlow.viewDays()) {
-        scroller.scrollTo({ left: offset * dayWidth(), behavior: 'smooth' });
+        glideLeft(offset * dayWidth());
         return;
       }
       WeeklightFlow.setFirst(ws, true);
