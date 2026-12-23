@@ -1,6 +1,7 @@
 // Claude plans the coming work week: blocks on the calendar, with the tasks to do inside each one.
 // A plan is only a draft. Nothing reaches the calendar until the person approves it in Weeklight.
 // Plans are made on request, and on their own every Sunday at 3 PM (TIME_ZONE) for the week ahead.
+import { cleanPlace } from './maps.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { HttpError, readJson, sendJson } from './http.js';
 import { upcomingPlans } from './pco.js';
@@ -80,6 +81,9 @@ export function cleanSettings(input = {}, previous = {}) {
     auto: input.auto === undefined ? previous.auto !== false : Boolean(input.auto),
     pcoAccount: previous.pcoAccount || null,
     pcoFilter: previous.pcoFilter || null,
+    // Travel time: where the day starts (home) and where events with no location happen (campus).
+    home: input.home === undefined ? previous.home || null : cleanPlace(input.home),
+    campus: input.campus === undefined ? previous.campus || null : cleanPlace(input.campus),
   };
   if (input.pcoFilter && typeof input.pcoFilter === 'object') out.pcoFilter = { types: { ...(input.pcoFilter.types || {}) }, picks: { ...(input.pcoFilter.picks || {}) } };
   return out;
@@ -99,10 +103,13 @@ export function busyInWeek(planner, weekStart, { skipPlanWeek = null } = {}) {
       const d = addDays(weekStart, Number(b.day) - 1);
       if (!b.seriesStartDate || b.seriesStartDate <= d) date = d;
     }
+    // Driving there counts as busy too (travel time saved on the block by the planner).
+    const travel = Math.min(240, Math.max(0, Number(b.travel?.minutes) || 0));
     if (date)
       out.push({
         date,
-        start: b.start,
+        start: travel ? clock(Math.max(0, minutes(b.start) - travel)) : b.start,
+        ...(travel ? { travelMinutes: travel } : {}),
         end: b.end,
         title: String(b.title || 'Busy').slice(0, 80),
         id: String(b.id ?? ''),
@@ -161,6 +168,37 @@ export function buildPlanInput({ data = {}, weekStart, today, settings, pco = nu
   const doneThisWeek = new Set(taskState.completedByWeek?.[weekStart] || []);
   const blockIds = new Set((planner.blocks || []).map((b) => String(b?.id)));
   const pcoParts = pcoLines(pco, settings.pcoFilter, { weekStart, timeZone });
+  // Colby: anything left undone last week carries into this week. Only tasks inside blocks that are
+  // still on the calendar count, so a deleted block (or a deleted task) is never brought back.
+  const lastWeekStart = addDays(weekStart, -7);
+  const taskById = new Map(tasks.filter(Boolean).map((t) => [`task:${t.id}`, t]));
+  const leftFromLastWeek = [];
+  const seenLeft = new Set();
+  for (const b of Array.isArray(planner.blocks) ? planner.blocks : []) {
+    if (!b?.date || b.date < lastWeekStart || b.date >= weekStart || !Array.isArray(b.tasks)) continue;
+    for (const t of b.tasks) {
+      if (!t || t.done || !String(t.text || '').trim()) continue;
+      const src = String(t.sourceId || '');
+      if (src.startsWith('task:')) {
+        const task = taskById.get(src);
+        if (!task || task.done) continue; // deleted or finished elsewhere
+      } else if (src.startsWith('pco:')) {
+        const [, planId, lineId] = src.split(':');
+        if (ticks[`${planId}:${lineId}`]) continue;
+      } else if (src.startsWith('reminder:')) {
+        const r = (planner.reminders || []).find((x) => `reminder:${x?.id}` === src);
+        if (!r || r.done) continue;
+      }
+      const k = src || String(t.text).trim().toLowerCase();
+      if (seenLeft.has(k)) continue;
+      seenLeft.add(k);
+      leftFromLastWeek.push({ sourceId: src, task: String(t.text).slice(0, 200), wasIn: String(b.title || '').slice(0, 80), wasOn: b.date });
+      if (leftFromLastWeek.length >= 40) break;
+    }
+  }
+  const thisWeekOrLater = new Set(
+    (planner.blocks || []).filter((b) => b && (!b.date || b.date >= weekStart)).map((b) => String(b.id)),
+  );
   const events = Array.isArray(data['weeklight-multi-day-events-v1']) ? data['weeklight-multi-day-events-v1'] : [];
   return {
     person: name,
@@ -193,7 +231,7 @@ export function buildPlanInput({ data = {}, weekStart, today, settings, pco = nu
         due: t.due,
         minutes: Number(t.duration) || 60,
         ...(t.goalId ? { yearlyGoal: goalName(t.goalId) } : {}),
-        ...(t.blockId && blockIds.has(String(t.blockId)) ? { alreadyHasTimeOnCalendar: true } : {}),
+        ...(t.blockId && blockIds.has(String(t.blockId)) && thisWeekOrLater.has(String(t.blockId)) ? { alreadyHasTimeOnCalendar: true } : {}),
       })),
     repeatingTasks: tasks
       .filter((t) => t && t.frequency !== 'once' && !doneThisWeek.has(t.id))
@@ -202,6 +240,7 @@ export function buildPlanInput({ data = {}, weekStart, today, settings, pco = nu
     sendByReminders: (Array.isArray(planner.reminders) ? planner.reminders : [])
       .filter((r) => r && r.due && !r.done && r.due >= addDays(today, -7) && r.due <= addDays(weekEnd, 14))
       .map((r) => ({ sourceId: `reminder:${r.id}`, title: r.title, due: r.due })),
+    leftFromLastWeek,
     yearlyGoals: goals.filter((g) => g && !g.done).map((g) => g.title),
     planningCenterToDo: pcoParts.todo
       .filter((t) => !ticks[t.tickKey])
@@ -221,6 +260,7 @@ How to plan:
 - Group related work into one block, for example several Planning Center items for the same service, or a batch of emails.
 - Order by urgency: anything overdue or due this week first, then due next week. Each item should be finished by its due date. Planning Center items "byHand" still need doing.
 - Each block gets 1 to ${MAX_TASKS_PER_BLOCK} tasks. Write each task as a short, concrete instruction (for example "Pick the 4 hymns for Jan 4 Traditional"). Give each task the sourceId of the item it comes from, or "" for a task you suggest yourself.
+- leftFromLastWeek holds tasks that were planned last week but not checked off. Plan every one of them this week, early in the week, keeping its sourceId (do not list the same item twice if it also appears elsewhere).
 - Include repeatingTasks in this week. Skip due-date tasks with alreadyHasTimeOnCalendar unless they are overdue.
 - Move steadily toward yearlyGoals when there is room.
 - Choose each block's label from labels by id. Do not use a meetingsOnly label unless the block is a meeting.

@@ -84,6 +84,9 @@
       planner.blocks = Array.isArray(planner.blocks) ? planner.blocks : [];
       const index = planner.blocks.findIndex((item) => String(item.id) === String(selectedBlockId));
       if (index < 0) return;
+      // Repeating blocks ask "only this one / this and after / all" (repeat-series.js).
+      const picked = planner.blocks[index];
+      if (picked.seriesId && window.WeeklightSeries?.isRepeat(picked.repeat)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
       const [removed] = planner.blocks.splice(index, 1);

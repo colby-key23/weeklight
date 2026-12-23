@@ -87,6 +87,33 @@
       end,
       notes: form.elements.notes.value.trim(),
     };
+    // No duplicates on top of each other (Colby): a vacation can't overlap another vacation, and an
+    // event can't overlap another event with the same name. Different events may still overlap.
+    const fmt = (key) => new Date(`${key}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const clash = events.find(
+      (other) =>
+        String(other.id) !== String(item.id) &&
+        other.start <= item.end &&
+        other.end >= item.start &&
+        (item.type === 'vacation'
+          ? other.type === 'vacation'
+          : other.type !== 'vacation' && other.title.trim().toLowerCase() === item.title.toLowerCase()),
+    );
+    if (clash) {
+      const what = item.type === 'vacation' ? 'vacation' : `"${clash.title}"`;
+      const msg = `You already have ${what} on ${fmt(clash.start)}${clash.end !== clash.start ? `–${fmt(clash.end)}` : ''}. Change the dates or edit that one instead.`;
+      let note = form.querySelector('.multi-event-clash');
+      if (!note) {
+        note = document.createElement('p');
+        note.className = 'multi-event-clash';
+        note.setAttribute('role', 'alert');
+        form.querySelector('.modal-actions').before(note);
+      }
+      note.textContent = msg;
+      window.WeeklightPlanner?.toast(msg);
+      return;
+    }
+    form.querySelector('.multi-event-clash')?.remove();
     events = events.filter((existing) => String(existing.id) !== String(item.id));
     events.push(item);
     save();

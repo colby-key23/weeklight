@@ -230,3 +230,52 @@
     font-size: 15px;
   }
 }
+
+/* 1.29.0: iPhone forms. Typing in a box no longer zooms the page (iOS zooms in on any text box
+   under 16px), and date, time and dropdown boxes side by side no longer run into each other
+   (iOS gives date and time boxes a wide built-in size unless told otherwise). */
+@media (max-width: 700px), (hover: none) and (pointer: coarse) {
+  input,
+  select,
+  textarea,
+  .modal input,
+  .modal select,
+  .modal textarea {
+    font-size: 16px !important;
+  }
+}
+@media (max-width: 700px) {
+  .modal .form-row,
+  #block-form .form-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px;
+  }
+  .modal .form-row > label,
+  .modal label {
+    min-width: 0;
+  }
+  .modal input[type='date'],
+  .modal input[type='time'],
+  .modal select {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .modal input[type='date']::-webkit-date-and-time-value,
+  .modal input[type='time']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+  .modal select {
+    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: calc(100% - 16px) 52%, calc(100% - 11px) 52%;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
+    padding-right: 26px !important;
+    text-overflow: ellipsis;
+  }
+}

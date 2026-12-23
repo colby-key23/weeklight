@@ -314,7 +314,7 @@
     return !block.seriesStartDate || block.seriesStartDate <= date;
   }
 
-  function setTime(id, date, startMinute, endMinute, mode) {
+  async function setTime(id, date, startMinute, endMinute, mode) {
     const state = read();
     const block = blockById(state, id);
     if (!block) return window.WeeklightPlanner?.refresh();
@@ -337,8 +337,24 @@
       return window.WeeklightPlanner?.refresh();
     }
     const oldDay = Number(block.day) || weekDay(block.date || date);
-    block.start = toTime(startMinute);
-    block.end = endMinute >= 24 * 60 ? '23:59' : toTime(endMinute);
+    const newStart = toTime(startMinute),
+      newEnd = endMinute >= 24 * 60 ? '23:59' : toTime(endMinute);
+    // A repeating block: move only this one, or this and every one after it.
+    const Series = window.WeeklightSeries;
+    if (block.seriesId && block.date && Series?.isRepeat(block.repeat)) {
+      const scope = await Series.askScope({ kind: 'change', title: block.title, isFirst: Series.isFirst(state, block) });
+      if (!scope) return window.WeeklightPlanner?.refresh();
+      if (scope === 'after') {
+        const dayShift = Math.round((parseKey(date) - parseKey(block.date)) / 86400000);
+        Series.shiftAfter(state, block, { dayShift, start: newStart, end: newEnd });
+        write(state);
+        toast(`Moved this and every one after it to ${clock(startMinute)}`);
+        return;
+      }
+      block.edited = true;
+    }
+    block.start = newStart;
+    block.end = newEnd;
     block.day = weekDay(date);
     if (block.date) {
       block.date = date;
@@ -356,7 +372,7 @@
         startMinute < toMinutes(other.end) &&
         endMinute > toMinutes(other.start),
     );
-    const repeat = !block.date ? ' every week' : '';
+    const repeat = '';
     const undoHint = /Mac|iPhone|iPad/.test(navigator.platform || '') ? '⌘Z' : 'Ctrl+Z';
     const what =
       mode === 'move'
