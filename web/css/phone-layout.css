@@ -279,3 +279,23 @@
     text-overflow: ellipsis;
   }
 }
+
+/* iPhone: keep every popup clear of the Dynamic Island and the home bar, so its top
+   (and the Plan my week × button) is always reachable. */
+@media (max-width: 700px) {
+  dialog.modal {
+    inset: calc(env(safe-area-inset-top) + 8px) 0 calc(env(safe-area-inset-bottom) + 8px);
+    margin: auto;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 16px);
+    overflow-y: auto;
+  }
+  .plan-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin: -10px -12px 0 0;
+    font-size: 28px;
+    opacity: 0.8;
+  }
+}

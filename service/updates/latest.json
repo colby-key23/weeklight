@@ -1,10 +1,10 @@
 {
-  "version": "1.30.0",
+  "version": "1.30.1",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.30.0.zip",
-  "size": 1123228,
-  "sha256": "732a245c0e3ee5aba136fc6ccadcba6ea6182d9c68ce96a5a0faf7299c807ace",
-  "signature": "M3hXmq91pbeWdnJRChomT+uk4WA15BhOWUqsfs9rA2wWiZxdekfdzxVByUGNmcWOc0OejEKSrFu3Y+JePuSsBw==",
-  "notes": "Locations on events, travel time from the previous event with a Leave by time, and time-to-leave alerts in the iPhone app.",
-  "publishedAt": "2026-12-23T21:57:56.851Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.30.1.zip",
+  "size": 1123413,
+  "sha256": "cd05ba4d0062ea229132b774dce892504e2870dea9aef5f3099c5710a1c52a44",
+  "signature": "cS0XwYAo5KL5P9WHPaV5Bd2vJ9bBsHFrPxHxhDPWKV2jsEIiJYIdzzBvUrI6csHMLm6ib6o0n5CI9t7AcdKABQ==",
+  "notes": "iPhone: popups stay clear of the Dynamic Island, and the Plan my week × is bigger and easy to tap.",
+  "publishedAt": "2026-12-23T23:44:06.506Z"
 }
