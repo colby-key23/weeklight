@@ -557,3 +557,18 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* The days slide sideways with a transform (see setX in calendar-flow.js); the hour labels and
+   the corner above them stay put. */
+:root .calendar-grid.flow > :not(.time-column):not(.grid-head-empty):not(.multi-event-spacer) {
+  transform: translate3d(var(--flow-x, 0px), 0, 0);
+}
+:root .calendar-grid.flow > .time-column,
+:root .calendar-grid.flow > .grid-head-empty,
+:root .calendar-grid.flow > .multi-event-spacer {
+  position: sticky;
+  left: 0;
+}
+:root .calendar-grid.flow > .multi-event-spacer {
+  z-index: 6;
+}
