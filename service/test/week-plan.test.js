@@ -282,3 +282,18 @@ test('suggest a spot for a new task through the route', async () => {
   await planner.routes['POST /api/me/week-plan/suggestion'](fakeReq({ id: res.body.suggestion.id, decision: 'approved' }), decided);
   assert.equal(decided.body.suggestion.status, 'approved');
 });
+
+test('unfinished tasks from last week carry over, but not from deleted blocks or deleted tasks', () => {
+  const base = JSON.parse(JSON.stringify(data));
+  base['weeklight-planner-v1'].blocks.push(
+    { id: 'old1', date: '2026-12-22', start: '09:00', end: '10:00', title: 'Admin', tasks: [
+      { id: 'a', text: 'Call the florist', sourceId: '', done: false },
+      { id: 'b', text: 'Already done', sourceId: '', done: true },
+      { id: 'c', text: 'Deleted task', sourceId: 'task:gone', done: false },
+    ] },
+    { id: 'old2', date: '2026-12-15', start: '09:00', end: '10:00', title: 'Too old', tasks: [{ id: 'd', text: 'Two weeks ago', sourceId: '', done: false }] },
+  );
+  const input = buildPlanInput({ data: base, weekStart: WEEK, today: '2026-12-28', settings, pco });
+  assert.deepEqual(input.leftFromLastWeek.map((t) => t.task), ['Call the florist']);
+  assert.equal(input.leftFromLastWeek[0].wasIn, 'Admin');
+});

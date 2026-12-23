@@ -303,7 +303,12 @@
     '</div>' +
     '<button type="button" class="fh-arrow" data-fh-step="-1" aria-label="Previous">‹</button>' +
     '<button type="button" class="fh-arrow" data-fh-step="1" aria-label="Next">›</button>' +
-    '<button type="button" class="fh-list" aria-label="List view" title="List view">☰</button>' +
+    '<button type="button" class="fh-view" aria-label="Change view" aria-expanded="false"><span class="fh-view-label">Day</span> <span aria-hidden="true">▾</span></button>' +
+    '<div class="fh-view-menu" hidden>' +
+    [['day', 'Day'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['list', 'List']]
+      .map(([v, l]) => `<button type="button" data-fh-view="${v}">${l}</button>`)
+      .join('') +
+    '</div>' +
     '<button type="button" class="fh-more" aria-label="More" aria-expanded="false">⋯</button>' +
     '<div class="fh-menu" hidden>' +
     '<button type="button" data-fh-click="week-template">＋ Add event</button>' +
@@ -318,6 +323,10 @@
   const menu = head.querySelector('.fh-menu');
   const more = head.querySelector('.fh-more');
   const backButton = head.querySelector('.fh-back');
+  const viewMenu = head.querySelector('.fh-view-menu');
+  const viewButton = head.querySelector('.fh-view');
+  // iPhone view names: "Day" is the days view (pinch 1–7 days), "Week" is all seven days.
+  const phoneView = () => (mode === 'week' ? (window.weeklightWeekOverview ? 'week' : 'day') : mode === 'day' ? 'day' : mode);
   const sundayStart = () => true; // every device, like app.js
   const weekStart = (d) => {
     const x = new Date(d);
@@ -377,16 +386,16 @@
     const first = liveFirst();
     head.querySelector('.fh-title').innerHTML = titleFor(first);
     head.querySelectorAll('[data-fh-mode]').forEach((b) => b.classList.toggle('active', b.dataset.fhMode === mode));
-    head.querySelector('.fh-list').classList.toggle('active', mode === 'list');
-    // Back arrow: out to the month, then the year.
+    const pv = phoneView();
+    head.querySelector('.fh-view-label').textContent = pv[0].toUpperCase() + pv.slice(1);
+    viewMenu.querySelectorAll('[data-fh-view]').forEach((b) => b.classList.toggle('active', b.dataset.fhView === pv));
+    // Back arrow (iPhone only, like Apple's): out to the month, then the year.
     const back =
-      mode === 'year'
+      !phone.matches || mode === 'year'
         ? null
         : mode === 'month'
           ? String(anchorDate.getFullYear())
-          : inDays()
-            ? 'Week'
-            : first.toLocaleString('en-US', { month: 'long' });
+          : first.toLocaleString('en-US', { month: 'long' });
     backButton.hidden = !back;
     head.querySelector('.fh-back-label').textContent = back || '';
     head.dataset.mode = mode;
@@ -401,8 +410,6 @@
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => requestAnimationFrame(paintHead)));
 
   let lastTimeMode = mode === 'list' ? 'week' : mode;
-  // The iPhone's days view: Day view, or Week view showing the pinched number of days.
-  const inDays = () => phone.matches && (mode === 'day' || (mode === 'week' && !window.weeklightWeekOverview));
   // iPhone: tapping a date (in the week overview or Month) goes back into the days view on that date.
   document.addEventListener(
     'click',
@@ -427,14 +434,27 @@
     }
     const m = e.target.closest('[data-fh-mode]');
     if (m) return go(m.dataset.fhMode);
-    if (e.target.closest('.fh-list')) return go(mode === 'list' ? lastTimeMode : 'list');
-    if (e.target.closest('.fh-back')) {
-      // iPhone: days view → whole week → Month → Year.
-      if (inDays()) {
-        anchorDate = liveFirst();
-        window.weeklightWeekOverview = true;
-        return go('week');
+    if (e.target.closest('[data-fh-today]')) return today.click();
+    if (e.target.closest('.fh-view')) {
+      viewMenu.hidden = !viewMenu.hidden;
+      viewButton.setAttribute('aria-expanded', String(!viewMenu.hidden));
+      return;
+    }
+    const pick = e.target.closest('[data-fh-view]');
+    if (pick) {
+      viewMenu.hidden = true;
+      viewButton.setAttribute('aria-expanded', 'false');
+      const v = pick.dataset.fhView;
+      if (v === 'day' || v === 'week') {
+        if (isTime()) anchorDate = liveFirst();
+        else if (mode === 'month' || mode === 'year') anchorDate = new Date();
+        window.weeklightWeekOverview = v === 'week';
+        return go('week', true);
       }
+      return go(v);
+    }
+    if (e.target.closest('.fh-back')) {
+      // iPhone, like Apple's: Day or Week → Month → Year.
       if (isTime() || mode === 'list') {
         anchorDate = new Date(liveFirst().getFullYear(), liveFirst().getMonth(), 1);
         return go('month');
@@ -466,8 +486,8 @@
       document.getElementById(item.dataset.fhClick)?.click();
     }
   });
-  function go(next) {
-    if (next !== 'week') window.weeklightWeekOverview = false;
+  function go(next, keepOverview) {
+    if (next !== 'week' || !keepOverview) window.weeklightWeekOverview = next === 'week' && keepOverview ? window.weeklightWeekOverview : false;
     if (next === 'day' || next === 'week') lastTimeMode = next;
     if (isTime() && next !== mode) anchorDate = liveFirst();
     setMode(next);
@@ -475,6 +495,7 @@
     fitHeight();
   }
   document.addEventListener('click', (e) => {
+    if (!viewMenu.hidden && !head.contains(e.target)) viewMenu.hidden = true;
     if (!menu.hidden && !head.contains(e.target)) {
       menu.hidden = true;
       more.setAttribute('aria-expanded', 'false');
@@ -494,7 +515,7 @@
     } else stepCalendar(dx < 0 ? 1 : -1);
   });
 
-  // ---- Today button, always in the bottom corner ----
+  // ---- Today button, bottom corner on every device ----
   const today = document.createElement('button');
   today.type = 'button';
   today.className = 'flow-today';
@@ -502,7 +523,8 @@
   document.body.append(today);
   function updateToday() {
     const now = new Date();
-    today.innerHTML = `<span>${now.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase()}</span><b>${now.getDate()}</b>`;
+    // Colby: keep it in the corner on every device, in Weeklight's own glass look (not a calendar icon).
+    today.innerHTML = '<span class="flow-today-dot"></span>Today';
     const onCalendar = !document.getElementById('calendar-view')?.classList.contains('hidden');
     today.hidden = !onCalendar;
   }
@@ -522,6 +544,29 @@
   });
   document.querySelectorAll('.nav-item[data-view]').forEach((n) => n.addEventListener('click', () => requestAnimationFrame(() => (updateToday(), fitHeight()))));
   setInterval(updateToday, 60 * 1000);
+
+  // ---- Mac keyboard shortcuts, like Apple's Calendar ----
+  // ⌘1 Day · ⌘2 Week · ⌘3 Month · ⌘4 Year · ⌘T Today · ⌘← / ⌘→ back or forward
+  document.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey || e.shiftKey) return;
+    if (document.getElementById('calendar-view')?.classList.contains('hidden')) return;
+    if (document.querySelector('dialog[open]') || e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    const views = { 1: 'day', 2: 'week', 3: 'month', 4: 'year' };
+    if (views[e.key]) {
+      e.preventDefault();
+      return go(views[e.key]);
+    }
+    if (e.key === 't' || e.key === 'T') {
+      e.preventDefault();
+      return today.click();
+    }
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      e.preventDefault();
+      const dir = e.key === 'ArrowLeft' ? -1 : 1;
+      if (isTime()) page(dir);
+      else stepCalendar(dir), paintHead();
+    }
+  });
 
   // ---- The calendar fills the window down to the bottom (or the iPhone's tab bar) ----
   function fitHeight() {

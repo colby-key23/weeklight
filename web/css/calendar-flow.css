@@ -249,31 +249,37 @@
   z-index: 60;
   right: 22px;
   bottom: 22px;
-  display: flex;
-  flex-direction: column;
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  width: 58px;
-  height: 58px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 18px;
-  background: rgba(36, 36, 46, 0.82);
+  gap: 8px;
+  height: 44px;
+  padding: 0 18px 0 15px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 22px;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04) 55%),
+    color-mix(in srgb, var(--accent, #7c3aed) 58%, rgba(20, 18, 30, 0.6));
   -webkit-backdrop-filter: blur(22px) saturate(170%);
   backdrop-filter: blur(22px) saturate(170%);
-  box-shadow: 0 10px 30px #0007;
-  color: var(--label, #fff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.35),
+    0 10px 28px rgba(0, 0, 0, 0.38);
+  color: #fff;
   font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
   cursor: pointer;
 }
-.flow-today span {
-  color: #ff5a4f;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.6px;
+.flow-today:active {
+  transform: scale(0.96);
 }
-.flow-today b {
-  font-size: 22px;
-  line-height: 1.05;
+.flow-today-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.25);
 }
 .flow-today[hidden] {
   display: none;
@@ -479,9 +485,9 @@
   .flow-today {
     right: 14px;
     bottom: calc(76px + env(safe-area-inset-bottom));
-    width: 52px;
-    height: 52px;
-    border-radius: 16px;
+    height: 40px;
+    padding: 0 16px 0 13px;
+    font-size: 14px;
   }
   .year-months {
     grid-template-columns: repeat(3, 1fr);
@@ -571,4 +577,121 @@
 }
 :root .calendar-grid.flow > .multi-event-spacer {
   z-index: 6;
+}
+
+/* ---- Apple-style view switching ---- */
+/* iPad and Mac: no back arrow (that's an iPhone thing). Today stays in the bottom corner. */
+.fh-today {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.fh-today:hover,
+.fh-arrow:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+:root .fh-list {
+  display: none !important;
+}
+.fh-view {
+  display: none;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.08);
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.fh-view-menu {
+  position: absolute;
+  z-index: 41;
+  top: 40px;
+  right: 40px;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  padding: 6px;
+  border-radius: 14px;
+  border: 1px solid var(--hairline, rgba(255, 255, 255, 0.12));
+  background: rgba(30, 30, 38, 0.94);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  box-shadow: 0 12px 40px #0008;
+}
+.fh-view-menu[hidden] {
+  display: none;
+}
+.fh-view-menu button {
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--label, #fff);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+}
+.fh-view-menu button.active {
+  color: var(--accent-light, #a78bfa);
+  font-weight: 700;
+}
+.fh-view-menu button.active::after {
+  content: ' ✓';
+}
+@media (max-width: 700px) {
+  .fh-view {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .fh-today {
+    display: none;
+  }
+}
+/* Month view scrolls smoothly like Apple's (no snapping a month at a time). */
+:root .month-scroll {
+  scroll-snap-type: none;
+}
+.multi-event-clash {
+  margin: 4px 0 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: rgba(255, 69, 58, 0.14);
+  color: #ffb4ae;
+  font-size: 13px;
+}
+
+/* 1.29.0: Colby wants calendar blocks a little bigger and easier to read (not a lot). */
+:root .schedule-block .block-title {
+  font-size: 12px;
+}
+:root .schedule-block .block-time {
+  font-size: 11px;
+}
+:root .schedule-block {
+  padding: 7px 9px 6px;
+}
+@media (max-width: 700px) {
+  :root .schedule-block .block-title {
+    font-size: 13px;
+  }
+  :root .schedule-block .block-time {
+    font-size: 11.5px;
+  }
+  :root .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .schedule-block {
+    padding: 3px 4px;
+  }
+  :root .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .schedule-block .block-title {
+    font-size: 11px;
+  }
 }

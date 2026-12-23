@@ -96,8 +96,18 @@
   const repeatLabel = document.createElement('label');
   repeatLabel.className = 'block-repeat-label';
   repeatLabel.innerHTML =
-    '<span>Repeat</span><select name="repeat"><option value="none">Does not repeat</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select>';
+    '<span>Repeat</span><select name="repeat"><option value="none">Does not repeat</option><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Monthly</option></select>';
   colorLabel.after(repeatLabel);
+  const Series = window.WeeklightSeries;
+  const endsLabel = document.createElement('label');
+  endsLabel.className = 'block-ends-label';
+  endsLabel.innerHTML = 'Ends on <span class="optional">optional</span><input name="seriesEnd" type="date">';
+  repeatLabel.after(endsLabel);
+  const seriesEndInput = form.elements.seriesEnd;
+  const showEnds = () => {
+    endsLabel.hidden = form.elements.repeat.value === 'none';
+  };
+  form.elements.repeat.addEventListener('change', showEnds);
   const lockLabel = document.createElement('label');
   lockLabel.className = 'block-meeting-lock';
   lockLabel.innerHTML =
@@ -157,7 +167,8 @@
   }
   let clickedBlockId = null,
     clickedDate = '',
-    bypassConflict = false;
+    bypassConflict = false,
+    editScope = null; // for a repeating block: 'one' or 'after'
   const today = () => localKey(new Date());
   const parseHeaderDate = (day) => {
     const header = [...grid.querySelectorAll('.grid-day')][Number(day) - 1];
@@ -172,22 +183,17 @@
   const setDialogDefaults = () => {
     if (!dialog.open) return;
     const editing = document.getElementById('block-form-title')?.textContent?.startsWith('Edit');
+    // The iPhone's touch-and-hold popup opens a block without a click on the grid.
+    if (editing && typeof editingBlock !== 'undefined' && editingBlock != null) clickedBlockId = String(editingBlock);
     const state = read(),
       existing = editing ? state.blocks.find((block) => String(block.id) === String(clickedBlockId)) : null;
     autoLocked = false;
     if (existing) {
       lockedScheduleSnapshot = null;
-      clickedDate =
-        existing.seriesStartDate || existing.date || clickedDate || parseHeaderDate(existing.day) || today();
-      if (existing.repeat === 'monthly' && existing.seriesId) {
-        const first = state.blocks
-          .filter((item) => String(item.seriesId) === String(existing.seriesId) && item.date)
-          .map((item) => item.date)
-          .sort()[0];
-        if (first) clickedDate = first;
-      }
+      clickedDate = existing.date || clickedDate || parseHeaderDate(existing.day) || today();
       dateInput.value = clickedDate;
-      form.elements.repeat.value = existing.repeat || (!existing.date ? 'weekly' : 'none');
+      form.elements.repeat.value = existing.seriesId && Series.isRepeat(existing.repeat) ? existing.repeat : 'none';
+      seriesEndInput.value = existing.seriesEnd || '';
       const duration = Math.max(15, minute(existing.end) - minute(existing.start));
       form.elements.duration.value = String(durationOptions.some(([v]) => v === duration) ? duration : 60);
       lockInput.checked = Boolean(
@@ -197,10 +203,13 @@
       lockedScheduleSnapshot = null;
       dateInput.value = clickedDate || today();
       form.elements.repeat.value = 'none';
+      seriesEndInput.value = '';
       form.elements.duration.value = '60';
       lockInput.checked = (window.WeeklightLabels ? window.WeeklightLabels.isLock(form.elements.category.value) : form.elements.category.value === 'blue');
       autoLocked = lockInput.checked;
     }
+    editScope = null;
+    showEnds();
     applyLockState();
   };
   new MutationObserver(setDialogDefaults).observe(dialog, { attributes: true, attributeFilter: ['open'] });
@@ -296,7 +305,7 @@
   const conflictDialog = document.createElement('dialog');
   conflictDialog.className = 'conflict-dialog';
   conflictDialog.innerHTML =
-    '<form method="dialog"><p class="eyebrow">SCHEDULE CONFLICT</p><h2>Choose another time</h2><p class="conflict-explanation"></p><div class="conflict-choice-list"></div><div class="modal-actions"><button type="button" class="secondary-button" data-conflict-cancel>Cancel</button><button type="button" class="secondary-button" data-conflict-keep>Keep this time anyway</button></div></form>';
+    '<form method="dialog"><p class="eyebrow">SCHEDULE CONFLICT</p><h2>These overlap</h2><p class="conflict-explanation"></p><div class="conflict-choice-list"></div><div class="modal-actions"><button type="button" class="secondary-button" data-conflict-cancel>Cancel</button><button type="button" class="secondary-button" data-conflict-keep>Keep this time anyway</button></div></form>';
   document.body.append(conflictDialog);
   conflictDialog
     .querySelector('[data-conflict-cancel]')
@@ -306,28 +315,12 @@
     bypassConflict = true;
     form.requestSubmit();
   });
+  // The dates a new or changed block will land on, for the conflict check (up to a year ahead).
   const occurrenceDates = (date, repeat) => {
-    if (repeat === 'weekly') {
-      const dates = [];
-      for (let n = 0; n < 371; n++) {
-        const d = addDays(date, n);
-        if (weekDay(d) === weekDay(date)) dates.push(d);
-      }
-      return dates;
-    }
-    if (repeat === 'monthly') {
-      const dates = [],
-        first = parseDate(date),
-        target = first.getDate();
-      for (let offset = 0; offset < 24; offset++) {
-        const month = new Date(first.getFullYear(), first.getMonth() + offset, 1, 12),
-          last = new Date(month.getFullYear(), month.getMonth() + 1, 0, 12).getDate();
-        month.setDate(Math.min(target, last));
-        dates.push(localKey(month));
-      }
-      return dates;
-    }
-    return [date];
+    if (!Series.isRepeat(repeat)) return [date];
+    const yearOut = addDays(date, 366),
+      end = seriesEndInput.value && seriesEndInput.value < yearOut ? seriesEndInput.value : yearOut;
+    return Series.dates(date, repeat, end);
   };
   const blockDates = (block, from, to) => {
     if (block.repeat === 'weekly' && !block.date) {
@@ -401,33 +394,48 @@
     }
     return null;
   };
-  const suggestTimes = (conflict, duration, date, repeat, state, existing) => {
-    const results = [],
-      used = new Set(),
-      beforeStart = minute(conflict.start),
-      afterStart = minute(conflict.end);
-    const candidates = [];
-    for (let gap = 0; gap <= 300; gap += 15) {
-      candidates.push({ start: beforeStart - duration - gap, side: 'before' });
-      candidates.push({ start: afterStart + gap, side: 'after' });
-    }
-    for (const item of candidates) {
-      if (item.start < 510 || item.start + duration > 900 || used.has(item.start)) continue;
-      used.add(item.start);
-      if (allConflicts(date, repeat, item.start, duration, state, existing)) continue;
-      const side =
-        item.side === 'before'
-          ? `Before ${conflict.title}’s original time`
-          : `After ${conflict.title}’s original time`;
-      results.push({
-        start: item.start,
-        label: `${clock(time(item.start))}–${clock(time(item.start + duration))}`,
-        side,
-      });
-      if (results.length === 5) break;
-    }
-    return results;
+  // ---- Work time vs personal time (Colby): something set in work hours only moves to other work
+  // hours, and something set in personal time only moves to other personal time. Work hours come
+  // from "Work hours & preferences" (saved on this device by week-plan.js). ----
+  const DEFAULT_HOURS = {
+    1: { start: '08:30', end: '15:00' },
+    2: { start: '08:30', end: '15:00' },
+    3: { start: '08:30', end: '15:00' },
+    4: { start: '08:30', end: '15:00' },
+    7: { start: '07:30', end: '11:30' },
   };
+  const PERSONAL = [7 * 60, 22 * 60]; // personal time is offered from 7 AM to 10 PM
+  const workHours = (date) => {
+    let hours = null;
+    try {
+      hours = JSON.parse(localStorage.getItem('weeklight-work-hours-v1') || 'null');
+    } catch {}
+    const h = (hours || DEFAULT_HOURS)[weekDay(date)];
+    return h?.start && h?.end ? [minute(h.start), minute(h.end)] : null;
+  };
+  const timeKind = (date, start) => {
+    const w = workHours(date);
+    return w && start >= w[0] && start < w[1] ? 'work' : 'personal';
+  };
+  const fitsKind = (date, s, d, kind) => {
+    const w = workHours(date);
+    if (kind === 'work') return Boolean(w) && s >= w[0] && s + d <= w[1];
+    return s >= PERSONAL[0] && s + d <= PERSONAL[1] && !(w && s < w[1] && s + d > w[0]);
+  };
+  // Up to five open start times nearest the one asked for, in the same kind of time.
+  const nearbyTimes = (date, preferred, d, kind, free) => {
+    const base = Math.round(preferred / 15) * 15,
+      out = [];
+    for (let gap = 15; gap <= 24 * 60 && out.length < 5; gap += 15)
+      for (const s of [base - gap, base + gap]) {
+        if (out.length >= 5 || s < 0 || s + d > 1439) continue;
+        if (fitsKind(date, s, d, kind) && free(s)) out.push(s);
+      }
+    return out.sort((a, b) => a - b);
+  };
+  const dayName = (date) =>
+    parseDate(date).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const span = (s, d) => `${clock(time(s))}–${clock(time(s + d))}`;
   const suggestDates = (conflict, duration, date, repeat, state, existing) => {
     if (!conflict.allDay) return [];
     const results = [];
@@ -440,75 +448,126 @@
       )
         continue;
       const before = candidateDate < conflict.date,
-        weekday = parseDate(candidateDate).toLocaleDateString(undefined, {
-          weekday: 'short',
-          month: 'short',
-          day: 'numeric',
-        }),
         thing = conflict.vacation ? 'day off' : 'event';
       results.push({
         date: candidateDate,
-        label: `${before ? 'Before' : 'After'} ${thing} · ${weekday} · ${clock(startInput.value)}–${clock(time(minute(startInput.value) + duration))}`,
+        label: `${before ? 'Before' : 'After'} ${thing} · ${dayName(candidateDate)} · ${clock(startInput.value)}–${clock(time(minute(startInput.value) + duration))}`,
       });
       if (results.length === 5) break;
     }
     return results;
   };
+  const resubmit = (bypass) => {
+    conflictDialog.close('selected');
+    bypassConflict = bypass;
+    form.requestSubmit();
+  };
+  // A conflict: first ask which one takes the spot, then offer open times for the other one.
   const showConflict = (conflict, date, repeat, start, duration, state, existing) => {
-    const explanation = conflict.allDay
-      ? `That date is covered by ${conflict.vacation ? 'your day off' : '“' + conflict.title + '”'}. Choose a different date or cancel this event.`
-      : `This overlaps ${conflict.meeting ? 'locked meeting' : '“' + conflict.title + '”'} at ${clock(conflict.start)}–${clock(conflict.end)}. Here are nearby open times, labeled relative to its original time.`;
-    conflictDialog.querySelector('.conflict-explanation').textContent = explanation;
-    const options = suggestTimes(conflict, duration, date, repeat, state, existing),
-      dateOptions = suggestDates(conflict, duration, date, repeat, state, existing),
-      list = conflictDialog.querySelector('.conflict-choice-list');
-    list.innerHTML = options.length
-      ? options
-          .map(
-            (item, index) =>
-              `<button type="button" class="conflict-choice" data-suggested-start="${item.start}"><b>${index + 1}. ${item.label}</b><small>${esc(item.side)} · ${esc(conflict.title)} (${clock(conflict.start)})</small></button>`,
-          )
-          .join('')
-      : dateOptions.length
+    const title = form.elements.title.value.trim() || 'This block',
+      list = conflictDialog.querySelector('.conflict-choice-list'),
+      explain = conflictDialog.querySelector('.conflict-explanation'),
+      heading = conflictDialog.querySelector('h2'),
+      keep = conflictDialog.querySelector('[data-conflict-keep]');
+    if (conflict.allDay) {
+      heading.textContent = 'Choose another day';
+      explain.textContent = `${dayName(conflict.date)} is covered by ${conflict.vacation ? 'your vacation' : '“' + conflict.title + '”'}. Pick another day for “${title}”.`;
+      const dateOptions = suggestDates(conflict, duration, date, repeat, state, existing);
+      list.innerHTML = dateOptions.length
         ? dateOptions
             .map(
               (item, index) =>
-                `<button type="button" class="conflict-choice" data-suggested-date="${item.date}"><b>${index + 1}. ${esc(item.label)}</b><small>Move this block; the vacation and all other blocks stay where they are.</small></button>`,
+                `<button type="button" class="conflict-choice" data-suggested-date="${item.date}"><b>${index + 1}. ${esc(item.label)}</b><small>Only “${esc(title)}” moves.</small></button>`,
             )
             .join('')
-        : '<div class="conflict-empty">No nearby open time is available across all repeat dates. Adjust the date, duration, or recurrence.</div>';
-    list.querySelectorAll('[data-suggested-start]').forEach((button) =>
-      button.addEventListener('click', () => {
-        startInput.value = time(Number(button.dataset.suggestedStart));
-        conflictDialog.close('selected');
-        bypassConflict = true;
-        form.requestSubmit();
-      }),
-    );
-    list.querySelectorAll('[data-suggested-date]').forEach((button) =>
-      button.addEventListener('click', () => {
-        dateInput.value = button.dataset.suggestedDate;
-        clickedDate = dateInput.value;
-        conflictDialog.close('selected');
-        bypassConflict = true;
-        form.requestSubmit();
-      }),
-    );
-    conflictDialog.querySelector('[data-conflict-keep]').hidden = Boolean(
-      conflict.allDay || conflict.meeting,
+        : '<div class="conflict-empty">No nearby open day. Change the date or the repeat.</div>';
+      list.querySelectorAll('[data-suggested-date]').forEach((button) =>
+        button.addEventListener('click', () => {
+          dateInput.value = button.dataset.suggestedDate;
+          clickedDate = dateInput.value;
+          resubmit(false);
+        }),
+      );
+      keep.hidden = true;
+      conflictDialog.showModal();
+      return;
+    }
+    const other = conflict.block,
+      otherDuration = Math.max(15, minute(conflict.end) - minute(conflict.start));
+    heading.textContent = 'These overlap';
+    explain.textContent = `“${title}” overlaps “${conflict.title}” on ${dayName(conflict.date)} at ${clock(conflict.start)}–${clock(conflict.end)}. Which one should take this spot?`;
+    list.innerHTML =
+      `<button type="button" class="conflict-choice" data-winner="new"><b>“${esc(title)}” takes this spot</b><small>Then pick a new time for “${esc(conflict.title)}”${other?.seriesId ? ' (only this one)' : ''}.</small></button>` +
+      `<button type="button" class="conflict-choice" data-winner="old"><b>“${esc(conflict.title)}” keeps this spot</b><small>Then pick a new time for “${esc(title)}”.</small></button>`;
+    keep.hidden = Boolean(conflict.meeting);
+    keep.textContent = 'Keep both at the same time';
+    const times = (winner) => {
+      const moving = winner === 'old' ? title : conflict.title,
+        movingStart = winner === 'old' ? start : minute(conflict.start),
+        movingDuration = winner === 'old' ? duration : otherDuration,
+        onDate = winner === 'old' ? date : conflict.date,
+        kind = timeKind(onDate, movingStart);
+      const free =
+        winner === 'old'
+          ? (s) => !allConflicts(date, repeat, s, duration, state, existing)
+          : (s) =>
+              !overlaps(s, s + otherDuration, start, start + duration) &&
+              !conflictAt(s, otherDuration, conflict.date, state, other?.id, null, null);
+      const options = nearbyTimes(onDate, movingStart, movingDuration, kind, free);
+      heading.textContent = `New time for “${moving}”`;
+      explain.textContent = `Open times in your ${kind === 'work' ? 'work hours' : 'personal time'} on ${dayName(onDate)}${winner === 'old' && Series.isRepeat(repeat) ? ', free on every repeat' : ''}:`;
+      list.innerHTML = options.length
+        ? options
+            .map(
+              (s, index) =>
+                `<button type="button" class="conflict-choice" data-suggested-start="${s}"><b>${index + 1}. ${span(s, movingDuration)}</b><small>${s < movingStart ? 'Earlier' : 'Later'} than ${clock(time(movingStart))}</small></button>`,
+            )
+            .join('')
+        : `<div class="conflict-empty">No open time left in your ${kind === 'work' ? 'work hours' : 'personal time'} that day. Change the date or length instead.</div>`;
+      keep.hidden = true;
+      list.querySelectorAll('[data-suggested-start]').forEach((button) =>
+        button.addEventListener('click', () => {
+          const s = Number(button.dataset.suggestedStart);
+          if (winner === 'old') {
+            startInput.value = time(s);
+            return resubmit(true);
+          }
+          // Move the one that was already there (only that date), then check the new block again.
+          const fresh = read(),
+            target = fresh.blocks.find((item) => String(item.id) === String(other?.id));
+          if (target) {
+            target.start = time(s);
+            target.end = time(s + otherDuration);
+            if (target.seriesId) target.edited = true;
+            localStorage.setItem(KEY, JSON.stringify(fresh));
+            window.WeeklightPlanner?.toast(`Moved “${conflict.title}” to ${span(s, otherDuration)}`);
+          }
+          resubmit(false);
+        }),
+      );
+    };
+    list.querySelectorAll('[data-winner]').forEach((button) =>
+      button.addEventListener('click', () => times(button.dataset.winner)),
     );
     conflictDialog.showModal();
   };
+  // Delete: a repeating block asks only this one, this and after, or all.
   dialog.addEventListener(
     'click',
-    (event) => {
+    async (event) => {
       if (!event.target.closest('#block-delete') || !clickedBlockId) return;
       const state = read(),
         block = state.blocks.find((item) => String(item.id) === String(clickedBlockId));
-      if (!block?.seriesId) return;
+      if (!block?.seriesId || !Series.isRepeat(block.repeat)) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      state.blocks = state.blocks.filter((item) => String(item.seriesId) !== String(block.seriesId));
+      const scope = await Series.askScope({
+        kind: 'cancel',
+        title: block.title,
+        isFirst: Series.isFirst(state, block),
+      });
+      if (!scope) return;
+      Series.remove(state, block, scope);
       localStorage.setItem(KEY, JSON.stringify(state));
       dialog.close();
       window.location.reload();
@@ -517,7 +576,7 @@
   );
   form.addEventListener(
     'submit',
-    (event) => {
+    async (event) => {
       if (event.submitter?.value === 'cancel') return;
       event.preventDefault();
       event.stopImmediatePropagation();
@@ -525,9 +584,14 @@
         date = dateInput.value,
         start = startInput.value,
         duration = Number(form.elements.duration.value) || 60,
-        repeat = form.elements.repeat.value;
+        seriesEnd = seriesEndInput.value;
+      let repeat = form.elements.repeat.value;
       if (!title || !date || !start) {
         window.WeeklightPlanner?.toast('Add a title, calendar date, and start time.');
+        return;
+      }
+      if (Series.isRepeat(repeat) && seriesEnd && seriesEnd < date) {
+        window.WeeklightPlanner?.toast('The end date has to be on or after the first date.');
         return;
       }
       const startMinute = minute(start),
@@ -536,19 +600,33 @@
         window.WeeklightPlanner?.toast('That duration extends past midnight. Choose an earlier start time.');
         return;
       }
-      const state = read(),
-        editing = document.getElementById('block-form-title')?.textContent?.startsWith('Edit'),
-        existing = editing ? state.blocks.find((block) => String(block.id) === String(clickedBlockId)) : null;
+      let state = read();
+      const editing = document.getElementById('block-form-title')?.textContent?.startsWith('Edit');
+      let existing = editing ? state.blocks.find((block) => String(block.id) === String(clickedBlockId)) : null;
+      const inSeries = Boolean(existing?.seriesId && Series.isRepeat(existing.repeat));
+      // A change to a repeating block: only this one, or this and every one after it.
+      if (inSeries && !editScope) {
+        const scope = await Series.askScope({
+          kind: 'change',
+          title: existing.title,
+          isFirst: Series.isFirst(state, existing),
+        });
+        if (!scope) return;
+        editScope = scope;
+        state = read();
+        existing = state.blocks.find((block) => String(block.id) === String(clickedBlockId)) || null;
+        if (!existing) return;
+      }
+      const checkRepeat = inSeries && editScope === 'one' ? 'none' : repeat;
       const isMeeting = Boolean(lockInput.checked || /\bmeeting\b/i.test(title));
       if (!bypassConflict) {
-        const conflict = allConflicts(date, repeat, startMinute, duration, state, existing);
+        const conflict = allConflicts(date, checkRepeat, startMinute, duration, state, existing);
         if (conflict) {
-          showConflict(conflict, date, repeat, startMinute, duration, state, existing);
+          showConflict(conflict, date, checkRepeat, startMinute, duration, state, existing);
           return;
         }
       }
       bypassConflict = false;
-      const seriesId = existing?.seriesId || (existing && !existing.date ? String(existing.id) : uid());
       const base = {
         title,
         day: weekDay(date),
@@ -558,55 +636,40 @@
         notes: form.elements.notes.value.trim(),
         isMeeting,
         locked: isMeeting,
-        // Keep the tasks inside the block, and its link to Claude's weekly plan.
+      };
+      // Tasks inside a block and its tie to Claude's weekly plan stay with that one block.
+      const keepOwn = {
         ...(Array.isArray(existing?.tasks) ? { tasks: existing.tasks } : {}),
         ...(existing?.planWeek ? { planWeek: existing.planWeek, planId: existing.planId } : {}),
       };
-      if (existing) {
-        state.blocks = state.blocks.filter((block) =>
-          existing.seriesId
-            ? String(block.seriesId) !== String(existing.seriesId)
-            : String(block.id) !== String(existing.id),
-        );
-      }
-      if (repeat === 'weekly') {
-        const id = existing && !existing.date ? String(existing.id) : seriesId;
-        state.blocks.push({
-          ...base,
-          id,
-          seriesId,
-          repeat: 'weekly',
-          seriesStartDate: date,
-          date: null,
-          notes: base.notes || 'Repeats weekly',
-        });
-      } else if (repeat === 'monthly') {
-        const first = parseDate(date),
-          targetDay = first.getDate();
-        for (let offset = 0; offset < 120; offset++) {
-          const month = new Date(first.getFullYear(), first.getMonth() + offset, 1, 12);
-          const last = new Date(month.getFullYear(), month.getMonth() + 1, 0, 12).getDate();
-          month.setDate(Math.min(targetDay, last));
-          const occurrence = localKey(month);
+      if (inSeries && editScope === 'one') {
+        Object.assign(existing, base, { date, day: weekDay(date), edited: true });
+      } else {
+        let seriesId = uid();
+        if (inSeries) {
+          // This and every one after it: end the old series the day before, start the new one here.
+          const first = Series.isFirst(state, existing);
+          if (first) seriesId = String(existing.seriesId);
+          Series.remove(state, existing, first ? 'all' : 'after');
+        } else if (existing) {
+          state.blocks = state.blocks.filter((block) => String(block.id) !== String(existing.id));
+        }
+        if (Series.isRepeat(repeat)) {
+          const tpl = { ...base, seriesId, repeat, seriesStartDate: date, seriesEnd: seriesEnd || '' };
+          const made = Series.copies(tpl, Series.dates(date, repeat, seriesEnd));
+          if (made[0]) Object.assign(made[0], keepOwn);
+          state.blocks.push(...made);
+        } else {
           state.blocks.push({
             ...base,
-            id: offset === 0 && existing && !existing.seriesId ? String(existing.id) : uid(),
-            seriesId,
-            repeat: 'monthly',
-            date: occurrence,
-            day: weekDay(occurrence),
-            notes: base.notes || 'Repeats monthly',
+            ...keepOwn,
+            id: existing && !inSeries ? String(existing.id) : uid(),
+            date,
+            repeat: 'none',
           });
         }
-      } else {
-        state.blocks.push({
-          ...base,
-          id: existing && !existing.seriesId ? String(existing.id) : uid(),
-          date,
-          repeat: 'none',
-          notes: base.notes,
-        });
       }
+      editScope = null;
       localStorage.setItem(KEY, JSON.stringify(state));
       dialog.close();
       window.location.reload();

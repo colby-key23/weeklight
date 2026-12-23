@@ -279,6 +279,7 @@
         }),
       });
       info.settings = body.settings;
+      cacheHours();
       toast('Planning settings saved');
       screen = 'start';
       draw();
@@ -478,6 +479,11 @@
     } catch {}
   }
 
+  // Keep a copy of the work hours on this device, so the calendar can tell work time from personal time.
+  function cacheHours() {
+    if (info.settings?.hours) writeJson('weeklight-work-hours-v1', info.settings.hours);
+  }
+
   async function refresh() {
     if (!STAFF.token()) {
       info = { available: false, settings: null, plan: null, suggestion: null, working: false };
@@ -487,6 +493,7 @@
       info = await api('/api/me/week-plan');
       if (!info.settings?.connected) await linkPlanningCenter();
     } catch {}
+    cacheHours();
     renderBanner();
   }
 
