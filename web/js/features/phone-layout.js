@@ -4,7 +4,7 @@
 (() => {
   const phone = matchMedia('(max-width: 700px)');
   // On the iPhone, weeks run Sunday to Saturday (app.js asks this when it draws the week).
-  window.weeklightSundayFirst = () => phone.matches;
+  window.weeklightSundayFirst = () => true;
   // The number of days the iPhone shows in Week view (pinch changes it; see calendar-flow.js).
   window.weeklightPhoneDays = () =>
     phone.matches ? Math.min(7, Math.max(1, Number(localStorage.getItem('weeklight-phone-week-days-v1')) || 2)) : 7;

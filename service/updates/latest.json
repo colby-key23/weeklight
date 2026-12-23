@@ -1,10 +1,10 @@
 {
-  "version": "1.28.0",
+  "version": "1.28.1",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.0.zip",
-  "size": 1105587,
-  "sha256": "8ef3b6ab5d18dd9b7b1d54b60a906ac39f8065e25f938a7247d430acf2a77b5b",
-  "signature": "v52VtVnUKCSDDysHb+UgcdnIpYIBJ0fW737E4LH0RHSZkLXx2CxqPHN7hW7JP5QtlWsYxbKDrUR9xiQAmjfbDg==",
-  "notes": "Calendar works like Apple Calendar on every device: scroll up and down through the hours and sideways from day to day, back arrow out to Month and Year, Today button in the corner, all-day row, and a List view.",
-  "publishedAt": "2026-12-22T21:33:01.898Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.1.zip",
+  "size": 1105957,
+  "sha256": "1532d72272be135d2803f29f4b9044744553192c5060085b1e3071e0dcc2813a",
+  "signature": "TPFyc3EA5po2CrpNgQwcgtNv6uUqb3+KeCreeGlUbtv3yNIVDSza/Dl9vO89PJJ+BpbNy7Dx0tgWwztdeN5EDQ==",
+  "notes": "Calendar: every week starts on Sunday; a sideways swipe turns exactly one page and lands lined up; up and down only scrolls the hours.",
+  "publishedAt": "2026-12-23T01:06:33.688Z"
 }

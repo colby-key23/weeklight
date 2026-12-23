@@ -79,8 +79,8 @@ function dayDate(day) {
 // It draws FLOW_DAYS days around the first day on screen; js/features/calendar-flow.js sizes the
 // columns, scrolls to that day, and asks for a redraw when the edge gets close.
 const FLOW_DAYS = 35;
-// Weeks start on Sunday where js/features/phone-layout.js says so (the iPhone).
-const sundayStart = () => Boolean(window.weeklightSundayFirst?.());
+// Weeks start on Sunday on every device (Colby, Dec 2026).
+const sundayStart = () => true;
 function weekStartOf(d) {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
