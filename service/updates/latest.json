@@ -1,10 +1,10 @@
 {
-  "version": "1.28.2",
+  "version": "1.28.3",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.2.zip",
-  "size": 1107040,
-  "sha256": "91af0caa86aa2a6369a433c443cd1b45b785f37e73247ae149b9c4fb3dcf1776",
-  "signature": "5Y/SBtKJajeqbAfX0LaVL33AI1HifBK02PCvv4SnCWrsGlfdGCN31DRaWGK85g0u5mPPxcDtZ/hAFLuRuDPpBg==",
-  "notes": "Calendar swipes feel smoother: days follow your fingers on a Mac trackpad, every swipe counts, and pages glide quickly.",
-  "publishedAt": "2026-12-23T01:17:39.407Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.3.zip",
+  "size": 1107668,
+  "sha256": "fd7038bd0564073a6224dc008d70e259c1124ad1b353e31eae234b271c52ff1b",
+  "signature": "QP7wYj0YShGWMjai9n8T+0uQq4G7hpyI/TAfJYR12cqMwgESxrMIdwRfP7j1Ctyo0Xv2EYm+VrvdnGZTRPtNBA==",
+  "notes": "Month view fixed; iPhone back arrow goes days, Week, Month, Year; swipes only move days when clearly sideways.",
+  "publishedAt": "2026-12-23T03:24:02.369Z"
 }

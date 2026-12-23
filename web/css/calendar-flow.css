@@ -512,11 +512,19 @@
     padding: 3px 4px;
     font-size: 10px;
   }
-  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .block-time,
-  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .holiday-tag,
-  .calendar-grid.flow:is([data-days='4'], [data-days='5'], [data-days='6'], [data-days='7']) .meeting-anchor-badge,
-  .calendar-grid.flow .empty-day {
+  .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .holiday-tag {
     font-size: 9px;
+  }
+  :root .calendar-grid.flow:is([data-days='4'], [data-days='5'], [data-days='6'], [data-days='7']) .meeting-anchor-badge {
+    display: none;
+  }
+  /* A whole week on the phone: just the day number (the strip above names the month). */
+  :root .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .day-date {
+    font-size: 0;
+  }
+  :root .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .day-date::after {
+    content: attr(data-n);
+    font-size: 14px;
   }
   .calendar-grid.flow:is([data-days='5'], [data-days='6'], [data-days='7']) .block-time,
   .calendar-grid.flow .empty-day {
@@ -528,4 +536,24 @@
 :root .month-head.sunday-first,
 :root .month-head.sunday-first ~ .month-scroll .month-body {
   grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+/* ---- Month view: each month keeps to its own box (no rows spilling into the next month) ---- */
+:root .month-grid .month-scroll {
+  position: relative; /* month positions are measured from here */
+  flex: 1;
+  height: auto;
+  min-height: 0;
+}
+:root .month-block {
+  overflow: hidden;
+}
+:root .month-block .month-body {
+  min-height: 0;
+}
+:root .month-item {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

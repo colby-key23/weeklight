@@ -93,12 +93,14 @@ function addDays(d, n) {
   return x;
 }
 // How many days fit on screen: 1 in Day view; the iPhone's pinch count or 7 in Week view.
-const viewDays = () => (mode === 'day' ? 1 : Math.min(7, Math.max(1, Number(window.weeklightPhoneDays?.()) || 7)));
+// On the iPhone, the back arrow from the days view opens a whole-week overview (weeklightWeekOverview).
+const viewDays = () =>
+  mode === 'day' ? 1 : window.weeklightWeekOverview ? 7 : Math.min(7, Math.max(1, Number(window.weeklightPhoneDays?.()) || 7));
 let viewFirst = null; // first day on screen
 let viewAnchorKey = '';
 let flowStart = null; // first day drawn
 function syncViewFirst() {
-  const key = dateKey(anchorDate) + mode;
+  const key = dateKey(anchorDate) + mode + viewDays();
   if (viewFirst && key === viewAnchorKey) return;
   viewAnchorKey = key;
   // Week view on a big screen starts at the week's first day; otherwise at the day itself.
@@ -119,7 +121,7 @@ window.WeeklightFlow = {
     viewFirst = new Date(d);
     viewFirst.setHours(0, 0, 0, 0);
     anchorDate = new Date(viewFirst);
-    viewAnchorKey = dateKey(anchorDate) + mode;
+    viewAnchorKey = dateKey(anchorDate) + mode + viewDays();
     if (redraw) render();
     else renderTitles();
     window.dispatchEvent(new Event('weeklight-flow-moved'));
@@ -222,7 +224,7 @@ function renderCalendar() {
       const n = d.getDay() || 7,
         key = dateKey(d),
         isToday = key === todayKey();
-      return `<div class="grid-day ${isToday ? 'today' : ''} ${n > 5 ? 'weekend' : ''} ${d.getDate() === 1 ? 'month-start' : ''}" data-date="${key}" data-open-day="${key}" role="button" tabindex="0" title="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' }))}"><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div><div class="allday-items">${holidayTags(d)}${dueTags(key)}</div></div>`;
+      return `<div class="grid-day ${isToday ? 'today' : ''} ${n > 5 ? 'weekend' : ''} ${d.getDate() === 1 ? 'month-start' : ''}" data-date="${key}" data-open-day="${key}" role="button" tabindex="0" title="Open ${esc(fmtDate(d, { weekday: 'long', month: 'long', day: 'numeric' }))}"><span class="day-name">${dayName(n)}</span><div class="day-date ${isToday ? 'today-date' : ''}" data-n="${d.getDate()}">${fmtDate(d, { month: 'short', day: 'numeric' })}</div><div class="allday-items">${holidayTags(d)}${dueTags(key)}</div></div>`;
     })
     .join('')}`;
   const labels = [];
@@ -525,6 +527,7 @@ function onMonthScroll(e) {
     monthScrollSettled = anchorMonthKey();
     renderTitles();
     renderNavState();
+    window.dispatchEvent(new Event('weeklight-flow-moved')); // the calendar header follows
   }, 90);
 }
 // Caption, month dropdown and arrow buttons for the date on screen.
