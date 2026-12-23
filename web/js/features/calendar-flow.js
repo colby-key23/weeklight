@@ -32,7 +32,7 @@
       first = WeeklightFlow.first;
     if (start && first) {
       settling = true;
-      scroller.scrollLeft = daysBetween(start, first) * w;
+      setX(daysBetween(start, first) * w);
       requestAnimationFrame(() => (settling = false));
     }
   }
@@ -48,22 +48,38 @@
     if (!isTime() || settling || anim) return;
     const start = WeeklightFlow.start;
     if (!start) return;
-    const index = Math.round(scroller.scrollLeft / dayWidth());
+    const index = Math.round(flowX / dayWidth());
     const first = new Date(start);
     first.setDate(first.getDate() + index);
     const nearEdge = index < 7 || index > WeeklightFlow.days - 7 - WeeklightFlow.viewDays();
     if (WeeklightFlow.first && daysBetween(WeeklightFlow.first, first) === 0 && !nearEdge) return;
     WeeklightFlow.setFirst(first, nearEdge);
   };
-  scroller.addEventListener('scroll', () => {
+  // ---- Where the row of days sits sideways ----
+  // The days slide with a CSS transform rather than by scrolling the box sideways. On the iPhone,
+  // scrolling the hours up and down could quietly reset a sideways scroll position, which threw
+  // the calendar back two weeks at a time; a transform can't be touched by up/down scrolling.
+  let flowX = 0;
+  const maxX = () => Math.max(0, WeeklightFlow.days * dayWidth() - (scroller.clientWidth - TIME_COL()));
+  function setX(v) {
+    flowX = Math.max(0, Math.min(v, maxX()));
+    grid.style.setProperty('--flow-x', `${-flowX}px`);
+    if (scroller.scrollLeft) scroller.scrollLeft = 0;
+    onHMove();
+  }
+  function onHMove() {
     clearTimeout(settleTimer);
     settleTimer = setTimeout(onSettled, anim ? 400 : 100);
     // Repaint the date strip only when the first day on screen changes (keeps scrolling smooth).
-    const at = Math.round(scroller.scrollLeft / dayWidth());
+    const at = Math.round(flowX / dayWidth());
     if (at !== lastStripAt) {
       lastStripAt = at;
       paintStrip();
     }
+  }
+  // The box itself never scrolls sideways (the browser can try, e.g. when a field gets focus).
+  scroller.addEventListener('scroll', () => {
+    if (scroller.scrollLeft) scroller.scrollLeft = 0;
   });
 
   // ---- Our own quick glide (the browser's built-in smooth scroll is slow on the Mac and iPhone) ----
@@ -71,12 +87,12 @@
     lastStripAt = -1;
   function glideLeft(target) {
     cancelAnimationFrame(anim);
-    target = Math.max(0, Math.min(target, scroller.scrollWidth - scroller.clientWidth));
-    const from = scroller.scrollLeft,
+    target = Math.max(0, Math.min(target, maxX()));
+    const from = flowX,
       dist = target - from;
     if (Math.abs(dist) < 1) {
       anim = 0;
-      scroller.scrollLeft = target;
+      setX(target);
       return;
     }
     // Short hops are quicker; a whole week still lands in about a quarter second.
@@ -85,7 +101,7 @@
     const step = (now) => {
       const t = Math.min(1, (now - t0) / ms),
         ease = 1 - Math.pow(1 - t, 3); // fast start, gentle landing
-      scroller.scrollLeft = from + dist * ease;
+      setX(from + dist * ease);
       if (t < 1) anim = requestAnimationFrame(step);
       else {
         anim = 0;
@@ -105,10 +121,8 @@
   function page(dir) {
     const start = WeeklightFlow.start;
     if (!start || !isTime()) return;
-    const w = dayWidth();
-    const index = Math.round(scroller.scrollLeft / w) + dir * pageSize();
     paging = true;
-    glideLeft(Math.max(0, index * w));
+    glide((glideTo ?? nowDay()) + dir * pageSize());
     setTimeout(() => (paging = false), 450);
   }
   window.WeeklightFlow.page = page;
@@ -120,10 +134,21 @@
   // Positions are kept as day numbers, so they stay right when more days are drawn mid-swipe.
   const dayNum = (d) => Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY_MS);
   const pxOf = (n) => (n - dayNum(WeeklightFlow.start)) * dayWidth();
-  const nowDay = () => dayNum(WeeklightFlow.start) + Math.round(scroller.scrollLeft / dayWidth());
+  const nowDay = () => dayNum(WeeklightFlow.start) + Math.round(flowX / dayWidth());
   let glideTo = null; // the page a glide is heading for, until it lands
   const glide = (n) => {
     glideTo = n;
+    // Heading past the days drawn so far: redraw around where we are first, then glide.
+    if (pxOf(n) < 0 || pxOf(n) > maxX()) {
+      const here = new Date(WeeklightFlow.start);
+      here.setDate(here.getDate() + Math.round(flowX / dayWidth()));
+      const offset = flowX - Math.round(flowX / dayWidth()) * dayWidth();
+      settling = true;
+      WeeklightFlow.setFirst(here, true);
+      layout();
+      setX(flowX + offset);
+      settling = false;
+    }
     glideLeft(Math.max(0, pxOf(n)));
     clearTimeout(glide.timer);
     glide.timer = setTimeout(() => (glideTo = null), 500);
@@ -165,12 +190,12 @@
       glideTo = null;
       cancelAnimationFrame(anim);
       anim = 0;
-      scroller.scrollLeft = pxOf(wheel.base) + wheel.acc; // follow the fingers
+      setX(pxOf(wheel.base) + wheel.acc); // follow the fingers
       wheel.peak = Math.max(wheel.peak, Math.abs(dx));
       wheel.fading = wheel.peak > 6 && Math.abs(dx) < wheel.peak * 0.45 ? wheel.fading + 1 : 0;
       clearTimeout(wheel.timer);
       if (wheel.fading >= 3) finishWheel(); // fingers lifted; it's coasting now
-      else wheel.timer = setTimeout(finishWheel, 90);
+      else wheel.timer = setTimeout(finishWheel, 120);
     },
     { passive: false },
   );
@@ -180,7 +205,8 @@
     'touchstart',
     (e) => {
       if (e.touches.length !== 1 || !isTime()) return (swipe = null);
-      swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), left: scroller.scrollLeft, axis: null };
+      swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), left: flowX, axis: null };
+      swipe.fromDay = glideTo ?? nowDay(); // a swipe during a glide starts from where it's heading
     },
     { passive: true },
   );
@@ -201,7 +227,7 @@
       cancelAnimationFrame(anim);
       anim = 0;
       settling = true;
-      scroller.scrollLeft = swipe.left - dx;
+      setX(swipe.left - dx);
     },
     { passive: false },
   );
@@ -213,11 +239,10 @@
     settling = false;
     const dx = e.changedTouches[0].clientX - s.x,
       fast = Math.abs(dx) / Math.max(1, Date.now() - s.t) > 0.35;
-    const w = dayWidth(),
-      from = Math.round(s.left / w);
+    const w = dayWidth();
     // Far enough or quick enough: next page. Otherwise spring back.
     const dir = Math.abs(dx) > Math.min(80, (w * pageSize()) / 4) || (fast && Math.abs(dx) > 25) ? -Math.sign(dx) : 0;
-    glideLeft(Math.max(0, (from + dir * pageSize()) * w));
+    glide(s.fromDay + dir * pageSize());
   });
   scroller.addEventListener('touchcancel', () => {
     if (swipe?.axis === 'x') {
@@ -236,7 +261,7 @@
     (e) => {
       if (e.touches.length !== 2 || mode !== 'week' || window.weeklightWeekOverview) return; // only the days view pinches
       const mid = (e.touches[0].clientX + e.touches[1].clientX) / 2 - scroller.getBoundingClientRect().left - TIME_COL();
-      pinch = { gap: gap(e.touches), days: WeeklightFlow.viewDays(), focus: (scroller.scrollLeft + mid) / dayWidth(), mid };
+      pinch = { gap: gap(e.touches), days: WeeklightFlow.viewDays(), focus: (flowX + mid) / dayWidth(), mid };
     },
     { passive: true },
   );
@@ -252,7 +277,7 @@
       const w = Math.max(40, Math.floor((scroller.clientWidth - TIME_COL()) / WeeklightFlow.viewDays()));
       grid.style.setProperty('--day-w', `${w}px`);
       grid.dataset.days = WeeklightFlow.viewDays();
-      scroller.scrollLeft = Math.max(0, pinch.focus * w - pinch.mid); // keep the day under the fingers in place
+      setX(Math.max(0, pinch.focus * w - pinch.mid)); // keep the day under the fingers in place
       requestAnimationFrame(() => (settling = false));
       paintHead();
     },
@@ -262,7 +287,7 @@
     if (!pinch || e.touches.length >= 2) return;
     pinch = null;
     const w = dayWidth();
-    glideLeft(Math.round(scroller.scrollLeft / w) * w);
+    glideLeft(Math.round(flowX / w) * w);
   });
   scroller.addEventListener('gesturestart', (e) => e.preventDefault()); // Safari's own page zoom
 
@@ -304,7 +329,7 @@
   function liveFirst() {
     if (!isTime() || !WeeklightFlow.start) return new Date(anchorDate);
     const d = WeeklightFlow.start;
-    d.setDate(d.getDate() + Math.round(scroller.scrollLeft / dayWidth()));
+    d.setDate(d.getDate() + Math.round(flowX / dayWidth()));
     return d;
   }
   function paintStrip() {
@@ -465,7 +490,7 @@
     if (Math.abs(dx) < 50) return;
     if (isTime()) {
       const w = dayWidth();
-      glideLeft(scroller.scrollLeft + (dx < 0 ? 7 : -7) * w);
+      glideLeft(flowX + (dx < 0 ? 7 : -7) * w);
     } else stepCalendar(dx < 0 ? 1 : -1);
   });
 
