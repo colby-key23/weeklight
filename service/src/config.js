@@ -35,6 +35,9 @@ export function readConfig(env = process.env) {
     anthropicApiKey: env.ANTHROPIC_API_KEY || '',
     // Apple Maps Server API (locations + travel time). Made in the Apple Developer account.
     mapsAuthToken: String(env.MAPS_AUTH_TOKEN || '').trim(),
+    mapsKeyId: String(env.MAPS_KEY_ID || '').trim(),
+    mapsTeamId: String(env.MAPS_TEAM_ID || '').trim(),
+    mapsPrivateKey: env.MAPS_PRIVATE_KEY || '',
     planModel: env.PLAN_MODEL || 'claude-opus-5-5',
     planEmails: list(env.PLAN_EMAILS), // who may use Claude planning (default: OWNER_EMAIL)
   };
