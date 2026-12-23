@@ -2,9 +2,9 @@
   "version": "1.28.3",
   "minAppVersion": "1.2.0",
   "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.28.3.zip",
-  "size": 1107265,
-  "sha256": "39ef84375b31fe0d5888bbe3b998115a78413d9c0d368a45d3b3fda3084e9ae9",
-  "signature": "V6VRmU0gMMa+3fCO4tbLwrv0RzJW5Fk27lWqSsctusKmJVPadAJo0PZtyTW9WyHRTU2ovVuEzyXgjfiOupcxCw==",
-  "notes": "Month view fixed: each month stays in its own box, and the title matches the month on screen.",
-  "publishedAt": "2026-12-23T03:19:51.874Z"
+  "size": 1107668,
+  "sha256": "fd7038bd0564073a6224dc008d70e259c1124ad1b353e31eae234b271c52ff1b",
+  "signature": "QP7wYj0YShGWMjai9n8T+0uQq4G7hpyI/TAfJYR12cqMwgESxrMIdwRfP7j1Ctyo0Xv2EYm+VrvdnGZTRPtNBA==",
+  "notes": "Month view fixed; iPhone back arrow goes days, Week, Month, Year; swipes only move days when clearly sideways.",
+  "publishedAt": "2026-12-23T03:24:02.369Z"
 }

@@ -192,8 +192,9 @@
       const dx = e.touches[0].clientX - swipe.x,
         dy = e.touches[0].clientY - swipe.y;
       if (!swipe.axis) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-        swipe.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+        if (Math.abs(dx) < 12 && Math.abs(dy) < 12) return;
+        // Only a clearly sideways swipe moves the days; anything slanted scrolls the hours.
+        swipe.axis = Math.abs(dx) > Math.abs(dy) * 2 ? 'x' : 'y';
       }
       if (swipe.axis !== 'x') return;
       e.preventDefault(); // the hours stay still while the days follow the finger
@@ -233,7 +234,7 @@
   scroller.addEventListener(
     'touchstart',
     (e) => {
-      if (e.touches.length !== 2 || !isTime()) return;
+      if (e.touches.length !== 2 || mode !== 'week' || window.weeklightWeekOverview) return; // only the days view pinches
       const mid = (e.touches[0].clientX + e.touches[1].clientX) / 2 - scroller.getBoundingClientRect().left - TIME_COL();
       pinch = { gap: gap(e.touches), days: WeeklightFlow.viewDays(), focus: (scroller.scrollLeft + mid) / dayWidth(), mid };
     },
@@ -247,10 +248,6 @@
       const next = Math.min(7, Math.max(1, Math.round(pinch.days / (gap(e.touches) / pinch.gap))));
       if (next === WeeklightFlow.viewDays()) return;
       localStorage.setItem('weeklight-phone-week-days-v1', String(next));
-      if (mode === 'day' && next > 1) {
-        mode = 'week'; // the same days, just more of them; setMode would redraw mid-pinch
-        document.querySelectorAll('[data-mode]').forEach((x) => x.classList.toggle('active', x.dataset.mode === mode));
-      }
       settling = true;
       const w = Math.max(40, Math.floor((scroller.clientWidth - TIME_COL()) / WeeklightFlow.viewDays()));
       grid.style.setProperty('--day-w', `${w}px`);
@@ -357,7 +354,14 @@
     head.querySelectorAll('[data-fh-mode]').forEach((b) => b.classList.toggle('active', b.dataset.fhMode === mode));
     head.querySelector('.fh-list').classList.toggle('active', mode === 'list');
     // Back arrow: out to the month, then the year.
-    const back = mode === 'year' ? null : mode === 'month' ? String(anchorDate.getFullYear()) : first.toLocaleString('en-US', { month: 'long' });
+    const back =
+      mode === 'year'
+        ? null
+        : mode === 'month'
+          ? String(anchorDate.getFullYear())
+          : inDays()
+            ? 'Week'
+            : first.toLocaleString('en-US', { month: 'long' });
     backButton.hidden = !back;
     head.querySelector('.fh-back-label').textContent = back || '';
     head.dataset.mode = mode;
@@ -372,6 +376,24 @@
   document.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => requestAnimationFrame(paintHead)));
 
   let lastTimeMode = mode === 'list' ? 'week' : mode;
+  // The iPhone's days view: Day view, or Week view showing the pinched number of days.
+  const inDays = () => phone.matches && (mode === 'day' || (mode === 'week' && !window.weeklightWeekOverview));
+  // iPhone: tapping a date (in the week overview or Month) goes back into the days view on that date.
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (!phone.matches) return;
+      const cell = e.target.closest?.('[data-open-day]');
+      if (!cell || !document.getElementById('calendar-view')?.contains(cell)) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const [y, m, d] = cell.dataset.openDay.split('-').map(Number);
+      anchorDate = new Date(y, m - 1, d);
+      window.weeklightWeekOverview = false;
+      go('week');
+    },
+    true,
+  );
   head.addEventListener('click', (e) => {
     const step = e.target.closest('[data-fh-step]');
     if (step) {
@@ -382,6 +404,12 @@
     if (m) return go(m.dataset.fhMode);
     if (e.target.closest('.fh-list')) return go(mode === 'list' ? lastTimeMode : 'list');
     if (e.target.closest('.fh-back')) {
+      // iPhone: days view → whole week → Month → Year.
+      if (inDays()) {
+        anchorDate = liveFirst();
+        window.weeklightWeekOverview = true;
+        return go('week');
+      }
       if (isTime() || mode === 'list') {
         anchorDate = new Date(liveFirst().getFullYear(), liveFirst().getMonth(), 1);
         return go('month');
@@ -414,6 +442,7 @@
     }
   });
   function go(next) {
+    if (next !== 'week') window.weeklightWeekOverview = false;
     if (next === 'day' || next === 'week') lastTimeMode = next;
     if (isTime() && next !== mode) anchorDate = liveFirst();
     setMode(next);
