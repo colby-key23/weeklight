@@ -1,10 +1,33 @@
 // Locations and travel time from Apple's Maps Server API (free daily allowance on an Apple
-// Developer account). The Maps auth token lives only in the MAPS_AUTH_TOKEN setting on Render.
+// Developer account). The Maps private key lives only in Render: MAPS_KEY_ID, MAPS_TEAM_ID and
+// MAPS_PRIVATE_KEY (or a temporary MAPS_AUTH_TOKEN).
 // Addresses (home, campus, event places) are the person's own data and never go in the code.
+import { createPrivateKey, sign } from 'node:crypto';
 import { HttpError, readJson, sendJson } from './http.js';
 
 const API = 'https://maps-api.apple.com';
 const ETA_CACHE_MS = 6 * 60 * 60 * 1000;
+
+const b64url = (buf) => Buffer.from(buf).toString('base64').replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+// The .p8 key pasted into Render, as one line or many, with or without its BEGIN/END lines.
+export function readMapsKey(text) {
+  let body = String(text || '').replace(/\\n/g, '\n').trim();
+  if (!body) return null;
+  if (!body.includes('BEGIN')) body = `-----BEGIN PRIVATE KEY-----\n${body.replace(/\s+/g, '')}\n-----END PRIVATE KEY-----`;
+  else body = body.replace(/-----BEGIN PRIVATE KEY-----\s*/, '-----BEGIN PRIVATE KEY-----\n').replace(/\s*-----END PRIVATE KEY-----/, '\n-----END PRIVATE KEY-----');
+  return createPrivateKey(body);
+}
+
+// A short-lived Maps auth token signed with the Maps private key (ES256), as Apple describes in
+// "Creating and using tokens with Maps Server API". Apple's static tokens for Server API expire after 7 days.
+export function signMapsToken({ keyId, teamId, privateKey }, now = Date.now()) {
+  const header = b64url(JSON.stringify({ alg: 'ES256', kid: keyId, typ: 'JWT' }));
+  const iat = Math.floor(now / 1000);
+  const payload = b64url(JSON.stringify({ iss: teamId, iat, exp: iat + 3600, scope: 'server_api' }));
+  const signature = sign('sha256', Buffer.from(`${header}.${payload}`), { key: privateKey, dsaEncoding: 'ieee-p1363' });
+  return `${header}.${payload}.${b64url(signature)}`;
+}
 
 const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : null);
 export const cleanPlace = (p) => {
@@ -22,13 +45,23 @@ export const cleanPlace = (p) => {
 
 export function createMaps({ config, staff, fetchImpl = fetch }) {
   let access = { token: '', until: 0 };
+  let key = null;
+  try {
+    key = config.mapsKeyId && config.mapsTeamId && config.mapsPrivateKey ? readMapsKey(config.mapsPrivateKey) : null;
+  } catch (error) {
+    console.error('MAPS_PRIVATE_KEY could not be read:', error.message);
+  }
+  const configured = () => Boolean(key || config.mapsAuthToken);
+  // Prefer the private key (never expires); a pasted 7-day token also works.
+  const authToken = () =>
+    key ? signMapsToken({ keyId: config.mapsKeyId, teamId: config.mapsTeamId, privateKey: key }) : config.mapsAuthToken;
   const etaCache = new Map();
 
   async function token() {
-    if (!config.mapsAuthToken) throw new HttpError(503, 'Travel time isn’t set up on the Weeklight service yet.');
+    if (!configured()) throw new HttpError(503, 'Travel time isn’t set up on the Weeklight service yet.');
     if (access.token && Date.now() < access.until) return access.token;
-    const res = await fetchImpl(`${API}/v1/token`, { headers: { Authorization: `Bearer ${config.mapsAuthToken}` } });
-    if (!res.ok) throw new HttpError(502, 'Apple Maps didn’t accept the Maps key. Check MAPS_AUTH_TOKEN on Render.');
+    const res = await fetchImpl(`${API}/v1/token`, { headers: { Authorization: `Bearer ${authToken()}` } });
+    if (!res.ok) throw new HttpError(502, 'Apple Maps didn’t accept the Maps key. Check the MAPS_ settings on Render.');
     const body = await res.json();
     access = { token: body.accessToken, until: Date.now() + Math.max(60, (body.expiresInSeconds || 1800) - 120) * 1000 };
     return access.token;
@@ -108,7 +141,7 @@ export function createMaps({ config, staff, fetchImpl = fetch }) {
     },
     'GET /api/me/travel/status': (req, res) => {
       staff.currentUser(req);
-      sendJson(res, 200, { available: Boolean(config.mapsAuthToken) });
+      sendJson(res, 200, { available: configured() });
     },
   };
   return { routes, search, travel };
