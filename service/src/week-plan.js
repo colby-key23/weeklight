@@ -1,6 +1,7 @@
 // Claude plans the coming work week: blocks on the calendar, with the tasks to do inside each one.
 // A plan is only a draft. Nothing reaches the calendar until the person approves it in Weeklight.
 // Plans are made on request, and on their own every Sunday at 3 PM (TIME_ZONE) for the week ahead.
+import { cleanPlace } from './maps.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { HttpError, readJson, sendJson } from './http.js';
 import { upcomingPlans } from './pco.js';
@@ -80,6 +81,9 @@ export function cleanSettings(input = {}, previous = {}) {
     auto: input.auto === undefined ? previous.auto !== false : Boolean(input.auto),
     pcoAccount: previous.pcoAccount || null,
     pcoFilter: previous.pcoFilter || null,
+    // Travel time: where the day starts (home) and where events with no location happen (campus).
+    home: input.home === undefined ? previous.home || null : cleanPlace(input.home),
+    campus: input.campus === undefined ? previous.campus || null : cleanPlace(input.campus),
   };
   if (input.pcoFilter && typeof input.pcoFilter === 'object') out.pcoFilter = { types: { ...(input.pcoFilter.types || {}) }, picks: { ...(input.pcoFilter.picks || {}) } };
   return out;
@@ -99,10 +103,13 @@ export function busyInWeek(planner, weekStart, { skipPlanWeek = null } = {}) {
       const d = addDays(weekStart, Number(b.day) - 1);
       if (!b.seriesStartDate || b.seriesStartDate <= d) date = d;
     }
+    // Driving there counts as busy too (travel time saved on the block by the planner).
+    const travel = Math.min(240, Math.max(0, Number(b.travel?.minutes) || 0));
     if (date)
       out.push({
         date,
-        start: b.start,
+        start: travel ? clock(Math.max(0, minutes(b.start) - travel)) : b.start,
+        ...(travel ? { travelMinutes: travel } : {}),
         end: b.end,
         title: String(b.title || 'Busy').slice(0, 80),
         id: String(b.id ?? ''),

@@ -9,14 +9,16 @@ import { pcoAuthorizeUrl, pcoDisconnect, pcoFinishSignIn, upcomingPlans } from '
 import { emailSuggestions, googleAuthorizeUrl, googleDisconnect, googleFinishSignIn } from './google.js';
 import { createStaff } from './staff.js';
 import { createWeekPlanner } from './week-plan.js';
+import { createMaps } from './maps.js';
 import { slackAuthorizeUrl, slackDisconnect, slackFinishSignIn, slackSuggestions } from './slack.js';
 
 const MAX_PLANNER_BYTES = 5 * 1024 * 1024;
 
-export function createApp(config, { claude = null } = {}) {
+export function createApp(config, { claude = null, mapsFetch = null } = {}) {
   const store = new Store(config.dataDir);
   const staff = createStaff(config, config.dataDir);
   const weekPlanner = createWeekPlanner({ config, staff, store, client: claude });
+  const maps = createMaps({ config, staff, fetchImpl: mapsFetch || fetch });
 
   const requireDevice = (req, kind, message) => {
     const device = store.deviceFor(bearer(req), kind);
@@ -164,7 +166,7 @@ export function createApp(config, { claude = null } = {}) {
     const key = `${req.method} ${url.pathname}`;
     const update = req.method === 'GET' && url.pathname.match(/^\/updates\/(latest\.json|weeklight-web-\d+\.\d+\.\d+\.zip)$/);
     if (update) return sendUpdate(res, update[1]);
-    const route = routes[key] || weekPlanner.routes[key] || staff.route(req.method, url.pathname);
+    const route = routes[key] || weekPlanner.routes[key] || maps.routes[key] || staff.route(req.method, url.pathname);
     const wantsHtml = !url.pathname.startsWith('/api/');
     try {
       if (!route) throw new HttpError(404, 'Not found.');

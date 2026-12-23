@@ -99,6 +99,14 @@
     '<span>Repeat</span><select name="repeat"><option value="none">Does not repeat</option><option value="weekly">Weekly</option><option value="biweekly">Every 2 weeks</option><option value="monthly">Monthly</option></select>';
   colorLabel.after(repeatLabel);
   const Series = window.WeeklightSeries;
+  // Location (optional): Apple Maps suggestions; off-campus places get travel time.
+  const Travel = window.WeeklightTravel;
+  const locationLabel = document.createElement('label');
+  locationLabel.className = 'block-location-label';
+  locationLabel.innerHTML = 'Location <span class="optional">optional · blank means campus</span><input name="location" type="text" maxlength="240" placeholder="Search a place or address">';
+  form.elements.title.closest('label')?.after(locationLabel);
+  const locationInput = form.elements.location;
+  Travel?.picker(locationInput);
   const endsLabel = document.createElement('label');
   endsLabel.className = 'block-ends-label';
   endsLabel.innerHTML = 'Ends on <span class="optional">optional</span><input name="seriesEnd" type="date">';
@@ -194,6 +202,7 @@
       dateInput.value = clickedDate;
       form.elements.repeat.value = existing.seriesId && Series.isRepeat(existing.repeat) ? existing.repeat : 'none';
       seriesEndInput.value = existing.seriesEnd || '';
+      Travel?.setPlace(locationInput, existing.location || null);
       const duration = Math.max(15, minute(existing.end) - minute(existing.start));
       form.elements.duration.value = String(durationOptions.some(([v]) => v === duration) ? duration : 60);
       lockInput.checked = Boolean(
@@ -204,6 +213,7 @@
       dateInput.value = clickedDate || today();
       form.elements.repeat.value = 'none';
       seriesEndInput.value = '';
+      Travel?.setPlace(locationInput, null);
       form.elements.duration.value = '60';
       lockInput.checked = (window.WeeklightLabels ? window.WeeklightLabels.isLock(form.elements.category.value) : form.elements.category.value === 'blue');
       autoLocked = lockInput.checked;
@@ -365,7 +375,8 @@
       const dates = blockDates(block, date, date);
       if (!dates.includes(date)) continue;
       if (alreadyOverlapped(block)) continue;
-      if (overlaps(candidateStart, candidateStart + duration, minute(block.start), minute(block.end)))
+      const drive = Math.max(0, Number(block.travel?.minutes) || 0); // driving there is busy too
+      if (overlaps(candidateStart, candidateStart + duration, minute(block.start) - drive, minute(block.end)))
         hits.push({
           title: block.title || 'Scheduled block',
           start: block.start,
@@ -636,6 +647,7 @@
         notes: form.elements.notes.value.trim(),
         isMeeting,
         locked: isMeeting,
+        location: Travel ? Travel.getPlace(locationInput) : null,
       };
       // Tasks inside a block and its tie to Claude's weekly plan stay with that one block.
       const keepOwn = {

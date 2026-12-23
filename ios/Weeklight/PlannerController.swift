@@ -1,7 +1,8 @@
 import UIKit
+import UserNotifications
 import WebKit
 
-final class PlannerController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+final class PlannerController: UIViewController, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler, UNUserNotificationCenterDelegate {
     static let shared = PlannerController()
 
     private var webView: WKWebView!
@@ -14,6 +15,9 @@ final class PlannerController: UIViewController, WKNavigationDelegate, WKUIDeleg
         configuration.websiteDataStore = .default() // Keeps planner data between launches.
         configuration.applicationNameForUserAgent = "WeeklightiOS/\(Updater.shared.appVersion)"
         configuration.allowsInlineMediaPlayback = true
+        // The planner sends its "time to leave" alerts here (travel time, planner 1.30.0+).
+        configuration.userContentController.add(self, name: "weeklightAlerts")
+        UNUserNotificationCenter.current().delegate = self
         webView = WKWebView(frame: .zero, configuration: configuration)
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -134,5 +138,42 @@ final class PlannerController: UIViewController, WKNavigationDelegate, WKUIDeleg
         alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in completionHandler(nil) })
         alert.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(alert.textFields?.first?.text) })
         presenter.present(alert, animated: true)
+    }
+
+    // MARK: Time to leave alerts
+
+    private static let alertPrefix = "leave-"
+
+    /// The planner posts {alerts: [{id, title, body, at}]} with every upcoming leave-by time.
+    /// The list replaces all earlier ones, so moved or deleted events lose their old alert.
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "weeklightAlerts", let body = message.body as? [String: Any],
+              let list = body["alerts"] as? [[String: Any]] else { return }
+        let iso = ISO8601DateFormatter()
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            center.getPendingNotificationRequests { pending in
+                let old = pending.map(\.identifier).filter { $0.hasPrefix(Self.alertPrefix) }
+                center.removePendingNotificationRequests(withIdentifiers: old)
+                for item in list.prefix(60) {
+                    guard let id = item["id"] as? String, let at = (item["at"] as? String).flatMap(iso.date(from:)),
+                          at > Date() else { continue }
+                    let content = UNMutableNotificationContent()
+                    content.title = item["title"] as? String ?? "Time to leave"
+                    content.body = item["body"] as? String ?? ""
+                    content.sound = .default
+                    let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: at)
+                    let trigger = UNCalendarNotificationTrigger(dateMatching: parts, repeats: false)
+                    center.add(UNNotificationRequest(identifier: Self.alertPrefix + id, content: content, trigger: trigger))
+                }
+            }
+        }
+    }
+
+    // Show the alert even while Weeklight is open.
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
     }
 }

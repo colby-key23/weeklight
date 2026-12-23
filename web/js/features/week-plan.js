@@ -229,7 +229,18 @@
       <div class="plan-hours">${rows}</div>
       <label>How do you like to work? <span class="optional">optional</span><textarea name="preferences" rows="4" maxlength="2000" placeholder="e.g. Sermon and creative work in the mornings. Emails after lunch. Wednesday evenings are Mid-Week services.">${esc(s.preferences || '')}</textarea></label>
       <label class="plan-auto"><input type="checkbox" name="auto" ${s.auto !== false ? 'checked' : ''}> Make a draft for the week ahead every Sunday at 3 PM</label>
+      <h3 class="plan-places-head">Travel time</h3>
+      <p class="subheading">Drives are worked out from your previous event. The first event of the day starts from home, and events with no location are on campus.</p>
+      <label class="plan-place">Home<input type="text" name="home" placeholder="Search your home address"></label>
+      <label class="plan-place">Campus<input type="text" name="campus" placeholder="Search the church address"></label>
       <div class="modal-actions"><button class="secondary-button" type="button" data-plan-back>Back</button><button class="primary-button" type="button" data-plan-save>Save</button></div>`;
+    const T = window.WeeklightTravel;
+    for (const name of ['home', 'campus']) {
+      const input = inner.querySelector(`[name=${name}]`);
+      if (!T || !input) continue;
+      T.picker(input);
+      T.setPlace(input, s[name] || null);
+    }
   }
 
   dialog.addEventListener('change', (e) => {
@@ -261,6 +272,20 @@
     if (t.closest('[data-plan-dismiss]')) return decide('dismissed').then(() => dialog.close());
   });
 
+  // Home and campus only count once picked from the suggestions (they need map coordinates).
+  function placeFields() {
+    const T = window.WeeklightTravel,
+      out = {};
+    if (!T) return out;
+    for (const name of ['home', 'campus']) {
+      const input = inner.querySelector(`[name=${name}]`);
+      if (!input) continue;
+      const p = T.getPlace(input);
+      out[name] = p && T.hasCoords(p) ? p : null;
+    }
+    return out;
+  }
+
   async function saveSettings() {
     const hours = {};
     inner.querySelectorAll('.plan-hours-row').forEach((row) => {
@@ -276,6 +301,7 @@
           hours,
           preferences: inner.querySelector('[name=preferences]').value.trim(),
           auto: inner.querySelector('[name=auto]').checked,
+          ...placeFields(),
         }),
       });
       info.settings = body.settings;
@@ -482,6 +508,11 @@
   // Keep a copy of the work hours on this device, so the calendar can tell work time from personal time.
   function cacheHours() {
     if (info.settings?.hours) writeJson('weeklight-work-hours-v1', info.settings.hours);
+    if (info.settings) {
+      const before = localStorage.getItem('weeklight-places-v1');
+      writeJson('weeklight-places-v1', { home: info.settings.home || null, campus: info.settings.campus || null });
+      if (before !== localStorage.getItem('weeklight-places-v1')) window.WeeklightTravel?.update();
+    }
   }
 
   async function refresh() {

@@ -1,10 +1,10 @@
 {
-  "version": "1.29.0",
+  "version": "1.30.0",
   "minAppVersion": "1.2.0",
-  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.29.0.zip",
-  "size": 1116774,
-  "sha256": "35636da6e1ee3c96cb77bfa5f2852e5dc52e5eab1514a3db6136e4b4e1118336",
-  "signature": "qEhtRZ9+6/lne3Gv09wWGKJMEt4TPG4T8hfbkt3hL/AEiNjoE4LLZX/1ua1TCRO2LkHuEGskwAdMIWxVpzb6Dg==",
-  "notes": "Calendar works like Apple's on each device, repeating meetings with cancel/change choices, overlap helper, no duplicate vacations, bigger text, unfinished work carries into next week's plan.",
-  "publishedAt": "2026-12-23T16:37:00.670Z"
+  "url": "https://weeklight-service.onrender.com/updates/weeklight-web-1.30.0.zip",
+  "size": 1123228,
+  "sha256": "732a245c0e3ee5aba136fc6ccadcba6ea6182d9c68ce96a5a0faf7299c807ace",
+  "signature": "M3hXmq91pbeWdnJRChomT+uk4WA15BhOWUqsfs9rA2wWiZxdekfdzxVByUGNmcWOc0OejEKSrFu3Y+JePuSsBw==",
+  "notes": "Locations on events, travel time from the previous event with a Leave by time, and time-to-leave alerts in the iPhone app.",
+  "publishedAt": "2026-12-23T21:57:56.851Z"
 }
