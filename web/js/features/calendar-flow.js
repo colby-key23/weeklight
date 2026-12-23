@@ -61,6 +61,99 @@
     paintStrip();
   });
 
+  // ---- Swiping sideways turns a page; up and down only ever scrolls the hours ----
+  // The browser never scrolls the days by itself (overflow-x is hidden in calendar-flow.css), so a
+  // slightly slanted swipe can't drift the days. Each sideways swipe moves exactly one page and
+  // always lands with whole days lined up: 1 day in Day view, the days on screen in Week view.
+  const pageSize = () => WeeklightFlow.viewDays();
+  let paging = false;
+  function page(dir) {
+    const start = WeeklightFlow.start;
+    if (!start || !isTime()) return;
+    const w = dayWidth();
+    const index = Math.round(scroller.scrollLeft / w) + dir * pageSize();
+    paging = true;
+    scroller.scrollTo({ left: Math.max(0, index * w), behavior: 'smooth' });
+    setTimeout(() => (paging = false), 450);
+  }
+  window.WeeklightFlow.page = page;
+  // Trackpad and mouse: one sideways swipe = one page, however long it coasts.
+  let wheelTotal = 0,
+    wheelUsed = false,
+    wheelQuiet = 0;
+  scroller.addEventListener(
+    'wheel',
+    (e) => {
+      if (e.ctrlKey || !isTime()) return; // ctrl + wheel is a trackpad pinch
+      const dx = e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX;
+      // Mostly up and down: leave it to the browser, which only scrolls the hours.
+      if (Math.abs(dx) <= Math.abs(e.deltaY) && !(e.shiftKey && !e.deltaX)) return;
+      e.preventDefault();
+      clearTimeout(wheelQuiet);
+      wheelQuiet = setTimeout(() => {
+        wheelTotal = 0;
+        wheelUsed = false;
+      }, 220);
+      if (wheelUsed) return;
+      wheelTotal += dx * (e.deltaMode === 1 ? 16 : 1);
+      if (Math.abs(wheelTotal) >= 40) {
+        wheelUsed = true;
+        page(Math.sign(wheelTotal));
+      }
+    },
+    { passive: false },
+  );
+  // Touch: decide once per swipe whether it is sideways or up/down.
+  let swipe = null;
+  scroller.addEventListener(
+    'touchstart',
+    (e) => {
+      if (e.touches.length !== 1 || !isTime()) return (swipe = null);
+      swipe = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), left: scroller.scrollLeft, axis: null };
+    },
+    { passive: true },
+  );
+  scroller.addEventListener(
+    'touchmove',
+    (e) => {
+      if (!swipe || e.touches.length !== 1) return;
+      if (document.querySelector('.schedule-block.is-dragging')) return (swipe = null);
+      const dx = e.touches[0].clientX - swipe.x,
+        dy = e.touches[0].clientY - swipe.y;
+      if (!swipe.axis) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        swipe.axis = Math.abs(dx) > Math.abs(dy) * 1.2 ? 'x' : 'y';
+      }
+      if (swipe.axis !== 'x') return;
+      e.preventDefault(); // the hours stay still while the days follow the finger
+      settling = true;
+      scroller.scrollLeft = swipe.left - dx;
+    },
+    { passive: false },
+  );
+  scroller.addEventListener('touchend', (e) => {
+    if (!swipe) return;
+    const s = swipe;
+    swipe = null;
+    if (s.axis !== 'x') return;
+    settling = false;
+    const dx = e.changedTouches[0].clientX - s.x,
+      fast = Math.abs(dx) / Math.max(1, Date.now() - s.t) > 0.35;
+    const w = dayWidth(),
+      from = Math.round(s.left / w);
+    // Far enough or quick enough: next page. Otherwise spring back.
+    const dir = Math.abs(dx) > Math.min(80, (w * pageSize()) / 4) || (fast && Math.abs(dx) > 25) ? -Math.sign(dx) : 0;
+    scroller.scrollTo({ left: Math.max(0, (from + dir * pageSize()) * w), behavior: 'smooth' });
+  });
+  scroller.addEventListener('touchcancel', () => {
+    if (swipe?.axis === 'x') {
+      settling = false;
+      const w = dayWidth();
+      scroller.scrollTo({ left: Math.round(swipe.left / w) * w, behavior: 'smooth' });
+    }
+    swipe = null;
+  });
+
   // ---- Pinch on a touch screen: 1 to 7 days ----
   let pinch = null;
   const gap = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
@@ -130,7 +223,7 @@
   const menu = head.querySelector('.fh-menu');
   const more = head.querySelector('.fh-more');
   const backButton = head.querySelector('.fh-back');
-  const sundayStart = () => Boolean(window.weeklightSundayFirst?.());
+  const sundayStart = () => true; // every device, like app.js
   const weekStart = (d) => {
     const x = new Date(d);
     x.setHours(0, 0, 0, 0);
@@ -208,7 +301,10 @@
   let lastTimeMode = mode === 'list' ? 'week' : mode;
   head.addEventListener('click', (e) => {
     const step = e.target.closest('[data-fh-step]');
-    if (step) return stepCalendar(Number(step.dataset.fhStep)), paintHead();
+    if (step) {
+      if (isTime()) return page(Number(step.dataset.fhStep));
+      return stepCalendar(Number(step.dataset.fhStep)), paintHead();
+    }
     const m = e.target.closest('[data-fh-mode]');
     if (m) return go(m.dataset.fhMode);
     if (e.target.closest('.fh-list')) return go(mode === 'list' ? lastTimeMode : 'list');

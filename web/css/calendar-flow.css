@@ -10,13 +10,11 @@
   width: calc(58px + var(--flow-days, 35) * var(--day-w));
 }
 :root .calendar-scroll:has(.calendar-grid.flow) {
-  overflow: auto;
-  scroll-snap-type: x mandatory;
-  scroll-padding-left: 58px;
+  /* Days move only a page at a time (calendar-flow.js); the browser only scrolls the hours. */
+  overflow-x: hidden;
+  overflow-y: auto;
   overscroll-behavior: contain;
-}
-.calendar-grid.flow .day-column {
-  scroll-snap-align: start;
+  touch-action: pan-y;
 }
 .calendar-grid.flow .grid-day {
   cursor: pointer;
@@ -446,10 +444,6 @@
   :root .calendar-grid.flow {
     grid-template-columns: 45px var(--daycols);
     width: calc(45px + var(--flow-days, 35) * var(--day-w));
-  }
-  :root .calendar-scroll:has(.calendar-grid.flow) {
-    scroll-padding-left: 45px;
-    touch-action: pan-x pan-y;
   }
   :root .calendar-grid.flow .time-column,
   :root .calendar-grid.flow .grid-head-empty {
